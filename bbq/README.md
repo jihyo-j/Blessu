@@ -49,7 +49,8 @@ synthetic data in about a minute.
 | §6.9 paged graph under a DRAM budget, colocation | `--paged-index-path --index-page-cache-mib`, `build_colocation_physical_rows` (`--colocation-*`) |
 
 The paper configuration is `--graph-build fp --adc-mode int16 --lut-mode nibble --search-impl inline --m 24
---ef-construction 200`. FP32 vectors for the SSD path are expected 4 KiB-aligned (`*.fp32.header4096.fbin`).
+--ef-construction 200`. `--adc-mode int16` and `--lut-mode nibble` are the defaults; `--adc-mode fp32-direct` is the
+scalar FP32 control of the LUT ablation (Fig 7(b)). FP32 vectors for the SSD path are expected 4 KiB-aligned (`*.fp32.header4096.fbin`).
 
 The source also carries flags for experiments outside this paper (`--adaptive-cfr*`, `--xflag-*`,
 `--early-abandon`); they are off by default and do not affect the paper configuration.

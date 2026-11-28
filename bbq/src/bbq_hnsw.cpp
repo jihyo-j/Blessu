@@ -368,8 +368,9 @@ struct Args {
     size_t colocation_io_merge_bytes = 0;
     std::string colocation_map_path;
     bool rebuild_colocation = false;
-    AdcMode adc_mode = AdcMode::Fp32;
-    LutMode lut_mode = LutMode::Byte;
+    // Defaults are the paper configuration: int16 compact nibble LUT.
+    AdcMode adc_mode = AdcMode::Int16;
+    LutMode lut_mode = LutMode::Nibble;
     RerankDotMode rerank_dot_mode = RerankDotMode::Fp64;
     FpRerankSource fp_rerank_source = FpRerankSource::Mmap;
     FpRerankNormMode fp_rerank_norm_mode = FpRerankNormMode::Precompute;
@@ -425,7 +426,7 @@ struct Args {
     std::cerr
             << "Usage: " << argv0 << " --dataset NAME --train X.fbin --query Q.fbin "
             << "--gt G.ibin --index I.faiss --out O.csv [--efs ...] "
-            << "[--adc-mode fp32|fp32-direct|int16|int8] [--lut-mode byte|nibble] "
+            << "[--adc-mode fp32|fp32-direct|int16|int8 (default int16)] [--lut-mode byte|nibble (default nibble)] "
             << "[--rerank-dot fp64|fp32|int8] [--fp-rerank-source ram|mmap|pread|odirect|odirect-uring] "
             << "[--fp-rerank-metric cosine|ip] "
             << "[--fp-rerank-path PATH] "
