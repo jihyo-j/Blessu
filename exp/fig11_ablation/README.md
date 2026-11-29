@@ -7,7 +7,7 @@
 
 ## Re-run the experiment
 
-Scripts live in [`exp/scripts/`](../scripts) (one flat directory, because the runners import each other). Set the paths in [`exp/env.sh`](../env.sh) first; see the top-level README.
+Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
 
 - `exp/scripts/run_msmarco_qwen1024_recall_ablation_t1.py`
 - `exp/scripts/run_msmarco_qwen1024_equal_pool_qd_ablation_t1.py`
@@ -81,6 +81,5 @@ Result files behind the figure (copied verbatim from the original run):
 
 ## Notes
 
-- **Panel (b)** is built by `plot/make_recall_groups.py` from the per-query output of `run_msmarco_qwen1024_calibration_analysis.py`, re-scored against the exact GT (`results/per_query_recall_groups_target099.gtfix.csv`, from `../fig12_calibration/results/gtfix_per_query_target099.csv`). Every v46 number reproduces: 5,636 queries (94.25 %), 51.7 / 84.8 / 120.2 FP32 reads and 0.920 / 1.100 / 1.195 ms. `GT=legacy ./regen.sh` draws the supplied-GT version (91.79 %, 51.5 / 75.4 / 119.8, 0.921 / 1.035 / 1.192 ms).
-- `plot/perquery.gp` (per-query R* vs z10 clouds, DBpedia z10 vs relevant documents) is an earlier Sec 3 figure, not part of Fig 11; its clouds are raster images reused from that figure.
+- Panel (b) is built by `plot/make_recall_groups.py` from the per-query output of `run_msmarco_qwen1024_calibration_analysis.py`, scored against the exact GT (`../fig12_calibration/results/gtfix_per_query_target099.csv`): 5,636 queries (94.25 %) with their full top-10, 51.7 / 84.8 / 120.2 FP32 reads and 0.920 / 1.100 / 1.195 ms.
 - Fixed R=75 vs calibrated (1,109 vs 1,191 QPS; 26.0-40.5 % fewer reads and 2.7-19.9 % more QPS over the sweep) is the equal-pool / equal-queue-depth run in `results/equal_pool_qd_ablation/`.

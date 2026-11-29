@@ -1,5 +1,5 @@
 # f1 — Figure 1: (a) downloads | (b) dataset share by year, grouped bars, legend inside (b).
-# Built from f1a.gp / f1b.gp (jihyo copies of sieun's fig1.gp).
+# Built from f1a.gp / f1b.gp.
 #   gnuplot f1.gp                 ->  f1.pdf  (both panels on one canvas)
 #   gnuplot -e 'PART="a"' f1.gp   ->  f1a.pdf (panel (a) alone, same size as in f1.pdf)
 #   gnuplot -e 'PART="b"' f1.gp   ->  f1b.pdf (panel (b) alone, same size as in f1.pdf)

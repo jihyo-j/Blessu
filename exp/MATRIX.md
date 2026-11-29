@@ -14,8 +14,7 @@
 | [`fig18_insertion`](fig18_insertion/README.md) | Fig 18 / Sec 6.5: incremental insertion 1M + 10M..100M (MS MARCO Qwen-1024; 32 threads) | 12 |
 | [`fig19_colocation`](fig19_colocation/README.md) | Fig 19 / Sec 6.5: colocation under constrained DRAM (MS MARCO text-embedding-3-small 1536; ef=256, 24 threads) | 5 |
 | [`fig21_overall_t24`](fig21_overall_t24/README.md) | Fig 21: Recall@10-QPS, 16 dataset-embedding configurations x 11 methods, 24 search threads | 16 |
-| [`sec1_hnsw_vs_ivf`](sec1_hnsw_vs_ivf/README.md) | Sec 1: HNSW vs IVF candidate generation at Recall@10 >= 0.99 (MS MARCO Qwen-1024, 1-bit ADC, T=1) | 5 |
+| [`sec1_hnsw_vs_ivf`](sec1_hnsw_vs_ivf/README.md) | Sec 1: HNSW vs IVF candidate generation at Recall@10 >= 0.99 (MS MARCO Qwen-1024, 1-bit ADC, T=1) | 6 |
 | [`sec2_3_analysis`](sec2_3_analysis/README.md) | Secs 2-3: memory/score geometry (Fig 2), candidate preservation and score geometry (Fig 3, Tables 2-3), long-tailed demand (Fig 4) | 40 |
 | [`sec5_1_query_bits`](sec5_1_query_bits/README.md) | Sec 5.1: query-side bit-width sweep with 1-bit database codes (NQ / Quora Qwen-1024, ef=256, T=1) | 2 |
 | [`sec6_3_traversal_efficiency`](sec6_3_traversal_efficiency/README.md) | Sec 6.2-6.3: BBQ vs in-memory FP32 HNSW at matched recall; traversal-efficiency profile (MS MARCO / DBpedia Qwen-1024; T=1) | 14 |
-| [`supplementary/ram_bbq_rbq7`](supplementary/ram_bbq_rbq7/README.md) | Supplementary (not in the paper): all in DRAM, BBQ vs RaBitQ-7bit (NQ Qwen-1024, T=1) | 0 |

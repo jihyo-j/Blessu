@@ -12,15 +12,13 @@ Measured gate values: Qwen3-0.6B 0.99992 on MS MARCO and 0.99994 on Quora
 query set has 400 rows against BEIR's 467, so the orders do not correspond and
 the mapping is still unknown.
 
-Needs torch + transformers, which are not in the system python on this box.
-Run with the scratchpad venv.
+Needs torch + transformers (not required by the rest of the harness).
+Model weights are fetched through the Hugging Face cache ($HF_HOME if set).
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from common import NTHREADS
-
-os.environ.setdefault("HF_HOME", "/home/smrc/samsung-nvme/sieun/hf_cache")
 
 # Each entry is a deployment recipe, not just a checkpoint: the pooling and the
 # query-side instruction are prescribed by the model card and are what the
@@ -72,7 +70,7 @@ def _load(key):
         import torch
         from transformers import AutoTokenizer, AutoModel
     except ImportError:
-        sys.exit("encoders.py needs torch + transformers; use the scratchpad venv")
+        sys.exit("encoders.py needs torch + transformers")
     torch.set_num_threads(NTHREADS)
     cfg = MODELS[key]
     kw = {} if cfg["revision"] is None else {"revision": cfg["revision"]}
@@ -127,8 +125,8 @@ def gate(texts, stored, model="qwen06", n=64, thresh=0.99):
 
 if __name__ == "__main__":
     import json
-    from common import load
-    MS = "/home/smrc/samsung-nvme/sieun/msmarco-qwen1024/"
+    from common import load, BBQ_DATA2
+    MS = f"{BBQ_DATA2}/msmarco-qwen1024/"
     texts = [json.loads(l)["text"] for l in open(MS + "msmarco-1m_queries.jsonl")][:64]
     X, Q, _ = load("msmarco_qw06", 64)
     ok, ca, cb = gate(texts, Q)

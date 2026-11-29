@@ -8,7 +8,7 @@
 # controls.  GIST falls across the panel because its R* saturates at the
 # corpus size, so dividing by k drives the ratio down; that is a ceiling, not
 # an improvement, and the caption says so.
-LW  = 1.2                        # jihyo copy: same curve width as the other f3 panels (fig3_src/fig3.gp)
+LW  = 1.2                        # same curve width as the other f3 panels (../fig3/fig3.gp)
 load "house_paper.gp"
 set style line 22 lc rgb "#9933E6" lw LW pt 10 ps 0.80*PSC
 set style line 27 lc rgb "#909090" lw LW pt 2  ps 0.72*PSC

@@ -5,7 +5,7 @@
 #   gnuplot fig4p.gp   ->  f4a.pdf f4b.pdf f4_legend.pdf
 
 PW = 1.6384                      # 0.49\columnwidth, two across in a figure
-AR = 1.509                       # jihyo copy: plot-box aspect of f2a/f2b
+AR = 1.509                       # plot-box aspect of f2a/f2b
 load "house.gp"
 
 # ---------------------------------------------------------------- (a) -------
@@ -17,7 +17,7 @@ set xtics ("10" 10,"100" 100) offset 0,0.4; unset mxtics
 set xlabel "budget {/:Italic R}" font FA offset 0,1.15 tc rgb INK
 set yrange [0:1.045]; set ytics ("0" 0,"0.5" 0.5,"1" 1); unset mytics
 set ylabel "coverage" font FA offset 1.7,0 tc rgb INK
-# jihyo copy: legend inside the panel
+# legend inside the panel
 array E_LS[3]; array E_TX[3]; array E_W[3]
 E_LS[1]=21; E_TX[1]="Quora/Qwen";    E_W[1]=34.78
 E_LS[2]=24; E_TX[2]="MS MARCO/Qwen"; E_W[2]=48.81
@@ -48,7 +48,7 @@ set xtics ("0.80" 0.80,"0.90" 0.90,"0.99" 0.99) offset 0,0.4; unset mxtics
 set xlabel "coverage target" font FA offset 0,1.15 tc rgb INK
 set yrange [1:6.8]; set ytics 1,1,6 font FT; unset mytics
 set ylabel "fixed / oracle" font FA offset 1.7,0 tc rgb INK
-# jihyo copy: legend inside the panel
+# legend inside the panel
 array E_LS[3]; array E_TX[3]; array E_W[3]
 E_LS[1]=21; E_TX[1]="Quora/Qwen";    E_W[1]=34.78
 E_LS[2]=24; E_TX[2]="MS MARCO/Qwen"; E_W[2]=48.81

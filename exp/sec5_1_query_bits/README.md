@@ -7,7 +7,7 @@
 
 ## Re-run the experiment
 
-Scripts live in [`exp/scripts/`](../scripts) (one flat directory, because the runners import each other). Set the paths in [`exp/env.sh`](../env.sh) first; see the top-level README.
+Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
 
 - `exp/scripts/run_nq_quora_query_bitwidth_sweep_t1.py`
 - `exp/scripts/run_nq_quora_query_bitwidth_int_path_t1.py`
@@ -31,4 +31,4 @@ Result files behind the figure (copied verbatim from the original run):
 
 ## Notes
 
-- Query bit-width sweep at efSearch 256: 8-bit queries reach Recall@10 0.9934 on NQ against 0.9956 with FP32 queries (claim F7.1-F7.2).
+- Query bit-width sweep at efSearch 256: 8-bit queries reach Recall@10 0.9934 on NQ against 0.9956 with FP32 queries.

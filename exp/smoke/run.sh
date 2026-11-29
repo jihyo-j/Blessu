@@ -33,7 +33,7 @@ echo "== 3. calibrated query-adaptive rerank"
 "${BIN}" "${C[@]}" "${T[@]}" --out "${W}/calibrated.csv" --efs 128 --rerank-n 128 \
   --calibrated-threshold-rerank-tau "${TAU}" | grep -o 'recall@10=.*'
 
-echo "== 4. same calibrated rerank, FP32 vectors read from disk with O_DIRECT (Fig. 16 modes)"
+echo "== 4. same calibrated rerank, FP32 vectors read from disk with O_DIRECT (Fig. 15 modes)"
 # The first run writes a 4 KiB-aligned copy of the base vectors next to it (base.fp32.header4096.fbin).
 # SMOKE_DIR must be on a filesystem that supports O_DIRECT (not tmpfs).
 for mode in "sequential:--fp-rerank-source odirect" \

@@ -9,6 +9,7 @@ query split and one search worker.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, CONDA_ROOT
 import argparse
 import csv
 import gc
@@ -23,7 +24,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 
-PYTHON311 = Path("/home/jihyo/anaconda3/envs/hnsw/bin/python3.11")
+PYTHON311 = Path(f"{CONDA_ROOT}/envs/hnsw/bin/python3.11")
 if sys.version_info[:2] != (3, 11) and PYTHON311.is_file():
     os.execv(str(PYTHON311), [str(PYTHON311), *sys.argv])
 
@@ -35,11 +36,11 @@ import run_v051_ssd_odirect_multidataset as rabitq
 
 RESULT_ROOT = matrix.RESULT_ROOT / "rabitq1_c16_adaptive"
 SUMMARY = RESULT_ROOT / "summary_t1.csv"
-EXTERNAL_ROOT = Path("/home/smrc/samsung-nvme/jihyo/diskveclab_rabitq_c16_adaptive")
+EXTERNAL_ROOT = Path(f"{BBQ_DATA}/diskveclab_rabitq_c16_adaptive")
 INDEX_ROOT = EXTERNAL_ROOT / "indexes"
 CLUSTER_ROOT = EXTERNAL_ROOT / "clustering"
 CLUSTER_HELPER = Path(__file__).resolve().parent / "cluster_fbin_ivf256.py"
-CLUSTER_PYTHON = Path("/home/jihyo/anaconda3/bin/python")
+CLUSTER_PYTHON = Path(f"{CONDA_ROOT}/bin/python")
 NUM_CLUSTERS = 16
 M = 24
 EF_CONSTRUCTION = 200
@@ -48,7 +49,7 @@ DEFAULT_EFS = (
     192, 224, 256, 288, 320, 384, 448, 512, 768, 1024,
 )
 
-NQ_QUORA_C16 = Path("/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/indexes")
+NQ_QUORA_C16 = Path(f"{BBQ_DATA}/nq_quora_c16_rabitq/indexes")
 PREBUILT_INDEXES = {
     "nq_bge_m3_vanilla": NQ_QUORA_C16
     / "nq_bge_m3_vanilla.rabitq_b1_c16.n1000000.d1024.M24.efC200.index",

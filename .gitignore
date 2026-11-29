@@ -1,4 +1,6 @@
 build/
+third_party/
+data/
 exp/experiment/
 exp/baselines/qdrant_tq_ffi/target/
 __pycache__/
@@ -10,7 +12,6 @@ __pycache__/
 # figures are not committed: regen.sh / make plots draws them
 *.pdf
 exp/fig*/plot/*.png
-!exp/fig*/plot/perquery_cloud_*.png
 exp/include
 exp/baselines/qdrant
 exp/sec*/plot/**/*.png

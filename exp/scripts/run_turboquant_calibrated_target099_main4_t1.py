@@ -10,6 +10,7 @@ reranks only the query-specific prefix selected by the fitted margin.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import dataclasses
@@ -132,19 +133,19 @@ TQ_INLINE_HNSW = False
 
 FP_SIDECARS = {
     "nq_qwen06_1024": Path(
-        "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp/"
+        f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/"
         "nq_qwen06_1024.fp32.header4096.fbin"
     ),
     "dbpedia_qwen1024": Path(
-        "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp/"
+        f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/"
         "dbpedia_qwen1024.fp32.header4096.fbin"
     ),
     "msmarco_qwen1024": Path(
-        "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp/"
+        f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/"
         "msmarco_qwen1024.fp32.header4096.fbin"
     ),
     "quora_qwen1024": Path(
-        "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp/"
+        f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/"
         "quora_qwen1024.fp32.header4096.fbin"
     ),
 }

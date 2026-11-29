@@ -1,7 +1,7 @@
 id,section,claim,file,select,column,agg,derive,expected,tolerance
-I.1,Sec 1,"HNSW 1-bit distance evaluations at first point >= 0.99 (MS MARCO-1M, full-pool FP32 rerank, exact GT)",sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.exact_gt.csv,method=HNSW,onebit_distance_evals_per_query,,,4100,100
+I.1,Sec 1,"HNSW 1-bit distance evaluations at first point >= 0.99 (MS MARCO-1M, full-pool FP32 rerank, exact GT; ef_search=192, printed 4,080)",sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.exact_gt.csv,method=HNSW,onebit_distance_evals_per_query,,,4080,1
 I.2,Sec 1,HNSW Recall@10 at that point,sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.exact_gt.csv,method=HNSW,recall_at_10_exact_gt,,,0.9907,0.0001
-I.3,Sec 1,"IVF codes scanned per query at first point >= 0.99 (top-4,096 FP32 rerank, exact GT)",sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.exact_gt.csv,method=IVF,onebit_distance_evals_per_query,,,392000,1000
+I.3,Sec 1,"IVF codes scanned per query at first point >= 0.99 (top-4,096 FP32 rerank, exact GT)",sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.exact_gt.csv,method=IVF,onebit_distance_evals_per_query,,,392078,1
 I.4,Sec 1,IVF nprobe (of 977 lists),sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.exact_gt.csv,method=IVF,parameter_value,,,384,0
 I.5,Sec 1,IVF Recall@10 at that point,sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.exact_gt.csv,method=IVF,recall_at_10_exact_gt,,,0.9914,0.0001
 I.6,Sec 1,configurations where BBQ beats TurboQuant-1bit @0.99,fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_faster_than_tq_at_0.99,value,,,14,0
@@ -10,6 +10,7 @@ I.8,Sec 1,"calibration reads fewer than fixed R=75, low end (%)",fig11_ablation/
 I.9,Sec 1,"calibration reads fewer than fixed R=75, high end (%)",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.gtfix.csv,dataset=msmarco_qwen1024,read_reduction_pct,max,,40.5,0.1
 I.10,Sec 1,"page-read reduction vs DiskANN-RaBitQ, Qwen-1024 @0.99",,,,,F14.10/F14.9,14.7,0.1
 I.11,Sec 1,"page-read reduction vs DiskANN, Qwen-1024 @0.99",,,,,F14.11/F14.9,14.7,0.1
+I.12,Sec 1,"IVF / HNSW distance evaluations at comparable recall ('approximately 96x')",,,,,I.3/I.1,96,1
 S3.1,Sec 3.1,"sym-BQ CandidateRecall@30, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.sym_bq.candrec.30,value,,,0.848,0.001
 S3.2,Sec 3.1,"ADC-BQ CandidateRecall@30, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.adc_bq.candrec.30,value,,,0.947,0.001
 S3.3,Sec 3.1,"sym-BQ p95 R*, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.sym_bq.Rstar_p95,value,,,416,1
@@ -336,8 +337,8 @@ F19.2,Fig 19,16KB colocated QPS @50% DRAM,fig19_colocation/results/msmarco_te3sm
 F19.3,Fig 19,16KB baseline graph page hit ratio @50%,fig19_colocation/results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_te3small1536_colocation_summary.csv,layout=baseline;page_bytes=16384;bq_ram_ratio_target=0.5,graph_page_hit_ratio,,,0.576,0.001
 F19.4,Fig 19,16KB colocated graph page hit ratio @50%,fig19_colocation/results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_te3small1536_colocation_summary.csv,layout=coloc;page_bytes=16384;bq_ram_ratio_target=0.5,graph_page_hit_ratio,,,0.751,0.001
 F19.5,Sec 6.5,colocation QPS gain (%),,,,,(F19.2/F19.1-1)*100,52,0.1
-ABS.1,Abstract,"Abstract: (configuration, recall-target) cells at the d/8-byte budget ('74')",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=dbudget_cells,value,,,74,0
-ABS.2,Abstract,Abstract: cells where BBQ is fastest ('58'),fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=dbudget_bbq_fastest_cells,value,,,58,0
+ABS.1,Abstract,"Abstract: (configuration, recall-target) cells at the d/8-byte budget ('75')",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=dbudget_cells,value,,,75,0
+ABS.2,Abstract,Abstract: cells where BBQ is fastest ('59'),fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=dbudget_bbq_fastest_cells,value,,,59,0
 AB.1,App B,"BBQ QPS @0.99, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1753,1
 AB.2,App B,"TurboQuant @0.99, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=TurboQuant TQ1+;threshold=0.99,value,,,1253,1
 AB.3,App B,"FP32 HNSW @0.99, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=FP32 HNSW RAM;threshold=0.99,value,,,1234,1

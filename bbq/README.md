@@ -10,28 +10,27 @@ bbq/
 │   ├── bbq_hnsw.cpp              everything on the query path (Sec. 5): build, ADC search, calibrated SSD rerank,
 │   │                             overlap, memory-constrained paged graph + colocation
 │   ├── adcbq_sign_packing.hpp    sign-bit packing (scalar + AVX-512)
-│   └── bbq_dynamic_insert.cpp    online insertion (Sec. 6.8); textually includes bbq_hnsw.cpp
+│   └── bbq_dynamic_insert.cpp    online insertion (Sec. 6.5, Fig 18); includes bbq_hnsw.cpp
 ├── calibration/calibrate.py      Theorem 1: fit the shared threshold tau from a calibration pool
 ├── tests/test_adcbq_sign_packing.cpp
-└── docs/IMPLEMENTATION.md        code map and the overlap schedules in detail
+└── docs/IMPLEMENTATION.md        the SSD refinement schedules (Fig 15) in detail
 ```
 
 ## Build
 
 ```bash
-export FAISS_ROOT=/path/to/faiss            # upstream facebookresearch/faiss 46def469, built with AVX2 (libfaiss_avx2)
-export FAISS_BUILD=$FAISS_ROOT/build/faiss  # directory holding libfaiss_avx2.so
-export BLAS_LIB=/path/to/openblas/lib       # optional
+make faiss                # upstream FAISS 46def469 (AVX2) -> third_party/faiss; or point FAISS_ROOT at an existing build
+source exp/env.sh         # FAISS_ROOT / FAISS_BUILD / BLAS_LIB (BLAS_LIB only if OpenBLAS is not a system package)
 ./bbq/build.sh            # -> build/bbq_hnsw
 ./bbq/build.sh test       # -> build/test_adcbq_sign_packing
 ./bbq/build.sh dynamic    # -> build/bbq_dynamic_insert (BBQ insertion only; no Rust/Qdrant needed)
 BBQ_WITH_TQ=1 ./bbq/build.sh dynamic   # + the TurboQuant-1bit comparison arm of Fig 18 (cargo + patched Qdrant)
 ```
 
-Needs g++ ≥ 11, OpenMP, liburing, OpenBLAS, and an AVX-512 CPU (`-march=native`). No FAISS fork is required: the
-exact upstream commit and cmake line are in `exp/baselines/patches/faiss/README.md`. All three targets build
-against it (checked with the static `libfaiss_avx2.a`). `PAGE_BYTES=8192|16384` changes
-the graph page size of the memory-constrained mode (Fig. 20). `make smoke` at the repo root runs the whole path on
+Needs g++ ≥ 11, OpenMP, liburing, OpenBLAS, and an AVX-512 CPU (`-march=native`). No FAISS fork is required: `make faiss`
+(`exp/tools/build_faiss.sh`) builds the exact upstream commit with the cmake line of
+`exp/baselines/patches/faiss/README.md`, and all three targets build against it. `PAGE_BYTES=8192|16384` changes the
+graph page size of the memory-constrained mode (Fig. 19). `make smoke` at the repo root runs the whole path on
 synthetic data in about a minute.
 
 ## Where each design element lives (`src/bbq_hnsw.cpp`)
@@ -46,7 +45,7 @@ synthetic data in about a minute.
 | §5.3 calibration pool for fitting τ | `--candidate-only --no-rerank --candidates-out pool.csv` |
 | §5.4 post-traversal batched O_DIRECT reads | `--fp-rerank-source odirect-uring --fp-rerank-qd N` |
 | §5.4 overlap with the next query's traversal | `--fp-rerank-overlap-queries` |
-| §6.9 paged graph under a DRAM budget, colocation | `--paged-index-path --index-page-cache-mib`, `build_colocation_physical_rows` (`--colocation-*`) |
+| §6.5 paged graph under a DRAM budget, colocation (Fig 19) | `--paged-index-path --index-page-cache-mib`, `build_colocation_physical_rows` (`--colocation-*`) |
 
 The paper configuration is `--graph-build fp --adc-mode int16 --lut-mode nibble --search-impl inline --m 24
 --ef-construction 200`. `--adc-mode int16` and `--lut-mode nibble` are the defaults; `--adc-mode fp32-direct` is the

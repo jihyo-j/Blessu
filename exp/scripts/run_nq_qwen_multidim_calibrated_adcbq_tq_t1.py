@@ -16,6 +16,7 @@ resident and exact FP32 reranking uses one O_DIRECT io_uring batch per query.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -59,7 +60,7 @@ SEED = 11
 PAGE_BYTES = 4096
 BASELINE_METHODS = {"diskann", "spann", "rabitq_b1", "rabitq_b7", "bbq"}
 EXISTING_ALIGNED_FP_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp"
+    f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp"
 )
 
 

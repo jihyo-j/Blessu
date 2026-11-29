@@ -38,7 +38,7 @@ if (!exists("FT")) FT = ",6.5"  # tick label, likewise
 FN  = ",6"           # in-panel annotation
 
 set border 31 lw BLW
-set tics in nomirror scale 0.6,0.3 font FT tc rgb INK   # jihyo copy: ticks on the x / y axes only
+set tics in nomirror scale 0.6,0.3 font FT tc rgb INK   # ticks on the x / y axes only
 unset grid; unset x2tics; unset y2tics; unset key
 
 set lmargin at screen ML/PW

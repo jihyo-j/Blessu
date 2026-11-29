@@ -9,6 +9,7 @@ Qwen-4B MRL-1024 variants are intentionally excluded.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import gc
@@ -28,7 +29,7 @@ REPO = Path(__file__).resolve().parents[1]
 RESULT_DIR = REPO / "experiment/nq_quora_aligned4k_rerank50_80"
 FIGURE_DIR = REPO / "experiment/figures/nq_quora_aligned4k_rerank50_80"
 ALIGNED_FP_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/adcbq_aligned4k_fp_transient"
+    f"{BBQ_DATA}/adcbq_aligned4k_fp_transient"
 )
 RABITQ_BINDING_DIR = (
     REPO

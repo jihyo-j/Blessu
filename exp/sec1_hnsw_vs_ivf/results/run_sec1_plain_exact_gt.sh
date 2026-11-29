@@ -5,15 +5,16 @@
 # and, from the dumped IDs (HNSW) / a second pass (IVF), against the supplied split GT. Sec 1 quotes no QPS:
 # 8 threads on NUMA node 0, FP32 rows from the page cache (mmap), 1 round.
 set -euo pipefail
-cd /home/jihyo/workspace/RaBitQ-Library/experiment
+: "${BBQ_DATA:?source exp/env.sh first}"
+cd "$(dirname "${BASH_SOURCE[0]}")/../../experiment"   # exp/experiment (make workspace)
 K=msmarco_qwen1024; S=calibrated_adcbq_ivf_vs_rabitq_ssd/splits/$K; TAG=seed11.cal1000.test5980
 O=gt_exact_fix/$K/rerun/sec1_plain
 QF=$S/$TAG.test.query.fbin
 GTX=gt_exact_fix/$K/rerun/sec1_ivf/$TAG.test.gt_exact_cos.k10.ibin
 GTL=$S/$TAG.test.gt.ibin
-TRAIN=/home/smrc/samsung-nvme/jihyo/qwen/msmarco-1m__vanilla-qwen06b_train.fbin
-ALIGNED=/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp/msmarco_qwen1024.fp32.header4096.fbin
-G=/home/smrc/samsung-nvme/jihyo/msmarco_qwen1024_scale_v014/indexes/faiss_adcbq/msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw.n1000000.d1024.M24.efC200.faiss
+TRAIN=${BBQ_DATA}/qwen/msmarco-1m__vanilla-qwen06b_train.fbin
+ALIGNED=${BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/msmarco_qwen1024.fp32.header4096.fbin
+G=${BBQ_DATA}/msmarco_qwen1024_scale_v014/indexes/faiss_adcbq/msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw.n1000000.d1024.M24.efC200.faiss
 IVF=gt_exact_fix/$K/rerun/sec1_ivf/ext/adcbq_ivf/$K/$K.adcbq_int16_fastscan.ivf977.faiss  # rebuilt; reproduces the stored run
 export OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 N0=(numactl --cpunodebind=0 --membind=0)

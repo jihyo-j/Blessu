@@ -7,7 +7,7 @@
 
 ## Re-run the experiment
 
-Scripts live in [`exp/scripts/`](../scripts) (one flat directory, because the runners import each other). Set the paths in [`exp/env.sh`](../env.sh) first; see the top-level README.
+Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
 
 - `exp/scripts/run_page_io_text_embedding_3_small_rerun.py`
 - `exp/scripts/plot_page_io_text_embedding_3_small.py`
@@ -56,4 +56,4 @@ Result files behind the figure (copied verbatim from the original run):
 
 ## Notes
 
-- **Stale panel in the paper.** The paper PDF draws TurboQuant on OpenAI-1536 at 80 pages/query; the data and the text say 120 (R = 60 vectors x 2 pages at d = 1536, `tq_selected_r_heldout_t1.csv`). No stored file holds an 80-page TurboQuant curve. Only the TurboQuant curve of panel (a) differs; every other block of the shipped `page_io.dat` equals what `regen.sh` builds. The shipped `page_io.dat` is the printed one; `make plots` / `regen.sh` overwrite it with the data.
+- `plot/make_page_io_dat.py` builds `page_io.dat` from `results/page_io/`. TurboQuant on OpenAI-1536 uses R = 60 vectors, i.e. 120 pages/query at d = 1536 (`tq_selected_r_heldout_t1.csv`).

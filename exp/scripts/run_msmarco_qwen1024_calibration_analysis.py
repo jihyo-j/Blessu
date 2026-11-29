@@ -10,6 +10,7 @@ io_uring FP32 refinement.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, CONDA_ROOT
 import argparse
 import csv
 import hashlib
@@ -30,17 +31,17 @@ RESULT_ROOT = REPO / "experiment/msmarco_qwen1024_calibration_analysis"
 FP_RERANK_METRIC = "cosine"
 BINARY = REPO / "experiment/adcbq_optimized/faiss_adcbq_hnsw_same_pool_calibration"
 TRAIN = Path(
-    "/home/smrc/samsung-nvme/jihyo/qwen/"
+    f"{BBQ_DATA}/qwen/"
     "msmarco-1m__vanilla-qwen06b_train.fbin"
 )
 GRAPH = Path(
-    "/home/smrc/samsung-nvme/jihyo/msmarco_qwen1024_scale_v014/"
+    f"{BBQ_DATA}/msmarco_qwen1024_scale_v014/"
     "indexes/faiss_adcbq/"
     "msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw."
     "n1000000.d1024.M24.efC200.faiss"
 )
 FP_SIDECAR = Path(
-    "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/"
+    f"{BBQ_DATA}/nq_quora_c16_rabitq/"
     "aligned_fp/msmarco_qwen1024.fp32.header4096.fbin"
 )
 SPLIT_ROOT = (
@@ -549,7 +550,7 @@ def main() -> None:
     try:
         import matplotlib  # noqa: F401
     except ModuleNotFoundError:
-        plotting_python = Path("/home/jihyo/anaconda3/bin/python")
+        plotting_python = Path(f"{CONDA_ROOT}/bin/python")
         if plotting_python.is_file() and Path(sys.executable) != plotting_python:
             os.execv(str(plotting_python), [str(plotting_python), *sys.argv])
         raise

@@ -7,7 +7,7 @@
 
 ## Re-run the experiment
 
-Scripts live in [`exp/scripts/`](../scripts) (one flat directory, because the runners import each other). Set the paths in [`exp/env.sh`](../env.sh) first; see the top-level README.
+Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
 
 - `exp/scripts/rerun_calibrated_adcbq_ssd_vs_fp_hnsw_ram_t1.py`
 - `exp/scripts/run_adcbq_vs_fp_hnsw_fullvec_ram.py`
@@ -74,5 +74,5 @@ Result files behind the figure (copied verbatim from the original run):
 
 ## Notes
 
-- `results/time_breakdown_20261124/` is the matched-recall profile quoted in Sec. 6.3 (9,533 vs 7,256 evaluations, 1.31 ms traversal, 0.24 ms exposed refinement, 29.72 vs 1.22 MB nominal payload). The older full curves (Nov 9 / Nov 10 runs) are kept alongside.
-- `matched_recall_breakdown.gtfix.csv` re-scores the same result IDs against the exact cosine GT: 0.995050 (BBQ, ef=512) vs 0.995117 (FP32 HNSW, ef=384), 0.804097 for traversal only; the supplied GT gives 0.992575 / 0.992642 / 0.803997.
+- `results/time_breakdown_20261124/` is the matched-recall profile quoted in Sec. 6.3 (9,533 vs 7,256 evaluations, 1.31 ms traversal, 0.24 ms exposed refinement, 29.72 vs 1.22 MB scored-vector payload); `matched_recall_breakdown.gtfix.csv` scores the same result IDs against the exact cosine GT (0.995050 BBQ ef=512 vs 0.995117 FP32 HNSW ef=384).
+- `results/paper_run_20261109/`, `clean_rerun_20261110_cpu20/` and `rerun_ndis_20261120/` hold the full BBQ / FP32 HNSW curves and the DBpedia distance-evaluation counts.

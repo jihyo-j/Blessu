@@ -2,14 +2,14 @@
 
 Every system the paper compares against is listed below with the exact upstream commit, our changes, and how the runner
 in `exp/scripts` finds it. `patches/<system>/BASE` pins the commit; `patches/<system>/*.patch` is the full diff of the
-tree that produced the results (tracked files; untracked sources are copied under `untracked/` where they exist).
+tree that produced the results .
 
 | Baseline (paper name) | Upstream, commit | Our changes | Build used | Runner (in `exp/scripts`) |
 |---|---|---|---|---|
 | Faiss PQ / OPQ, TurboQuant-1bit (search side), Sym-BQ | facebookresearch/faiss `46def469` | none needed (`patches/faiss/README.md`) | `faiss_avx2`, `-DFAISS_OPT_LEVEL=avx2`, Release | `run_faiss_hnsw_bq_budget_paged_codes.py` → `faiss_hnsw_bq_budget_paged_codes.cpp` |
-| TurboQuant-1bit codec | Qdrant `222b2e4` (v1.20.0) `lib/quantization` | `patches/qdrant/*` (export query/storage planes) + Rust FFI `qdrant_tq_ffi/` | `cargo build --release` | `run_faiss_exact_matched_budget_compare.py` |
+| TurboQuant-1bit codec | Qdrant `222b2e4` (v1.20.0) `lib/quantization` | `patches/qdrant/qdrant.patch` (export query/storage planes) + Rust FFI `qdrant_tq_ffi/` | `cargo build --release` | `run_faiss_exact_matched_budget_compare.py` |
 | HNSW-RaBitQ-1bit (adaptive rerank), RaBitQ-7bit; RaBitQ headers of the FAISS drivers | RaBitQ-Library `v0.5.1` (`44f8a607`) | `patches/rabitq-library/rabitq_v051_adaptive_odirect.cumulative.patch` | `pip install .` (binding); `-I include` (drivers) | `run_nq_quora_c16_rabitq.py`, `run_diskveclab_full_matrix_rabitq{1_adaptive,7}.py` |
-| DiskANN-PQ, DiskANN-RaBitQ-1bit | alibaba/DiskVecLab `dc8befa` (`src/DiskAnn`) | `patches/diskveclab/DiskVecLab.patch` (+ `untracked/`) | `src/DiskAnn/build-release`, Release | `run_diskveclab_full_matrix_diskann.py`, `run_onebit_disk_baselines_t1.py` |
+| DiskANN-PQ, DiskANN-RaBitQ-1bit | alibaba/DiskVecLab `dc8befa` (`src/DiskAnn`) | `patches/diskveclab/DiskVecLab.patch` | `src/DiskAnn/build-release`, Release | `run_diskveclab_full_matrix_diskann.py`, `run_onebit_disk_baselines_t1.py` |
 | SPANN (PQ128 + FP@80) | microsoft/SPTAG `cafdd0a` | `patches/sptag/SPTAG.patch`; driver `spann_odirect_rerank_benchmark.cpp` | `build/`, Release, `GPU=OFF` | `run_nq_quora_spann_pipeann.py` |
 | PipeANN-RaBitQ-1bit | thustorage/PipeANN `ad9d7be` | `patches/pipeann/PipeANN.patch` | `build-uring-current`, Release, `USE_TCMALLOC=ON`, io_uring | `run_nq_quora_spann_pipeann.py` |
 | RaBitQ-SSD 9bit | VectorDB-NTU/RaBitQ-SSD `7ab80aa` | `patches/rabitq-ssd/RaBitQ-SSD.patch` | `build/`, Release | `run_diskveclab_full_matrix_mrq_rabitq_ssd.py` |
@@ -38,8 +38,4 @@ tree serves both the Python binding and the FAISS drivers, which were originally
 ```bash
 git clone <repo from BASE> && cd <repo> && git checkout <commit from BASE>
 git apply /path/to/BBQ/exp/baselines/patches/<system>/<System>.patch
-cp -r /path/to/BBQ/exp/baselines/patches/<system>/untracked/. .     # DiskVecLab only
 ```
-
-`patches/diskveclab/untracked/src/BBQ` is a BBQ adapter for DiskVecLab that was developed alongside. It is **not** used
-by any paper figure; the paper's BBQ numbers come from `bbq/`.

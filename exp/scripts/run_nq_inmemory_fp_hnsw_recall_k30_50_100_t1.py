@@ -17,6 +17,7 @@ runner and is recorded in the manifest.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import csv
 import json
 import os
@@ -33,7 +34,7 @@ SPLIT = (
     "nq_qwen06_1024"
 )
 TRAIN = Path(
-    "/home/smrc/samsung-nvme/jihyo/nq_sieun_adcbq_rabitq/"
+    f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
     "nq_vanilla-qw06_train.fbin"
 )
 QUERY = SPLIT / "seed11.cal1000.test2452.top100.test.query.fbin"

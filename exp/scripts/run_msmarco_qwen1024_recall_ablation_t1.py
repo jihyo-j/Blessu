@@ -15,6 +15,7 @@ disjoint calibration split by run_diskveclab_full_matrix_adcbq_pool_top10_per_ef
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -36,22 +37,22 @@ ADCBQ_BINARY = (
 SYMBQ_BINARY = REPO / "experiment/faiss_hnsw_bq_budget_paged_codes"
 
 TRAIN = Path(
-    "/home/smrc/samsung-nvme/jihyo/qwen/"
+    f"{BBQ_DATA}/qwen/"
     "msmarco-1m__vanilla-qwen06b_train.fbin"
 )
 GRAPH = Path(
-    "/home/smrc/samsung-nvme/jihyo/msmarco_qwen1024_scale_v014/"
+    f"{BBQ_DATA}/msmarco_qwen1024_scale_v014/"
     "indexes/faiss_adcbq/"
     "msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw."
     "n1000000.d1024.M24.efC200.faiss"
 )
 SYMBQ_CODEC = Path(
-    "/home/smrc/samsung-nvme/jihyo/"
+    f"{BBQ_DATA}/"
     "faiss_exact_matched_budget_compare_results/indexes/"
     "msmarco_qwen1024/msmarco_qwen1024.symbq1.faiss"
 )
 FP_SIDECAR = Path(
-    "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/"
+    f"{BBQ_DATA}/nq_quora_c16_rabitq/"
     "aligned_fp/msmarco_qwen1024.fp32.header4096.fbin"
 )
 SPLIT_ROOT = (

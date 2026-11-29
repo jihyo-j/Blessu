@@ -8,6 +8,7 @@ existing batch-cache QD16 implementation. RaBitQ is intentionally absent.
 """
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import collections
 from dataclasses import replace
@@ -28,7 +29,7 @@ import run_msmarco_page4k_ef256_qps_rerun as search
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "experiment/msmarco_te3small1536_adcbq_colocation_ef256_t24"
-EXTERNAL = Path("/home/smrc/samsung-nvme/jihyo/msmarco_te3small1536_adcbq_colocation_ef256_t24")
+EXTERNAL = Path(f"{BBQ_DATA}/msmarco_te3small1536_adcbq_colocation_ef256_t24")
 KEY = "sieun_msmarco_openai1536"
 EF = 256
 THREADS = 24
@@ -54,7 +55,7 @@ def status(stage: str, **extra: object) -> None:
 
 def dataset():
     manifest = REPO / "experiment/full16_12methods_t24/dataset_manifest.json"
-    spec = next(x for x in json.loads(manifest.read_text())["datasets"] if x["key"] == KEY)
+    spec = next(x for x in json.loads(os.path.expandvars(manifest.read_text()))["datasets"] if x["key"] == KEY)
     assert spec["model"] == "OpenAI text-embedding-3-small" and int(spec["dim"]) == 1536
     item = replace(base.datasets_base.DATASETS[KEY],
                    key=KEY, corpus=spec["corpus"], model=spec["model"],
@@ -285,10 +286,7 @@ def main() -> None:
             assert math.isfinite(row["qps"]) and row["qps"] > 0
         write_json(ROOT / "validation.json", {"status": "passed", "measured_observations": 72,
                    "configurations": 24, "search_semantics_invariant_across_pages_and_budgets": True})
-        destination = Path("/home/jihyo/msmarco_te3small1536_adcbq_colocation_t24.csv")
-        temporary = destination.with_suffix(".csv.tmp")
-        shutil.copyfile(ROOT / "msmarco_te3small1536_colocation_summary.csv", temporary)
-        os.replace(temporary, destination)
+        destination = ROOT / "msmarco_te3small1536_colocation_summary.csv"
         status("complete", completed_observations=96, measured_observations=72,
                configurations=24, summary_csv=str(destination), tau=tau)
 

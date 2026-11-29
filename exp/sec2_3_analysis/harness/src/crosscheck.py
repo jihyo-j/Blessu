@@ -1,7 +1,7 @@
 """Independent checks on the harness.
 
 1. RaBitQ-1bit arm vs faiss IndexRaBitQ(nb=1, qb=0): top-R containment of the
-   exact top-10 must agree (BBQFLOW step 9/12 found them statistically identical).
+   exact top-10 must agree.
 2. Gram-derived kappa vs a direct full-corpus Pearson, on random queries.
 3. Rank/tie-break: recomputed by brute force on random (query, arm) pairs.
 """

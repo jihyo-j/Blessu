@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,7 +17,7 @@ DEFAULT_EFS = (
     192, 224, 256, 288, 320, 384, 448, 512, 768, 1024,
 )
 
-NVME_ROOT = Path("/home/smrc/samsung-nvme/jihyo").resolve()
+NVME_ROOT = Path(BBQ_DATA).resolve()
 
 
 def cleanup_b7_index(dataset: object) -> None:

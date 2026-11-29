@@ -17,6 +17,7 @@ main OpenAI/BEIR campaign.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -39,12 +40,12 @@ import run_v051_ssd_odirect_multidataset as registry  # noqa: E402
 
 
 RESULT_ROOT = REPO / "experiment/bbq_calibrated_io_modes_t1"
-EXTERNAL_ROOT = Path("/home/smrc/samsung-nvme/jihyo/openai_beir_11methods_t1")
+EXTERNAL_ROOT = Path(f"{BBQ_DATA}/openai_beir_11methods_t1")
 MANIFEST = EXTERNAL_ROOT / "dataset_manifest.json"
 OPENAI_KEY = "sieun_msmarco_openai1536"
 QWEN_KEY = "msmarco_qwen1024"
 QWEN_SIDECAR = Path(
-    "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp/"
+    f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/"
     "msmarco_qwen1024.fp32.header4096.fbin"
 )
 EFS = (

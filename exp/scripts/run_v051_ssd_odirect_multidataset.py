@@ -14,6 +14,7 @@ skipped when its CSV already contains all requested efSearch values.
 
 from __future__ import annotations
 
+from bbq_env import ANN_BENCH_DATA, BBQ_DATA, CONDA_ROOT
 import argparse
 import csv
 import gc
@@ -33,9 +34,9 @@ REPO = Path(__file__).resolve().parents[1]
 RABITQ_BINDING_DIR = REPO / "experiment/rabitq_v051_adaptive_odirect_build/rabitqlib"
 ADCBQ_BIN = REPO / "experiment/faiss_fpgraph_packed_asym_bq_hnsw"
 CLUSTER_HELPER = REPO / "experiment/cluster_fbin_ivf256.py"
-CLUSTER_PYTHON = Path("/home/jihyo/anaconda3/bin/python")
+CLUSTER_PYTHON = Path(f"{CONDA_ROOT}/bin/python")
 NVME_INDEX_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/rabitq_v051_ssd_multidataset_indexes"
+    f"{BBQ_DATA}/rabitq_v051_ssd_multidataset_indexes"
 )
 RESULT_DIR = REPO / "experiment/v051_ssd_odirect_multidataset"
 FIGURE_DIR = REPO / "experiment/figures/v051_ssd_odirect_multidataset"
@@ -58,27 +59,27 @@ class Dataset:
     index_provenance: str = "existing-compatible"
 
 
-OPENAI_ROOT = Path("/home/smrc/samsung-nvme/ann-benchmark-data/deep_1B/3072/openai")
-QWEN_ROOT = Path("/home/smrc/samsung-nvme/jihyo/qwen")
-E5_ROOT = Path("/home/smrc/samsung-nvme/jihyo/e5")
+OPENAI_ROOT = Path(f"{ANN_BENCH_DATA}/deep_1B/3072/openai")
+QWEN_ROOT = Path(f"{BBQ_DATA}/qwen")
+E5_ROOT = Path(f"{BBQ_DATA}/e5")
 DBP_BGE_ROOT = Path(
-    "/home/smrc/samsung-nvme/ann-benchmark-data/deep_1B/3072/dbpedia-100k/bge"
+    f"{ANN_BENCH_DATA}/deep_1B/3072/dbpedia-100k/bge"
 )
-MS_BGE_ROOT = Path("/home/smrc/samsung-nvme/ann-benchmark-data/msmarco/1m/bge_1m")
+MS_BGE_ROOT = Path(f"{ANN_BENCH_DATA}/msmarco/1m/bge_1m")
 QUORA_BENCH_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/quora_sieun_adcbq_rabitq"
+    f"{BBQ_DATA}/quora_sieun_adcbq_rabitq"
 )
 NQ_BENCH_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/nq_sieun_adcbq_rabitq"
+    f"{BBQ_DATA}/nq_sieun_adcbq_rabitq"
 )
 JINA_BENCH_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/jina_sieun_adcbq_rabitq"
+    f"{BBQ_DATA}/jina_sieun_adcbq_rabitq"
 )
 MSCOCO_BENCH_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/mscoco_sieun_adcbq_rabitq"
+    f"{BBQ_DATA}/mscoco_sieun_adcbq_rabitq"
 )
 FEVER_BENCH_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/fever_sieun_adcbq_rabitq"
+    f"{BBQ_DATA}/fever_sieun_adcbq_rabitq"
 )
 
 
@@ -166,10 +167,10 @@ def load_extra_datasets_from_manifest() -> None:
 # DBpedia OpenAI: the local 999K set is the DBpedia 1M embedding set.
 for dim in (1536, 3072):
     stem = f"openai-{dim}-1M"
-    rabitq_root = Path(f"/home/smrc/samsung-nvme/jihyo/openai{dim}_bits/rabitq_indexes")
+    rabitq_root = Path(f"{BBQ_DATA}/openai{dim}_bits/rabitq_indexes")
     adc = (
         Path(
-            "/home/smrc/samsung-nvme/jihyo/fpgraph_adcbq_indexes/"
+            f"{BBQ_DATA}/fpgraph_adcbq_indexes/"
             "openai-1536-1M.fpgraph_pgbit_binary_hnsw.n999000.d1536.M24.efC200.faiss"
         )
         if dim == 1536
@@ -205,7 +206,7 @@ for corpus, prefix in (("DBpedia", "dbpedia-entity"), ("MSMARCO", "msmarco-1m"))
             )
         if corpus == "MSMARCO" and dim == 1024:
             adc = Path(
-                "/home/smrc/samsung-nvme/jihyo/msmarco_qwen1024_scale_v014/"
+                f"{BBQ_DATA}/msmarco_qwen1024_scale_v014/"
                 "indexes/faiss_adcbq/"
                 "msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw.n1000000.d1024.M24.efC200.faiss"
             )
@@ -254,7 +255,7 @@ for corpus in ("DBpedia", "MSMARCO"):
             query = MS_BGE_ROOT / f"msmarco-bge-{dim}-query.fbin"
             gt = MS_BGE_ROOT / f"msmarco-bge-{dim}-neighbors.ibin"
             rabitq_root = Path(
-                f"/home/smrc/samsung-nvme/jihyo/rabitq_bge{dim}_indexes"
+                f"{BBQ_DATA}/rabitq_bge{dim}_indexes"
             )
             b1 = rabitq_root / (
                 f"msmarco-bge-{dim}-1M.rabitq_b1_c256.n1000000.d{dim}.M24.efC200.index"
@@ -263,7 +264,7 @@ for corpus in ("DBpedia", "MSMARCO"):
                 f"msmarco-bge-{dim}-1M.rabitq_b7_c256.n1000000.d{dim}.M24.efC200.index"
             )
             adc = Path(
-                "/home/smrc/samsung-nvme/jihyo/fpgraph_adcbq_indexes/"
+                f"{BBQ_DATA}/fpgraph_adcbq_indexes/"
                 f"msmarco-bge-{dim}-1M.fpgraph_pgbit_binary_hnsw."
                 f"n1000000.d{dim}.M24.efC200.faiss"
             )
@@ -293,7 +294,7 @@ for corpus, prefix in (("DBpedia", "dbpedia-entity"), ("MSMARCO", "msmarco-1m"))
 
 # MSMARCO OpenAI text-embedding-3-small (BEIR, 1M; prepare_openai_beir_11methods_inputs.py). The Fig 19 colocation
 # runner uses this entry.
-TE3_SMALL_ROOT = Path("/home/smrc/samsung-nvme/jihyo/openai_beir_11methods_t1")
+TE3_SMALL_ROOT = Path(f"{BBQ_DATA}/openai_beir_11methods_t1")
 add(
     ds(
         "sieun_msmarco_openai1536",

@@ -3,8 +3,17 @@
 The datasets are **not** in this repository: about 120 GB of FP32 vectors for the 16 main configurations, plus the
 MRL ladder, the 100M scale set and prebuilt indexes. This file lists:
 - exactly what every runner reads,
-- where it lived on the original testbed (paths relative to the roots in `env.sh`),
+- where the runners expect it, relative to the data roots of `env.sh`,
 - what is known about how each file was produced.
+
+| Root (`exp/env.sh`) | Holds |
+|---|---|
+| `$BBQ_DATA` | the 16 main configurations (`.fbin` / `.ibin`), their calibration/test splits and the built indexes |
+| `$BBQ_DATA2` | the BEIR text-embedding-3 sets (`beir_emb/`), MS MARCO Qwen 1M-101M (`msmarco-qwen1024/`, `qwen100m/`), the Sec 2-3 embeddings (`SYN/emb/`) |
+| `$BBQ_DATA3` | `datasets/glove-100-angular.hdf5` (Sec 2-3) |
+| `$ANN_BENCH_DATA` | MS MARCO BGE-1024 and the DBpedia rows taken from ann-benchmarks-style releases |
+
+All four default to `data/` in the repository (`$BBQ_DATA_ROOT`); point them at the NVMe SSD under test.
 
 ## File formats
 
@@ -42,8 +51,8 @@ environment:
 - Input text: `(title + " " + text).strip()`, truncated at 8,000 tokens.
 - Output: float32 vectors, L2-normalised.
 
-`fetch.sh` downloads BEIR from Hugging Face (`BeIR/{name}`). `SHA256SUMS` pins every produced `.npy`. See that
-folder's `README.md` for per-dataset counts. The text-embedding-3-large (3072-d) vectors used in Sec 3.2 come from the
+The script downloads BEIR from Hugging Face (`BeIR/{name}`) and writes to `$BBQ_DATA2/beir_emb`. `SHA256SUMS` pins
+every produced file. See that folder's `README.md` for usage and per-dataset counts. The text-embedding-3-large (3072-d) vectors used in Sec 3.2 come from the
 same script.
 
 ## Files of the non-BEIR rows (registry: `scripts/run_v051_ssd_odirect_multidataset.py`)

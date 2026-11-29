@@ -10,6 +10,7 @@ restartable and is written atomically in its final external-SSD directory.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, BBQ_DATA2
 import argparse
 import gc
 import json
@@ -22,9 +23,9 @@ import faiss
 import numpy as np
 
 
-SOURCE_ROOT = Path("/home/smrc/samsung-nvme/sieun/beir_emb")
-BGE_ROOT = Path("/home/smrc/samsung-nvme/sieun/SYN/emb")
-OUTPUT_ROOT = Path("/home/smrc/samsung-nvme/jihyo/openai_beir_11methods_t1")
+SOURCE_ROOT = Path(f"{BBQ_DATA2}/beir_emb")
+BGE_ROOT = Path(f"{BBQ_DATA2}/SYN/emb")
+OUTPUT_ROOT = Path(f"{BBQ_DATA}/openai_beir_11methods_t1")
 PAGE_BYTES = 4096
 CORPORA = ("dbpedia-entity", "msmarco", "nq", "quora")
 MODELS = {

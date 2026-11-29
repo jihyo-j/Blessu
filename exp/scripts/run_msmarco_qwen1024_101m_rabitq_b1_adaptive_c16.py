@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA2, CONDA_ROOT
 import csv
 import json
 import math
@@ -15,14 +16,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 EXP = REPO / "experiment/dynamic_insert_101m"
 INPUTS = EXP / "inputs"
-PYTHON = Path("/home/jihyo/anaconda3/envs/rabitq-cfr/bin/python")
-PREPARE_PYTHON = Path("/home/jihyo/anaconda3/bin/python")
+PYTHON = Path(f"{CONDA_ROOT}/envs/rabitq-cfr/bin/python")
+PREPARE_PYTHON = Path(f"{CONDA_ROOT}/bin/python")
 PREPARE = REPO / "experiment/prepare_msmarco_qwen1024_101m_dynamic_inputs.py"
 RABITQ = REPO / "experiment/rabitq_qwen3m_online_add_rebuild.py"
 BINDING = (
     REPO / "experiment/rabitq_v051_adaptive_odirect_aligned4k_add_build/rabitqlib"
 )
-BASE = Path("/home/smrc/samsung-nvme/sieun/msmarco-qwen1024/msmarco-1m_base.fbin")
+BASE = Path(f"{BBQ_DATA2}/msmarco-qwen1024/msmarco-1m_base.fbin")
 COMBINED = Path("/dev/shm/msmarco_qwen1024_dynamic_101m/base101m.aligned4k.fbin")
 QUERY = INPUTS / "seed11.test1000.query.fbin"
 BASE_GT = INPUTS / "seed11.test1000.base1m.gt_k10.ibin"

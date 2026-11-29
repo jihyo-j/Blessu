@@ -7,7 +7,7 @@
 
 ## Re-run the experiment
 
-Scripts live in [`exp/scripts/`](../scripts) (one flat directory, because the runners import each other). Set the paths in [`exp/env.sh`](../env.sh) first; see the top-level README.
+Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
 
 - `exp/scripts/run_msmarco_qwen1024_calibration_analysis.py`
 - `exp/scripts/run_msmarco_same_pool_calibration_ssd.py`
@@ -54,5 +54,5 @@ Result files behind the figure (copied verbatim from the original run):
 
 ## Notes
 
-- Both panels use the exact cosine GT (`results/exact_cosine_aligned/`), as does Fig. 11: (a) the target sweep (reads 28.3 -> 58.6, pool preservation 0.9928 at target 0.99); (b) L_visit = 0.0071 (307 queries), L_select = 0.0007 (40 queries), sum 1 - Recall@10 = 0.0078, traversal share 91 % (`loss_split_target099.csv`, by `plot/make_loss_split.py`).
-- `plot/calibration.gp` + `make_calibration_dat.py` draw the paper figure. The supplied-GT tables (`results/legacy_gt/`) give L_visit 0.0096 over 454 queries: it counts 147 queries whose supplied GT is wrong at rank 10. The inner-product variant is kept under `results/ip_aligned/`.
+- Both panels use the exact cosine GT (`results/exact_cosine_aligned/`): (a) the target sweep (reads 28.3 -> 58.6, pool preservation 0.9928 at target 0.99); (b) L_visit = 0.0071 (307 queries), L_select = 0.0007 (40 queries), 1 - Recall@10 = 0.0078, traversal share 91 % (`loss_split_target099.csv`, by `plot/make_loss_split.py`).
+- `results/legacy_gt/` holds the same tables on the supplied GT; `results/ip_aligned/` the inner-product variant.

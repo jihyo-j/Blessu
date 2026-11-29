@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bbq_env import CONDA_ROOT
 import argparse
 import csv
 import os
@@ -14,7 +15,7 @@ from pathlib import Path
 try:
     import matplotlib
 except ModuleNotFoundError:
-    conda_python = Path("/home/jihyo/anaconda3/bin/python")
+    conda_python = Path(f"{CONDA_ROOT}/bin/python")
     if Path(sys.executable) != conda_python and conda_python.is_file():
         os.execv(str(conda_python), [str(conda_python), *sys.argv])
     raise

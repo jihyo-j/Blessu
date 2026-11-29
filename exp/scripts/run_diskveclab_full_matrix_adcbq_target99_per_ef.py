@@ -10,6 +10,7 @@ held-out test split at T=1.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -24,7 +25,7 @@ import run_v051_ssd_odirect_multidataset as registry
 
 RESULT_ROOT = matrix.RESULT_ROOT / "calibrated_adcbq_target99_per_ef"
 SIDECAR_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/"
+    f"{BBQ_DATA}/"
     "diskveclab_full_matrix_adcbq_target99_sidecars"
 )
 DEFAULT_EFS = (

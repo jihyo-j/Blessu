@@ -9,6 +9,7 @@ guard terminates the active subprocess before the configured free-space floor.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, CONDA_ROOT, RABITQ_SSD_ROOT, RESQ_ROOT
 import argparse
 import csv
 import json
@@ -34,25 +35,25 @@ SUMMARY = RESULT_ROOT / "summary_t1.csv"
 STATUS = RESULT_ROOT / "queue_status.json"
 SEARCH_THREADS = 1
 
-EXTERNAL_MOUNT = Path("/home/smrc/samsung-nvme")
-WORK_ROOT = EXTERNAL_MOUNT / "jihyo/diskveclab_full_matrix_mrq_rabitq_ssd"
+EXTERNAL_MOUNT = Path(BBQ_DATA)
+WORK_ROOT = EXTERNAL_MOUNT / "diskveclab_full_matrix_mrq_rabitq_ssd"
 ROOT_MOUNT = Path("/")
 DEFAULT_EXTERNAL_FLOOR_GIB = 25.0
 DEFAULT_ROOT_FLOOR_GIB = 3.0
 
-RESQ_REPO = Path("/home/jihyo/workspace/RESQ")
+RESQ_REPO = Path(RESQ_ROOT)
 RESQ_BUILD = WORK_ROOT / "_resq_build"
 RESQ_PREPARE = RESQ_REPO / "script/RESQ/prepare_qwen1024_ssd.py"
 RESQ_INDEX = RESQ_BUILD / "src/res_ssd_index"
 RESQ_SEARCH = RESQ_BUILD / "src/res_ssd_search"
 RESQ_PACK = RESQ_BUILD / "src/prepare_ssd_vectors"
 
-RABITQ_REPO = Path("/home/jihyo/workspace/RaBitQ-SSD")
+RABITQ_REPO = Path(RABITQ_SSD_ROOT)
 RABITQ_BUILD_TREE = RABITQ_REPO / "build"
 RABITQ_CLUSTER = RABITQ_REPO / "clustering/run_kmeans.sh"
 RABITQ_BUILD = RABITQ_REPO / "scripts/build_index/build_index.sh"
 RABITQ_QUERY = RABITQ_REPO / "bin/querying"
-PYTHON = Path("/home/jihyo/anaconda3/bin/python")
+PYTHON = Path(f"{CONDA_ROOT}/bin/python")
 
 MRQ_BITS = 320
 MRQ_CLUSTERS = 4096

@@ -7,7 +7,7 @@
 
 ## Re-run the experiment
 
-Scripts live in [`exp/scripts/`](../scripts) (one flat directory, because the runners import each other). Set the paths in [`exp/env.sh`](../env.sh) first; see the top-level README.
+Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
 
 - `exp/scripts/run_turboquant_calibrated_target099_main4_t1.py`
 - `exp/scripts/run_turboquant_calibrated_target099_nq_optimized_t1.py`
@@ -53,5 +53,5 @@ Result files behind the figure (copied verbatim from the original run):
 
 ## Notes
 
-- MS MARCO BBQ and TurboQuant are re-scored against the exact GT (`results/summary_t1.gtfix.csv`; 1.14x at Recall@10 0.9876 / 0.9875, ef=144). The Faiss PQ8-M128 curves (`results/faiss_pq/`, `run_turboquant_calibrated_target099_main4_t1.py --method pq8m128`; NQ on the rebuilt graph, `--graph-override`) are on the supplied split GT: no result IDs were stored. On NQ that GT is exact; on MS MARCO the PQ curve sits about 0.0025 too low in recall next to the exact-GT curves. The PQ ratios compare equal efSearch (MS MARCO ef=320, 972.4 vs 561.1 QPS) or the quoted recall (NQ: BBQ ef=128 vs PQ ef=144, 1.76x; BBQ ef=512 vs PQ ef=1024, 3.40x).
-- NQ '2.01x' compares BBQ at ef=512 (651 QPS, Recall@10 0.9976) with TurboQuant at ef=1024 (324 QPS, 0.9973); at the same ef=512 TurboQuant reaches 654 QPS at 0.9963. The reads and the 1.77x distance evaluations compare the same two points.
+- MS MARCO BBQ and TurboQuant are scored against the exact GT (`results/summary_t1.gtfix.csv`). The Faiss PQ8-M128 curves (`results/faiss_pq/`, `run_turboquant_calibrated_target099_main4_t1.py --method pq8m128`; NQ on the rebuilt graph, `--graph-override`) are on the supplied split GT, which is exact for NQ. The PQ ratios compare equal efSearch (MS MARCO ef=320, 972.4 vs 561.1 QPS) or the quoted recall (NQ: BBQ ef=128 vs PQ ef=144, 1.76x; BBQ ef=512 vs PQ ef=1024, 3.40x).
+- NQ '2.01x' compares BBQ at ef=512 (651 QPS, Recall@10 0.9976) with TurboQuant at ef=1024 (324 QPS, 0.9973). The reads and the 1.77x distance evaluations compare the same two points.

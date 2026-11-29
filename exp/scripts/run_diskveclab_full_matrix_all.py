@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import shlex
 import subprocess
@@ -18,7 +19,7 @@ EXPERIMENT = REPO / "experiment"
 PYTHON = sys.executable
 STANDARD_RESULT = matrix.RESULT_ROOT / "spann_pipeann"
 STANDARD_WORK = Path(
-    "/home/smrc/samsung-nvme/jihyo/diskveclab_full_matrix_spann_pipeann"
+    f"{BBQ_DATA}/diskveclab_full_matrix_spann_pipeann"
 )
 METHODS = (
     "adcbq",

@@ -10,6 +10,7 @@ policy and sweeps efSearch.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import os
@@ -52,11 +53,11 @@ RERANKS = {
 DEFAULT_EFS = (32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024)
 FP_FALLBACK = {
     "msmarco_qwen1024": Path(
-        "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/"
+        f"{BBQ_DATA}/nq_quora_c16_rabitq/"
         "aligned_fp/msmarco_qwen1024.fp32.header4096.fbin"
     ),
     "nq_qwen1024": Path(
-        "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/"
+        f"{BBQ_DATA}/nq_quora_c16_rabitq/"
         "aligned_fp/nq_qwen06_1024.fp32.header4096.fbin"
     ),
 }

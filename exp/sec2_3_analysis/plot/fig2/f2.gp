@@ -1,5 +1,5 @@
-# f2 — Figure 2 (jihyo redraw in the f1 style: Carlito, left/bottom axes, same panel size as f1a/f1b)
-#   (a) index size vs number of vectors at d = 4096 (exact arithmetic, as in sieun's fig2.gp):
+# f2 — Figure 2 (f1 style: Carlito, left/bottom axes, same panel size as f1a/f1b)
+#   (a) index size vs number of vectors at d = 4096 (exact arithmetic):
 #       FP32 4d B, 4-bit d/2 B, 1-bit d/8 B per vector + 208 B HNSW graph (M = 24); DRAM budget 1007 GiB
 #   (b) BQ score error c_Q vs embedding dimension, MS MARCO / Qwen3-Embedding-8B (motiv/mrl_scoreerr.dat)
 #   gnuplot -e 'PART="a"' f2.gp -> f2a.pdf     gnuplot -e 'PART="b"' f2.gp -> f2b.pdf

@@ -20,6 +20,7 @@
 #include "bbq_hnsw.cpp"
 #undef main
 
+#include <cstdlib>
 #include <faiss/clone_index.h>
 #include <faiss/utils/random.h>
 
@@ -74,17 +75,19 @@ const char* dynamic_graph_add_mode_name(DynamicGraphAddMode mode) {
     throw std::runtime_error("invalid dynamic graph add mode");
 }
 
+// Default inputs live under $BBQ_DATA2 (exp/DATA.md); each can be overridden on the command line.
+std::string data2_path(const char* rel) {
+    const char* root = std::getenv("BBQ_DATA2");
+    return std::string(root && *root ? root : "data") + "/" + rel;
+}
+
 struct DynamicArgs {
     std::string dataset = "msmarco-qwen1024-1m-to-5m";
-    std::string base_train =
-            "/home/smrc/samsung-nvme/sieun/msmarco-qwen1024/msmarco-1m_base.fbin";
-    std::string larger_train =
-            "/home/smrc/samsung-nvme/sieun/msmarco-qwen1024/msmarco-5m_base.fbin";
-    std::string query =
-            "/home/smrc/samsung-nvme/sieun/msmarco-qwen1024/msmarco-5m_query.fbin";
+    std::string base_train = data2_path("msmarco-qwen1024/msmarco-1m_base.fbin");
+    std::string larger_train = data2_path("msmarco-qwen1024/msmarco-5m_base.fbin");
+    std::string query = data2_path("msmarco-qwen1024/msmarco-5m_query.fbin");
     std::string calibration_query;
-    std::string base_gt =
-            "/home/smrc/samsung-nvme/sieun/msmarco-qwen1024/msmarco-1m_gt.ibin";
+    std::string base_gt = data2_path("msmarco-qwen1024/msmarco-1m_gt.ibin");
     std::string base_to_larger_ids;
     std::string selected_ids;
     std::string gt_dir;
@@ -2360,8 +2363,7 @@ void dynamic_search_rows(
                         false,
                         0,
                         false,
-                        candidate_k,  // fixed_rerank_n (added to the core on 2026-11-19): min(candidate_k,
-                                      // candidate_k) keeps the 2026-11-18 behaviour of the Fig. 19 binary
+                        candidate_k,  // fixed_rerank_n = candidate_k: rerank the whole pool when not calibrated
                         calibrated,
                         calibration.tau,
                         args.io_queue_depth,

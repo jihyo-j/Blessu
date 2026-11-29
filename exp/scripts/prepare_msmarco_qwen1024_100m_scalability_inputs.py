@@ -8,6 +8,7 @@ read-only.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA2
 import argparse
 import json
 import os
@@ -21,7 +22,7 @@ import numpy as np
 
 
 REPO = Path(__file__).resolve().parents[1]
-SOURCE_ROOT = Path("/home/smrc/samsung-nvme/sieun/qwen100m")
+SOURCE_ROOT = Path(f"{BBQ_DATA2}/qwen100m")
 DIM = 1024
 TOTAL_ROWS = 100_000_000
 SCALES = (10_000_000, 30_000_000, 50_000_000, 100_000_000)

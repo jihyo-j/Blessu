@@ -16,6 +16,7 @@ the delegated runners after durable result CSVs have been written.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, CONDA_ROOT
 import argparse
 import csv
 import hashlib
@@ -32,12 +33,12 @@ from typing import Iterable
 REPO = Path(__file__).resolve().parents[1]
 EXP = REPO / "experiment"
 RESULT_ROOT = EXP / "onebit_disk_baselines_t1"
-EXTERNAL_ROOT = Path("/home/smrc/samsung-nvme/jihyo/onebit_disk_baselines_t1")
-OPENAI_ROOT = Path("/home/smrc/samsung-nvme/jihyo/openai_beir_11methods_t1")
+EXTERNAL_ROOT = Path(f"{BBQ_DATA}/onebit_disk_baselines_t1")
+OPENAI_ROOT = Path(f"{BBQ_DATA}/openai_beir_11methods_t1")
 EXTRA_MANIFEST = OPENAI_ROOT / "dataset_manifest.json"
 PREPARE = EXP / "prepare_openai_beir_11methods_inputs.py"
 OLD_ROOT = EXP / "diskveclab_full_matrix"
-PYTHON = Path("/home/jihyo/anaconda3/envs/rabitq-cfr/bin/python")
+PYTHON = Path(f"{CONDA_ROOT}/envs/rabitq-cfr/bin/python")
 SYSTEM_PYTHON = Path("/usr/bin/python3")
 
 OPENAI_KEYS = (

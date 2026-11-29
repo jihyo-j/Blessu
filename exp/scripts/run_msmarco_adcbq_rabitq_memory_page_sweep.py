@@ -8,6 +8,7 @@ budget derived from the canonical 4KB ADC-BQ paged data size.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import csv
 import json
 import math
@@ -22,7 +23,7 @@ REPO = Path(__file__).resolve().parents[1]
 RESULT_ROOT = REPO / "experiment/msmarco_adcbq_rabitq_memory_page_sweep"
 FIGURE_ROOT = REPO / "experiment/figures/msmarco_adcbq_rabitq_memory_page_sweep"
 ARTIFACT_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/msmarco_adcbq_rabitq_memory_page_sweep"
+    f"{BBQ_DATA}/msmarco_adcbq_rabitq_memory_page_sweep"
 )
 DATASET = datasets_base.DATASETS["sieun_msmarco_openai1536"]
 PAGES = (4096, 8192, 16384)
@@ -53,7 +54,7 @@ RABITQ_BINARIES = {
 }
 ADC_ARTIFACT_ROOTS = {
     page: Path(
-        f"/home/smrc/samsung-nvme/jihyo/msmarco_adcbq_colocation_{page // 1024}k"
+        f"{BBQ_DATA}/msmarco_adcbq_colocation_{page // 1024}k"
     )
     for page in PAGES
 }
@@ -62,7 +63,7 @@ ADC_INDEX_RESULT_ROOTS = {
     for page in PAGES
 }
 RABITQ_BASE_INDEX = Path(
-    "/home/smrc/samsung-nvme/jihyo/msmarco_rabitq_paged25_t24/indexes/"
+    f"{BBQ_DATA}/msmarco_rabitq_paged25_t24/indexes/"
     "sieun_msmarco_openai1536.rabitq_b1_c16.n1000000.d1536.M24.efC200.index"
 )
 LEGACY_ADC_ASYNC_4K_P025 = (

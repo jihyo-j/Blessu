@@ -11,6 +11,7 @@ vectors fetched while expanding SSD nodes.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, CONDA_ROOT
 import argparse
 import csv
 import json
@@ -32,10 +33,10 @@ DISKVEC = REPO.parent / "DiskVecLab"
 DISKANN = DISKVEC / "src/DiskAnn"
 BUILD = DISKANN / "build-release/apps/build_disk_index"
 SEARCH = DISKANN / "build-release/apps/search_disk_index"
-EXTERNAL_ROOT = Path("/home/smrc/samsung-nvme/jihyo/diskveclab_full_matrix/diskann")
+EXTERNAL_ROOT = Path(f"{BBQ_DATA}/diskveclab_full_matrix/diskann")
 RESULT_ROOT = matrix.RESULT_ROOT / "diskann"
-OPENBLAS_LIB = Path("/home/jihyo/anaconda3/pkgs/libopenblas-0.3.33-pthreads_h94d23a6_0/lib")
-FAISS_LIB = Path("/home/jihyo/anaconda3/pkgs/libfaiss-1.10.0-cpu_openblas_hfcc2109_0/lib")
+OPENBLAS_LIB = Path(f"{CONDA_ROOT}/pkgs/libopenblas-0.3.33-pthreads_h94d23a6_0/lib")
+FAISS_LIB = Path(f"{CONDA_ROOT}/pkgs/libfaiss-1.10.0-cpu_openblas_hfcc2109_0/lib")
 
 SEARCH_L = (
     80, 88, 96, 104, 112, 120, 128, 144, 160, 176,
@@ -51,11 +52,11 @@ BEAM = 2
 
 REUSED_PREFIXES = {
     "nq_qwen06_1024": Path(
-        "/home/smrc/samsung-nvme/jihyo/diskveclab_nq_msmarco_qwen1024/"
+        f"{BBQ_DATA}/diskveclab_nq_msmarco_qwen1024/"
         "nq_qwen06_1024/diskann_shared_pq64_rabitq1/index"
     ),
     "msmarco_qwen1024": Path(
-        "/home/smrc/samsung-nvme/jihyo/diskveclab_nq_msmarco_qwen1024/"
+        f"{BBQ_DATA}/diskveclab_nq_msmarco_qwen1024/"
         "msmarco_qwen1024/diskann_shared_pq64_rabitq1/index"
     ),
 }

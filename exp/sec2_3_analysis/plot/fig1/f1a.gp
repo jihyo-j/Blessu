@@ -1,7 +1,7 @@
 # Figure 1 (Section 1), one PDF per panel.
 #
 # This figure deliberately does NOT follow house.gp: the original
-# motiv/embuse_side.gp design is kept as it was -- thin left/bottom border,
+# Figure 1 design is kept as it was -- thin left/bottom border,
 # unmirrored short ticks, its own type sizes, the grey ramp with a hatched
 # "unresolved" slab and the navy download line.  The only changes are
 # structural: the two panels are separate PDFs so they can be LaTeX
@@ -11,7 +11,7 @@
 # Panel (b) covers 2022-2025: 193 evaluation groups from 40 papers.  The
 # caption has to carry those two numbers, not the six-year 361/71.
 #
-#   gnuplot f1a.gp    ->  f1a.pdf   (jihyo copy of fig1.gp panel (a); value labels centred on their points)
+#   gnuplot f1a.gp    ->  f1a.pdf   (panel (a); value labels centred on their points)
 
 NAVY = "#0A0AF0"    # the main figure's blue
 MOD  = "#E8336D"    # the paper's pink, as in Figures 3 and 5

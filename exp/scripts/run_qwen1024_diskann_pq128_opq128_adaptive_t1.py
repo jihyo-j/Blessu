@@ -10,6 +10,7 @@ the 1024-bit payload of a 1024-D one-bit code.  OPQ additionally owns its
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import os
@@ -30,7 +31,7 @@ SEARCH = FORK / "build-rerank80/apps/search_disk_index"
 GENERATE_PQ = FORK / "build-rerank80/apps/utils/generate_pq"
 RESULT_ROOT = REPO / "experiment/qwen1024_diskann_pq128_opq128_adaptive_t1"
 EXTERNAL_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/qwen1024_diskann_pq128_opq128_adaptive"
+    f"{BBQ_DATA}/qwen1024_diskann_pq128_opq128_adaptive"
 )
 SEARCH_L = (32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024)
 ROUTING_BYTES = 128
@@ -55,15 +56,15 @@ DATASETS = {
         "msmarco_qwen1024",
         "MSMARCO Qwen-1024",
         Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/"
+            f"{BBQ_DATA}/qwen/"
             "msmarco-1m__vanilla-qwen06b_train.fbin"
         ),
         Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/"
+            f"{BBQ_DATA}/qwen/"
             "msmarco-1m__vanilla-qwen06b_query.fbin"
         ),
         Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/"
+            f"{BBQ_DATA}/qwen/"
             "msmarco-1m__vanilla-qwen06b_neighbors.ibin"
         ),
     ),
@@ -71,19 +72,19 @@ DATASETS = {
         "nq_qwen1024",
         "NQ Qwen-1024",
         Path(
-            "/home/smrc/samsung-nvme/jihyo/nq_sieun_adcbq_rabitq/"
+            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
             "nq_vanilla-qw06_train.fbin"
         ),
         Path(
-            "/home/smrc/samsung-nvme/jihyo/nq_sieun_adcbq_rabitq/"
+            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
             "nq_vanilla-qw06_query.fbin"
         ),
         Path(
-            "/home/smrc/samsung-nvme/jihyo/nq_sieun_adcbq_rabitq/"
+            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
             "nq_vanilla-qw06_neighbors_top100.ibin"
         ),
         Path(
-            "/home/smrc/samsung-nvme/jihyo/nq_diskann_variants_io/"
+            f"{BBQ_DATA}/nq_diskann_variants_io/"
             "nq_qwen06_1024/classic/index/"
             "nq_qwen06_1024.M24.L200.ramPQ64.classic_fpnode"
         ),

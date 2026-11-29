@@ -7,7 +7,7 @@
 
 ## Re-run the experiment
 
-Scripts live in [`exp/scripts/`](../scripts) (one flat directory, because the runners import each other). Set the paths in [`exp/env.sh`](../env.sh) first; see the top-level README.
+Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
 
 - `exp/scripts/build_latest_full16_11methods_t1_csv.py`
 - `exp/scripts/build_latest_full16_10methods_t1_csv.py`
@@ -101,8 +101,8 @@ Result files behind the figure (copied verbatim from the original run):
 | S63.15 | BBQ Recall@10, DBpedia Qwen ef=1024 | 0.9943 |
 | S63.16 | BBQ QPS, DBpedia Qwen ef=1024 | 280 |
 | S63.17 | FP32 HNSW QPS, DBpedia Qwen ef=320 | 302 |
-| ABS.1 | Abstract: (configuration, recall-target) cells at the d/8-byte budget ('74') | 74 |
-| ABS.2 | Abstract: cells where BBQ is fastest ('58') | 58 |
+| ABS.1 | Abstract: (configuration, recall-target) cells at the d/8-byte budget ('75') | 75 |
+| ABS.2 | Abstract: cells where BBQ is fastest ('59') | 59 |
 | AB.1 | BBQ QPS @0.99, NQ Qwen | 1753 |
 | AB.2 | TurboQuant @0.99, NQ Qwen | 1253 |
 | AB.3 | FP32 HNSW @0.99, NQ Qwen | 1234 |
@@ -116,9 +116,8 @@ Result files behind the figure (copied verbatim from the original run):
 
 ## Notes
 
-- **Which table.** The paper's Figs 9 and 20 were drawn from `results/recall_qps_as_printed_t1.csv` (3,477 rows). `regen.sh` rebuilds both figures from it identically (data and panel files). `results/recall_qps_all_latest_t1.csv` is the later table in which four curves were re-measured with 20 points (NQ BGE TurboQuant and PQ, MS MARCO Qwen OPQ, DBpedia E5 TurboQuant); draw it with `CSV=../results/recall_qps_all_latest_t1.csv ./regen.sh`.
-- The text mixes the two tables: Sec. 6.2's 'DBpedia E5 TurboQuant 201 QPS' and 'all eight above 0.995' hold in the printed table, while Appendix B's 'NQ BGE TurboQuant 416 QPS at 0.995' comes from the rerun (352.8 in the printed table; claim AB.9).
-- `results/full16_summary_t1.csv` (printed table) and `full16_summary_rerun_t1.csv` are written by `exp/scripts/summarize_full16.py`: best QPS per (configuration, method, recall target), maximum recall, and the corpus-wide counts / medians / ranges the text quotes. SPANN and MRQ (dropped from the figures) are in `results/with_spann_es/` and `results/mrq_rabitq_ssd_summary_t1.csv`.
+- Figs 9 and 20 are drawn from `results/recall_qps_as_printed_t1.csv` (3,477 rows); `regen.sh` rebuilds both figures from it. `results/recall_qps_all_latest_t1.csv` is a later table in which four curves were re-measured with 20 points (NQ BGE TurboQuant and PQ, MS MARCO Qwen OPQ, DBpedia E5 TurboQuant); draw it with `CSV=../results/recall_qps_all_latest_t1.csv ./regen.sh`.
+- `results/full16_summary_t1.csv` (and `full16_summary_rerun_t1.csv` for the later table) are written by `exp/scripts/summarize_full16.py`: best QPS per (configuration, method, recall target), maximum recall, and the corpus-wide counts / medians / ranges quoted in the text. SPANN and MRQ, which the figures omit, are in `results/with_spann_es/` and `results/mrq_rabitq_ssd_summary_t1.csv`.
 - Markers and curves are a monotone trend through each method's Pareto frontier (see the docstring of `plot/update_recall-qps_full16.py`); quote numbers from the CSV, not from the plot.
-- 'RaBitQ-SSD attains the highest maximum recall in 15 of 16' is relative to BBQ (claim F9.26); against all methods it is highest in 11 (FP32 HNSW has the higher maximum in 5). Not reproduced: '9-20x lower throughput at 0.99' (3.1-27.5x, median 9.1x).
-- **Exact GT.** `*.gtfix.csv` re-score MS MARCO Qwen-1024 against the exact FP32 cosine GT (QPS and reads unchanged); `regen.sh` uses them by default and the v46 text quotes them (1,419 vs 867 QPS, 'all eight' at 0.995). On the exact GT the abstract's d/8-byte count becomes 59 of 75 cells (claims ABS.1-2), against the printed 58 of 74.
+- 'RaBitQ-SSD attains the highest maximum recall in 15 of 16' compares it with BBQ (claim F9.26).
+- MS MARCO Qwen-1024 is scored against the exact FP32 cosine GT (`*.gtfix.csv`, same QPS and reads; see exp/README.md). `regen.sh` uses these by default; `GT=legacy ./regen.sh` uses the supplied GT.

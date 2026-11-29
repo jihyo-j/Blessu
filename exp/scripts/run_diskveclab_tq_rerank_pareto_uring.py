@@ -9,6 +9,7 @@ the maximum-QPS point reaching Recall@10 >= 0.99 for every dataset.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import fcntl
@@ -24,7 +25,7 @@ import run_diskveclab_tq_pq_opq_uring as run
 
 RESULT_ROOT = matrix.RESULT_ROOT / "tq_rerank_pareto_uring"
 EXTERNAL_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/diskveclab_tq_rerank_pareto_uring"
+    f"{BBQ_DATA}/diskveclab_tq_rerank_pareto_uring"
 )
 SUMMARY = RESULT_ROOT / "summary_t1.csv"
 FRONTIER = RESULT_ROOT / "recall_qps_pareto_frontier_t1.csv"

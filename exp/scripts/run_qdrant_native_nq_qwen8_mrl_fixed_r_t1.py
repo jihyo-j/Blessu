@@ -10,6 +10,7 @@ that R is then held fixed for the full held-out efSearch sweep.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import csv
 import json
 import os
@@ -29,12 +30,12 @@ import run_qdrant_native_openai1536_t1 as native  # noqa: E402
 
 RESULT_ROOT = REPO / "experiment/qdrant_native_nq_qwen8_mrl_fixed_r_t1"
 EXTERNAL_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/qdrant_native_nq_qwen8_mrl_fixed_r_t1"
+    f"{BBQ_DATA}/qdrant_native_nq_qwen8_mrl_fixed_r_t1"
 )
 STATUS = RESULT_ROOT / "status.json"
-DATA_ROOT = Path("/home/smrc/samsung-nvme/jihyo/nq_qwen8_mrl_four_methods_t1/data")
-SOURCE_ROOT = Path("/home/smrc/samsung-nvme/jihyo/nq_sieun_adcbq_rabitq")
-SOURCE_FP_ROOT = Path("/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp")
+DATA_ROOT = Path(f"{BBQ_DATA}/nq_qwen8_mrl_four_methods_t1/data")
+SOURCE_ROOT = Path(f"{BBQ_DATA}/nq_sieun_adcbq_rabitq")
+SOURCE_FP_ROOT = Path(f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp")
 SPLIT_ROOT = REPO / "experiment/four_methods_scalability_mrl_t1/nq_mrl"
 
 DIMS = (512, 1024, 2560, 4096)

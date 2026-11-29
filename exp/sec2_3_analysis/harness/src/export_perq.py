@@ -1,4 +1,4 @@
-"""Write the Figure 4 data files from the per-query R* arrays.
+"""Write the Figure 4 data files (plot/fig4/) from the per-query R* arrays.
 
   p_cdf.dat / p_cdf_pts.dat
       R, then the fraction of queries whose whole exact top-10 is inside the
@@ -17,11 +17,11 @@ they can sit evenly on the log axis without thinning the curve.
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-from common import WORK
+from common import WORK, PLOT
 
-GP = "/home/sieun/projects/BBQETA/gp"
+GP = os.environ.get("BBQETA_GP") or f"{PLOT}/fig4"   # gnuplot data directory of the panel
 
-# column order fixes the line styles in fig4p.gp: ls 21, 24, 25
+# column order fixes the line styles in plot/fig4/fig4p.gp: ls 21, 24, 25
 PANEL = [("quora_qw06",    "quora_qw06"),
          ("msmarco_qw06",  "msmarco_qw06"),
          ("msmarco_bgem3", "msmarco_bgem3")]

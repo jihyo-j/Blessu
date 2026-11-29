@@ -9,6 +9,7 @@ are retained by the query-adaptive refinement set.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -24,7 +25,7 @@ import run_v051_ssd_odirect_multidataset as datasets
 REPO = Path(__file__).resolve().parents[1]
 RESULT_DIR = REPO / "experiment/msmarco_qwen1024_adcbq_target99_compare"
 DEFAULT_FP_SIDECAR = Path(
-    "/home/smrc/samsung-nvme/jihyo/diskveclab_nq_msmarco_qwen1024/"
+    f"{BBQ_DATA}/diskveclab_nq_msmarco_qwen1024/"
     "msmarco_qwen1024/bbq/msmarco_qwen1024.fp32.aligned4k.fbin"
 )
 MATCHED_CALIBRATION = (

@@ -1,6 +1,6 @@
-"""Write the gnuplot data files for Figure 1.
+"""Write the gnuplot data files for Figure 3 (a)-(c) into plot/fig3/.
 
-Panels (a) and (d) show the same eight settings, so they are generated from
+Panels (a) and (b) draw from the same eight settings, so they are generated from
 one list.  FEVER and ada-002 are out of scope for the paper; the eighth slot
 that FEVER used to occupy is now MS MARCO E5-Mistral, which is also the
 embedding Section 4.3 needs in the figure because it is the one place where a
@@ -9,15 +9,16 @@ rotation clearly pays.
   p_z6.dat   rank r, then z(r) for each setting over ranks 1..100
   p_rk6.dat  k,      then p95 R*(k) for each setting over k = 1..10
   p_dimrel.dat  the MRL ladder for panel (c), each quantity relative to d=32
+  p_cq.dat   c_Q per quantizer for each setting (not drawn by plot/fig3/fig3.gp)
 """
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-from common import WORK, OUT
+from common import WORK, OUT, PLOT
 
-GP = "/home/sieun/projects/BBQETA/gp"
+GP = os.environ.get("BBQETA_GP") or f"{PLOT}/fig3"   # gnuplot data directory of the panel
 
-# order must match the line styles ls 21..28 and the shared legend in fig4.gp
+# order must match the line styles ls 21..28 and the shared legend in plot/fig3/fig3.gp
 PANEL = [("quora_qw06",   "Quora"),
          ("nq_qw06",      "NQ"),
          ("dbpedia_qw06", "DBpedia"),

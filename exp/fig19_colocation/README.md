@@ -7,7 +7,7 @@
 
 ## Re-run the experiment
 
-Scripts live in [`exp/scripts/`](../scripts) (one flat directory, because the runners import each other). Set the paths in [`exp/env.sh`](../env.sh) first; see the top-level README.
+Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
 
 - `exp/scripts/run_msmarco_te3small1536_adcbq_colocation.py`
 - `exp/scripts/plot_msmarco_te3small1536_adcbq_colocation.py`
@@ -39,7 +39,6 @@ Result files behind the figure (copied verbatim from the original run):
 
 ## Notes
 
-- Data: `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/` (CSV prefix `msmarco_te3small1536_colocation_`) from `run_msmarco_te3small1536_adcbq_colocation.py` (MS MARCO BEIR, text-embedding-3-small, the Table 5 set `sieun_msmarco_openai1536`; ef=256, 24 threads, tau_256 = 1.5349 frozen across all 24 configurations; Recall@10 0.9952 everywhere). QPS is the median of 3 fresh processes after one discarded warm-up process; `validation.json` passed. `plot/make_colocation_dat.py` builds `colocation.dat` from `msmarco_te3small1536_colocation_summary.csv`.
-- The runner takes its data paths from `scripts/manifests/full16_12methods_t24.dataset_manifest.json`, which `make workspace` links to `experiment/full16_12methods_t24/dataset_manifest.json`. It stops unless the entry is text-embedding-3-small at 1536 dimensions. Its record template is the text-embedding-3-small entry `sieun_msmarco_openai1536` of `run_v051_ssd_odirect_multidataset.py`; the helper modules it imports default to the same entry.
-- **Text not yet updated.** Sec 6.5 quotes 16 KB @ 50% DRAM as 112.2 -> 170.6 QPS (+52.0%) with hit ratio 57.6% -> 75.1%. Those numbers are the 16 KB @ 50% cells of the superseded OpenAI ada-002 run (`msmarco_openai1536`; 112.22 / 170.56 QPS, 0.577 / 0.751), removed from this repository in commit 886f301. This run gives 157.0 -> 200.1 QPS (+27.5%) and 57.1% -> 71.9% (claims F19.1-5). The largest gain is +53.7% at 16 KB @ 25% (97.4 -> 149.6); colocation wins in all 12 (page, ratio) cells, +11.5% to +53.7%. `plot/colocation.recovered.dat` holds the coordinates of the earlier printed figure.
+- Data: `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/` from `run_msmarco_te3small1536_adcbq_colocation.py` (MS MARCO BEIR, text-embedding-3-small, the Table 5 set `sieun_msmarco_openai1536`; ef=256, 24 threads, tau_256 = 1.5349 frozen across all 24 configurations; Recall@10 0.9952 everywhere). QPS is the median of 3 fresh processes after one discarded warm-up process. `plot/make_colocation_dat.py` builds `colocation.dat` from `msmarco_te3small1536_colocation_summary.csv`.
+- The runner takes its data paths from `scripts/manifests/full16_12methods_t24.dataset_manifest.json` (`$BBQ_DATA`-relative), which `make workspace` links to `experiment/full16_12methods_t24/dataset_manifest.json`.
 - Colocation is `build_colocation_physical_rows()` in `bbq/src/bbq_hnsw.cpp` (LDG partitioning + page-aware reorder), ported from the pgvector implementation of Shim et al.

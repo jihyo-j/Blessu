@@ -1,7 +1,7 @@
 # house_paper.gp -- panel furniture copied from the figures already in the
 # paper, so a new panel drops into Figure 3 or 4 without looking foreign.
 #
-# Measured off figures/bbq/f3a.pdf in the Overleaf snapshot:
+# Measured off the printed Figure 3(a) (f3a.pdf):
 #   canvas 124 x 82 pt, plot box 94.5 x 62.2 pt (aspect 1.518),
 #   margins left 24.0, right 5.5, top 3.0, bottom 16.8 pt.
 # A figure-width panel is 0.245\textwidth; a column panel (Figure 4) is
@@ -35,7 +35,7 @@ set rmargin at screen (PW-MR)/PW
 set bmargin at screen MB/PH
 set tmargin at screen (PH-MT)/PH
 
-# the paper's own series colours (sampled from figures/bbq/f3_legend.pdf):
+# the paper's own series colours (sampled from the printed f3_legend.pdf):
 # #0A0AF0 #9933E6 #E8336D #909090 #262626, with MS MARCO/Qwen and /BGE
 # sharing the red and separated by marker.
 set style line 21 lc rgb "#0A0AF0" lw LW pt 4 ps 0.72*PSC   # Quora/Qwen     sq

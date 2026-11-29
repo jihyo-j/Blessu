@@ -22,6 +22,7 @@ restartable: complete raw files are reused unless --force is supplied.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -70,7 +71,7 @@ TQ_TARGET_RECALL = 0.99
 TQ_PARETO_EFS = (32, 48, 64, 80, 96, 128, 160, 192, 256, 320, 384, 512, 768, 1024)
 ADC_TARGET_COVERAGE = 0.99
 PAGE_BYTES = 4096
-ALIGNED_FP_ROOT = Path("/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp")
+ALIGNED_FP_ROOT = Path(f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp")
 MSMARCO_TOP100_GT = (
     REPO
     / "experiment/msmarco_quora_qwen1024_recall_k30_50_100_t1/"
@@ -80,15 +81,15 @@ ADC_BIN = REPO / "experiment/adcbq_optimized/faiss_adcbq_hnsw_same_pool_calibrat
 
 RABITQ_INDEXES = {
     "nq_qwen06_1024": Path(
-        "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/indexes/"
+        f"{BBQ_DATA}/nq_quora_c16_rabitq/indexes/"
         "nq_qwen06_1024.rabitq_b1_c16.n1000000.d1024.M24.efC200.index"
     ),
     "msmarco_qwen1024": Path(
-        "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/indexes/"
+        f"{BBQ_DATA}/nq_quora_c16_rabitq/indexes/"
         "msmarco_qwen1024.rabitq_b1_c16.n1000000.d1024.M24.efC200.index"
     ),
     "quora_qwen1024": Path(
-        "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/indexes/"
+        f"{BBQ_DATA}/nq_quora_c16_rabitq/indexes/"
         "quora_qwen1024.rabitq_b1_c16.n522931.d1024.M24.efC200.index"
     ),
 }

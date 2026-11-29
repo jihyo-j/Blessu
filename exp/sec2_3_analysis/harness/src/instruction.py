@@ -27,10 +27,10 @@ half the beta and no budget.
 import os, sys, json, csv
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-from common import load, fbin, OUT, BEIR, K, RANK_FIT
+from common import load, fbin, OUT, BEIR, K, RANK_FIT, BBQ_DATA2
 import encoders as EN
 
-MS = "/home/smrc/samsung-nvme/sieun/msmarco-qwen1024/"
+MS = f"{BBQ_DATA2}/msmarco-qwen1024/"
 _LR = np.log(np.arange(1, RANK_FIT + 1.0))
 _LRC = _LR - _LR.mean()
 

@@ -11,6 +11,7 @@ resident capacity without changing the representation accounting.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, CONDA_ROOT, FAISS_BUILD, FAISS_ROOT
 import argparse
 import csv
 import os
@@ -35,9 +36,9 @@ INDEX_ROOT = Path(
     )
 )
 
-FAISS_ROOT = Path("/home/jihyo/workspace/faiss")
-FAISS_BUILD = FAISS_ROOT / "build_hnsw_conda/faiss"
-CONDA_LIB = Path("/home/jihyo/anaconda3/envs/hnsw/lib")
+FAISS_ROOT = Path(FAISS_ROOT)
+FAISS_BUILD = Path(FAISS_BUILD)
+CONDA_LIB = Path(f"{CONDA_ROOT}/envs/hnsw/lib")
 QDRANT_TQ_FFI = REPO / "experiment/qdrant_tq_ffi"
 QDRANT_TQ_TARGET = Path(
     os.environ.get("QDRANT_TQ_CARGO_TARGET_DIR", QDRANT_TQ_FFI / "target")
@@ -59,15 +60,15 @@ DATASETS = {
         key="msmarco_qwen1024",
         title="MSMARCO Qwen3-0.6B 1024D",
         train=Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/"
+            f"{BBQ_DATA}/qwen/"
             "msmarco-1m__vanilla-qwen06b_train.fbin"
         ),
         query=Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/"
+            f"{BBQ_DATA}/qwen/"
             "msmarco-1m__vanilla-qwen06b_query.fbin"
         ),
         gt=Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/"
+            f"{BBQ_DATA}/qwen/"
             "msmarco-1m__vanilla-qwen06b_neighbors.ibin"
         ),
         centroids_c16=REPO
@@ -78,15 +79,15 @@ DATASETS = {
         key="nq_qwen1024",
         title="NQ Qwen3-0.6B 1024D",
         train=Path(
-            "/home/smrc/samsung-nvme/jihyo/nq_sieun_adcbq_rabitq/"
+            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
             "nq_vanilla-qw06_train.fbin"
         ),
         query=Path(
-            "/home/smrc/samsung-nvme/jihyo/nq_sieun_adcbq_rabitq/"
+            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
             "nq_vanilla-qw06_query.fbin"
         ),
         gt=Path(
-            "/home/smrc/samsung-nvme/jihyo/nq_sieun_adcbq_rabitq/"
+            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
             "nq_vanilla-qw06_neighbors_top100.ibin"
         ),
         centroids_c16=REPO

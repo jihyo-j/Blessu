@@ -8,8 +8,8 @@
 #   gnuplot fig3.gp    ->  f3a.pdf f3b.pdf f3c.pdf f3d.pdf f3_legend.pdf
 
 PW  = 1.7227                     # 0.245\textwidth, four across in a figure*
-AR  = 1.509                      # jihyo copy: plot-box aspect of f2a/f2b
-LW  = 1.2                        # jihyo copy: thinner curves (0.6pt; house default 1.8 = 0.9pt)
+AR  = 1.509                      # plot-box aspect of f2a/f2b
+LW  = 1.2                        # thinner curves (0.6pt; house default 1.8 = 0.9pt)
 load "house.gp"
 
 # panel (d) plots quantizers, not configurations, so it gets its own styles
@@ -88,7 +88,7 @@ set logscale y; set yrange [0.00002:16]
 set ytics ("10" 10,"1" 1,"10^{-2}" 0.01,"10^{-4}" 0.0001) font FT
 unset mytics
 set ylabel "rel. to {/:Italic d}=32" font FA offset 2.1,0 tc rgb INK
-# jihyo copy: legend inside the panel (bottom-left)
+# legend inside the panel (bottom-left)
 array E_LS[5]; array E_TX[5]; array E_W[5]
 E_LS[1]=41; E_TX[1]="β";                  E_W[1]=3.45
 E_LS[2]=42; E_TX[2]="{/:Italic f}";       E_W[2]=2.5
@@ -127,7 +127,7 @@ set xlabel "Dimension ({/:Italic d})" font FA offset 0,1.3 tc rgb INK
 set logscale y; set yrange [0.075:1.45]
 set ytics ("0.2" 0.2,"0.5" 0.5,"1" 1) font FT; unset mytics
 set ylabel "Score error {/:Italic c_{Q}}" font FA offset 1.4,0 tc rgb INK
-# jihyo copy: legend inside the panel (bottom-left)
+# legend inside the panel (bottom-left)
 array E_LS[6]; array E_TX[6]; array E_W[6]
 E_LS[1]=31; E_TX[1]="Sym-BQ";  E_W[1]=21.02
 E_LS[2]=32; E_TX[2]="ADC-BQ";  E_W[2]=21.12

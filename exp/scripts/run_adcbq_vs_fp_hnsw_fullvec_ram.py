@@ -11,6 +11,7 @@ process-owned normalized FP32 store to a copy of that same topology.
 
 from __future__ import annotations
 
+from bbq_env import CONDA_ROOT, FAISS_BUILD, FAISS_ROOT
 import argparse
 import csv
 import json
@@ -93,9 +94,9 @@ def compile_binaries() -> None:
     env["OUT"] = str(ADC_BINARY)
     subprocess.run([str(ADC_BUILD)], cwd=REPO, env=env, check=True)
 
-    faiss_root = Path("/home/jihyo/workspace/faiss")
-    faiss_build = faiss_root / "build_hnsw_conda/faiss"
-    conda_lib = Path("/home/jihyo/anaconda3/envs/hnsw/lib")
+    faiss_root = Path(FAISS_ROOT)
+    faiss_build = Path(FAISS_BUILD)
+    conda_lib = Path(f"{CONDA_ROOT}/envs/hnsw/lib")
     command = [
         "g++",
         "-std=c++17",

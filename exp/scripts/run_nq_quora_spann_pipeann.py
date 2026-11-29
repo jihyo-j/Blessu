@@ -14,6 +14,7 @@ specified.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, PIPEANN_ROOT, SPTAG_ROOT
 import argparse
 import csv
 import json
@@ -40,14 +41,14 @@ import diskveclab_full_matrix as heldout_matrix
 
 REPO = Path(__file__).resolve().parents[1]
 RESULT_ROOT = REPO / "experiment/nq_quora_spann_pipeann"
-EXTERNAL_ROOT = Path("/home/smrc/samsung-nvme/jihyo/nq_quora_spann_pipeann")
+EXTERNAL_ROOT = Path(f"{BBQ_DATA}/nq_quora_spann_pipeann")
 
-SPTAG = Path("/home/jihyo/workspace/SPTAG")
+SPTAG = Path(SPTAG_ROOT)
 SPTAG_QUANTIZER = SPTAG / "Release/quantizer"
 SPTAG_BUILDER = SPTAG / "Release/ssdserving"
 SPTAG_SEARCH = REPO / "experiment/spann_instrument/bin/spann_odirect_rerank_benchmark"
 
-PIPEANN = Path("/home/jihyo/workspace/PipeANN")
+PIPEANN = Path(PIPEANN_ROOT)
 PIPEANN_BUILD = PIPEANN / "build-uring-current/tests/build_disk_index"
 PIPEANN_SEARCH = PIPEANN / "build-uring-current/tests/search_disk_index"
 

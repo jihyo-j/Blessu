@@ -12,5 +12,3 @@ cp $R/msmarco_qwen1024_recall_ablation_t1$S.csv msmarco_qwen1024_recall_ablation
 python3 make_recall_ablation_dat.py $R/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated$S.csv
 python3 make_recall_groups.py $PQ
 gnuplot recall_ablation.gp
-# perquery: scatter clouds are raster images reused from the original figure
-gnuplot perquery.gp

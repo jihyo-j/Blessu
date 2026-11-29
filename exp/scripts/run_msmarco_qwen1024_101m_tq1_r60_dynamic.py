@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA2
 import csv
 import ctypes
 import json
@@ -23,10 +24,10 @@ FFI = REPO / "experiment/qdrant_tq_ffi/target/release/libqdrant_tq_ffi.so"
 FFI_DIR = REPO / "experiment/qdrant_tq_ffi"
 BUILD = REPO / "experiment/build_adcbq_fpgraph_dynamic_101m.sh"
 DYNAMIC = REPO / "experiment/adcbq_fpgraph_dynamic_101m"
-BASE = Path("/home/smrc/samsung-nvme/sieun/msmarco-qwen1024/msmarco-1m_base.fbin")
-INSERT_EMB_ROOT = Path("/home/smrc/samsung-nvme/sieun/qwen100m/emb")
+BASE = Path(f"{BBQ_DATA2}/msmarco-qwen1024/msmarco-1m_base.fbin")
+INSERT_EMB_ROOT = Path(f"{BBQ_DATA2}/qwen100m/emb")
 INSERT_PERMUTATION = Path(
-    "/home/smrc/samsung-nvme/sieun/qwen100m/insert_exp/gt/perm.npy"
+    f"{BBQ_DATA2}/qwen100m/insert_exp/gt/perm.npy"
 )
 QUERY = INPUTS / "seed11.test1000.query.fbin"
 CAL_QUERY = INPUTS / "seed11.cal100.query.fbin"

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, CONDA_ROOT, DISKVECLAB_ROOT
 import argparse
 import csv
 import json
@@ -23,17 +24,17 @@ import run_v051_ssd_odirect_multidataset as registry
 
 
 REPO = Path(__file__).resolve().parents[1]
-DISKVECLAB = Path("/home/jihyo/workspace/DiskVecLab")
+DISKVECLAB = Path(DISKVECLAB_ROOT)
 SPANN_EXT = REPO / "experiment/vendor/SPANN-ext"
 QUANTIZER = SPANN_EXT / "Release/quantizer"
 BUILDER = SPANN_EXT / "Release/ssdserving"
 SEARCH = SPANN_EXT / "Release/spann_rabitq_adaptive_benchmark"
 VALIDATOR = REPO / "experiment/validate_spann_rabitq_layout.py"
-FAISS_LIB = Path("/home/jihyo/anaconda3/envs/rabitq-cfr/lib")
+FAISS_LIB = Path(f"{CONDA_ROOT}/envs/rabitq-cfr/lib")
 BUILD_DIR = Path("/tmp/diskveclab_spann_ext_build")
 
 RESULT_ROOT = matrix.RESULT_ROOT / "spann_rabitq_1bit_adaptive_fp"
-EXTERNAL_ROOT = Path("/home/smrc/samsung-nvme/jihyo/diskveclab_full_matrix_spann_rabitq")
+EXTERNAL_ROOT = Path(f"{BBQ_DATA}/diskveclab_full_matrix_spann_rabitq")
 
 BUILD_THREADS = 24
 SEARCH_THREADS = 1

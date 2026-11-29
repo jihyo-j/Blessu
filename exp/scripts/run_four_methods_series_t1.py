@@ -14,6 +14,7 @@ complete durable result curve has been written.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, BBQ_DATA2, CONDA_ROOT
 import argparse
 import csv
 import json
@@ -57,16 +58,16 @@ DEFAULT_EFS = (
     1024,
 )
 DEFAULT_EXTERNAL = Path(
-    "/home/smrc/samsung-nvme/jihyo/four_methods_scalability_mrl_t1"
+    f"{BBQ_DATA}/four_methods_scalability_mrl_t1"
 )
 DEFAULT_RESULT = REPO / "experiment/four_methods_scalability_mrl_t1"
 PREPARE_100M = REPO / "experiment/prepare_msmarco_qwen1024_100m_scalability_inputs.py"
-SOURCE_100M = Path("/home/smrc/samsung-nvme/sieun/qwen100m")
+SOURCE_100M = Path(f"{BBQ_DATA2}/qwen100m")
 MSMARCO_EXTERNAL = Path(
-    "/home/smrc/samsung-nvme/jihyo/msmarco_qwen1024_100m_scalability_t1"
+    f"{BBQ_DATA}/msmarco_qwen1024_100m_scalability_t1"
 )
 MSMARCO_PREFIX = MSMARCO_EXTERNAL / "data/msmarco_qwen1024_v2_permuted_prefix.aligned4k.fbin"
-MRL_EXTERNAL = Path("/home/smrc/samsung-nvme/jihyo/nq_qwen8_mrl_four_methods_t1")
+MRL_EXTERNAL = Path(f"{BBQ_DATA}/nq_qwen8_mrl_four_methods_t1")
 MRL_PREPARE = REPO / "experiment/prepare_nq_qwen8_mrl_inputs.py"
 LARGE_FP_CACHE_EVICT_BYTES = 256 * 1024**3
 
@@ -118,7 +119,7 @@ def msmarco_spec(scale: int, build_threads: int) -> dict[str, object]:
     )
     run(
         [
-            "/home/jihyo/anaconda3/envs/hnsw/bin/python3.11",
+            f"{CONDA_ROOT}/envs/hnsw/bin/python3.11",
             str(PREPARE_100M),
             "--target-rows",
             str(scale),

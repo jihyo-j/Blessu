@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, CONDA_ROOT, FAISS_BUILD, FAISS_ROOT
 import argparse
 import csv
 import json
@@ -17,12 +18,12 @@ REPO = Path(__file__).resolve().parents[1]
 SOURCE = REPO / "experiment/query_preprocess_overhead_qwen1024.cpp"
 BINARY = REPO / "experiment/query_preprocess_overhead_qwen1024"
 OUTPUT_ROOT = REPO / "experiment/query_preprocess_overhead_qwen1024_t1"
-FAISS_ROOT = Path("/home/jihyo/workspace/faiss")
-FAISS_BUILD = FAISS_ROOT / "build_hnsw_conda/faiss"
-CONDA_LIB = Path("/home/jihyo/anaconda3/envs/hnsw/lib")
-MRQ_ROOT = Path("/home/smrc/samsung-nvme/jihyo/resq_ssd_qwen1024")
+FAISS_ROOT = Path(FAISS_ROOT)
+FAISS_BUILD = Path(FAISS_BUILD)
+CONDA_LIB = Path(f"{CONDA_ROOT}/envs/hnsw/lib")
+MRQ_ROOT = Path(f"{BBQ_DATA}/resq_ssd_qwen1024")
 OPQ_INDEX = Path(
-    "/home/smrc/samsung-nvme/jihyo/faiss_exact_matched_budget_compare_results/"
+    f"{BBQ_DATA}/faiss_exact_matched_budget_compare_results/"
     "indexes/msmarco_qwen1024/msmarco_qwen1024.opq8m128.faiss"
 )
 TQ_FFI = REPO / "experiment/qdrant_tq_ffi"

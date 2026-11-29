@@ -14,6 +14,7 @@ runner and exact-FP reranking.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA2
 import argparse
 import json
 import os
@@ -27,8 +28,8 @@ import numpy as np
 
 
 REPO = Path(__file__).resolve().parents[1]
-OLD_ROOT = Path("/home/smrc/samsung-nvme/sieun/msmarco-qwen1024")
-NEW_ROOT = Path("/home/smrc/samsung-nvme/sieun/qwen100m")
+OLD_ROOT = Path(f"{BBQ_DATA2}/msmarco-qwen1024")
+NEW_ROOT = Path(f"{BBQ_DATA2}/qwen100m")
 INSERT_SIZES = (10_000_000, 30_000_000, 50_000_000, 100_000_000)
 DIM = 1024
 BASE_N = 1_000_000

@@ -10,6 +10,7 @@ vectors for k=10.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -37,7 +38,7 @@ import run_v051_ssd_odirect_multidataset as base
 REPO = Path(__file__).resolve().parents[1]
 ES_HOME = REPO / "tools/elasticsearch-dist/elasticsearch-9.5.5"
 ES_BIN = ES_HOME / "bin/elasticsearch"
-EXTERNAL_ROOT = Path("/home/smrc/samsung-nvme/jihyo/nq_quora_elasticsearch_bbq_es955")
+EXTERNAL_ROOT = Path(f"{BBQ_DATA}/nq_quora_elasticsearch_bbq_es955")
 ES_DATA = EXTERNAL_ROOT / "data"
 ES_LOGS = EXTERNAL_ROOT / "logs"
 RESULT_ROOT = REPO / "experiment/nq_quora_elasticsearch_bbq_rerank80"

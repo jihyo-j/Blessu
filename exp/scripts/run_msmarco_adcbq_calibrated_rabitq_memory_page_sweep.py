@@ -9,6 +9,7 @@ reused; only the search matrix is rerun.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import csv
 import json
 import math
@@ -27,7 +28,7 @@ FIGURE_ROOT = (
     REPO / "experiment/figures/msmarco_adcbq_calibrated_rabitq_memory_page_sweep"
 )
 FP_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/"
+    f"{BBQ_DATA}/"
     "msmarco_adcbq_calibrated_rabitq_memory_page_sweep"
 )
 CALIBRATION_PATH = (

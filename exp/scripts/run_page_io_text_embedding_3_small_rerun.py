@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, CONDA_ROOT
 import json
 import os
 import shutil
@@ -14,11 +15,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 EXP = REPO / "experiment"
 CAMPAIGN = EXP / "page_io_text_embedding_3_small_rerun"
-EXTERNAL = Path("/home/smrc/samsung-nvme/jihyo/page_io_text_embedding_3_small_rerun")
-MANIFEST = Path("/home/smrc/samsung-nvme/jihyo/openai_beir_11methods_t1/dataset_manifest.json")
+EXTERNAL = Path(f"{BBQ_DATA}/page_io_text_embedding_3_small_rerun")
+MANIFEST = Path(f"{BBQ_DATA}/openai_beir_11methods_t1/dataset_manifest.json")
 KEY = "sieun_msmarco_openai1536"
-PYTHON = Path("/home/jihyo/anaconda3/envs/rabitq-cfr/bin/python")
-PLOT_PYTHON = Path("/home/jihyo/anaconda3/bin/python")
+PYTHON = Path(f"{CONDA_ROOT}/envs/rabitq-cfr/bin/python")
+PLOT_PYTHON = Path(f"{CONDA_ROOT}/bin/python")
 
 
 def now() -> str:

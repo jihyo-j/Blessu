@@ -7,19 +7,22 @@
 
 ## Re-run the experiment
 
-Scripts live in [`exp/scripts/`](../scripts) (one flat directory, because the runners import each other). Set the paths in [`exp/env.sh`](../env.sh) first; see the top-level README.
+Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
 
-- `exp/sec2_3_analysis/exp/sec2_3_analysis/harness/src/measure.py`
-- `exp/sec2_3_analysis/exp/sec2_3_analysis/harness/src/kcurve.py`
-- `exp/sec2_3_analysis/exp/sec2_3_analysis/harness/src/dimsweep.py`
-- `exp/sec2_3_analysis/exp/sec2_3_analysis/harness/src/dimperq.py`
-- `exp/sec2_3_analysis/exp/sec2_3_analysis/harness/src/bitsvsdims.py`
-- `exp/sec2_3_analysis/exp/sec2_3_analysis/harness/src/levels.py`
-- `exp/sec2_3_analysis/exp/sec2_3_analysis/harness/src/export_fig4.py`
-- `exp/sec2_3_analysis/exp/sec2_3_analysis/harness/src/export_perq.py`
-- `exp/sec2_3_analysis/exp/sec2_3_analysis/harness/src/export_dimperq.py`
-- `exp/sec2_3_analysis/exp/sec2_3_analysis/tools/sec3_derived.py`
-- `exp/sec2_3_analysis/exp/sec2_3_analysis/harness/src/tables.py`
+- `exp/sec2_3_analysis/harness/src/measure.py`
+- `exp/sec2_3_analysis/harness/src/add_arms.py`
+- `exp/sec2_3_analysis/harness/src/kcurve.py`
+- `exp/sec2_3_analysis/harness/src/dimsweep.py`
+- `exp/sec2_3_analysis/harness/src/dimperq.py`
+- `exp/sec2_3_analysis/harness/src/bitsvsdims.py`
+- `exp/sec2_3_analysis/harness/src/levels.py`
+- `exp/sec2_3_analysis/harness/src/export_fig4.py`
+- `exp/sec2_3_analysis/harness/src/export_perq.py`
+- `exp/sec2_3_analysis/harness/src/export_dimperq.py`
+- `exp/sec2_3_analysis/harness/src/export_cq.py`
+- `exp/sec2_3_analysis/harness/src/tables.py`
+- `exp/sec2_3_analysis/tools/flatten_outputs.py`
+- `exp/sec2_3_analysis/tools/sec3_derived.py`
 
 ## Stored results
 
@@ -75,9 +78,7 @@ Result files behind the figure (copied verbatim from the original run):
 
 ## Notes
 
-- Workload analysis harness of Secs. 2-3 (Sieun Kim, BBQETA): `harness/src` produces `harness/out/*.json` from exhaustive scoring of 20 configurations x up to 10 quantizers; `harness/work/*_perq.npz` (6.6 MB) holds the per-query R* arrays behind Figs 3-4 and the Sec 3.3 quantiles. `harness/gp` and `plot/` hold the gnuplot sources of Figs 2-4; `kcurve/` the Fig. 3(a) data.
-- Sources, per Sieun's map: CandidateRecall / R* / kappa / nu / eta per configuration and quantizer = `out/<corpus>_<enc>.json` (`src/measure.py`, `src/add_arms.py`); Fig 3(a) = `src/kcurve.py`; Fig 3(b) = `src/export_cq.py`; Fig 3(c) MRL = `out/dimsweep_msmarco_qw8.json` (`src/dimsweep.py`); Fig 3(d) = `out/dimperq_msmarco_qw8.json` (`src/export_dimperq.py`); Table 2 = `out/bitsvsdims.txt` (`src/bitsvsdims.py`); query-instruction removal = `out/placebo.json` / `placebo.log`; Fig 4 = `src/export_fig4.py`.
-- Two tables feed verify: `tools/flatten_outputs.py` copies every harness value into `results/sec3_values.csv`; `tools/sec3_derived.py` (needs scipy) recomputes, with the harness's own functions, what the harness prints but does not store: the eta Spearman of `src/tables.py` `diagnostics()`, per-query median / p95 / p99 R*, and the `src/levels.py` decomposition. It writes `results/sec3_derived.csv`.
-- **Configuration set of the Sec 3 statistics.** The sweep has 20 configurations, two of them OpenAI ada-002 (`msmarco_ada2`, `dbpedia_ada2`, kept as data). The manuscript's Sec 3 statistics reproduce on the other 18: ADC-BQ eta Spearman 0.912 over 17 configurations (S3.20) and the `src/levels.py` variance shares 89.4 / 7.7 / 1.8 % on its settings without `msmarco_ada2` (S3.42-44). `tools/sec3_derived.py` writes both scopes (`eta.*` / `levels.7settings.*` over all, `eta.paper.*` / `levels.paper.*` without ada-002); the claims use the latter. Over all 20: 0.903, 0.959 over 153 pairs, 85.7 / 10.3 / 2.1 %.
-- **Pooled eta Spearman (S3.18-19) is stale in the text.** The sentence quotes 0.921 over 90 (configuration, quantizer) pairs; the 18 configurations give 0.957 over 133 pairs (135 pairs; GIST's sym-BQ / ADC-BQ drop out because kappa is undefined). No 6-quantizer subset of the 13 full-arm configurations lands within 0.006 of 0.921, so the 90-pair set cannot be recovered. Suggested text: *Spearman 0.957 across 133 (configuration, quantizer) pairs, and 0.912 for ADC-BQ across the 17 configurations where kappa is defined.*
-- **Not found in any output:** the text-embedding-3-large width sweep (3072D p95 R* 17-31), the Haar-rotation sweep (25,123 -> 21) and the whitening result (c_Q 0.74-0.76 on DBpedia). The raw text-embedding-3-large vectors exist (`data_prep/beir_embeddings`). Sieun's evidence bundle (`../supplementary/sieun_evidence`) confirms that the 2026-11-25 manuscript has no such paragraphs. Its closest evidence is the `tq1` arm (Haar rotation + sign code): on GIST it takes p95 R* from 995,299 to 3,136, which is not the printed 25,123 -> 21.
+- `harness/src` produces `harness/out/*.json` by exhaustive scoring of 20 configurations x up to 10 quantizers; `harness/work/*_perq.npz` (6.6 MB) holds the per-query R* arrays behind Figs 3-4 and the Sec 3.3 quantiles. `plot/` holds the gnuplot sources of Figs 1-4 and of the capacity / exact_re / profile panels. The export scripts write their tables into it (`export_fig4.py`, `export_dimperq.py`, `export_cq.py` -> `plot/fig3/`; `export_perq.py` -> `plot/fig4/`) and reproduce the stored `.dat` files byte for byte from `harness/out` and `harness/work`. Data roots come from `exp/env.sh` (`BBQ_DATA`, `BBQ_DATA2`, `BBQ_DATA3`, `ANN_BENCH_DATA`); outputs default to `harness/out` / `harness/work` (override with `BBQETA_OUT`, `BBQETA_WORK`, `BBQETA_PLOT`, `BBQETA_GP`; see the docstring of `harness/src/common.py`).
+- Sources: CandidateRecall / R* / kappa / nu / eta per configuration and quantizer = `harness/out/<corpus>_<enc>.json` (`src/measure.py`, `src/add_arms.py`); Fig 3(a) z(r) and 3(b) p95 R*(k) = `src/export_fig4.py`; Fig 3(c) MRL ladder = `out/dimsweep_msmarco_qw8.json` (`src/dimsweep.py`); Fig 3(d) = `out/dimperq_msmarco_qw8.json` (`src/dimperq.py`, `src/export_dimperq.py`); R*(k) up to k = 100 (`plot/fig3b_smooth`) = `out/kcurve_*.dat` (`src/kcurve.py`); Table 2 = `out/bitsvsdims.txt` (`src/bitsvsdims.py`); query-instruction removal = `out/placebo.json` / `placebo.log` (`src/instruction.py`, needs torch + transformers); Fig 4 = `src/export_perq.py`.
+- Two tables feed verify: `tools/flatten_outputs.py` copies every harness value into `results/sec3_values.csv`; `tools/sec3_derived.py` (needs scipy) recomputes, with the harness's own functions, what the harness prints but does not store: the eta Spearman of `src/tables.py` `diagnostics()`, per-query median / p95 / p99 R*, and the `src/levels.py` decomposition, into `results/sec3_derived.csv`.
+- The sweep has 20 configurations, two of them OpenAI ada-002 (`msmarco_ada2`, `dbpedia_ada2`). The Sec 3 statistics are over the other 18: `tools/sec3_derived.py` writes both scopes (`eta.*` / `levels.7settings.*` over all 20, `eta.paper.*` / `levels.paper.*` without ada-002), and the claims use the latter.

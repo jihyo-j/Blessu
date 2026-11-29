@@ -7,7 +7,7 @@
 
 ## Re-run the experiment
 
-Scripts live in [`exp/scripts/`](../scripts) (one flat directory, because the runners import each other). Set the paths in [`exp/env.sh`](../env.sh) first; see the top-level README.
+Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
 
 - `exp/scripts/run_msmarco_quora_qwen1024_graph_construction_precision.py`
 
@@ -67,4 +67,5 @@ Result files behind the figure (copied verbatim from the original run):
 
 ## Notes
 
-- `plot/make_index_quality_dat.py` builds `index_quality.dat` from `results/graph_construction_precision/*_paired.csv` (`run_msmarco_quora_qwen1024_graph_construction_precision.py`). The printed figure's coordinates, recovered from its PDF, are kept as `plot/index_quality.recovered.dat`. Their Recall@10 values equal the 20 measured efSearch points of all four curves to five decimals. Their QPS differs by up to about 20 % in either direction: single-thread QPS of a separate measurement, not a different experiment.
+- `plot/make_index_quality_dat.py` builds `index_quality.dat` from `results/graph_construction_precision/*_paired.csv` (`run_msmarco_quora_qwen1024_graph_construction_precision.py`); the `*.raw.csv` / `*.stats.csv` files are the per-run measurements behind them, and `fresh_build_timing/` the build-time runs of Table 4.
+- Single-thread QPS varies between repeated measurements (up to about 20 % on this testbed); Recall@10 at each efSearch does not.

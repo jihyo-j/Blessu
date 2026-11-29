@@ -9,6 +9,7 @@ the compact O_DIRECT FP store used by ADC-BQ and RaBitQ.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import json
 import os
@@ -20,27 +21,27 @@ import faiss  # type: ignore
 import numpy as np
 
 
-SOURCE_ROOT = Path("/home/smrc/samsung-nvme/jihyo/nq_sieun_adcbq_rabitq")
+SOURCE_ROOT = Path(f"{BBQ_DATA}/nq_sieun_adcbq_rabitq")
 SOURCE_TRAIN = SOURCE_ROOT / "nq_vanilla-qw8_train.fbin"
 SOURCE_QUERY = SOURCE_ROOT / "nq_vanilla-qw8_query.fbin"
 SOURCE_GT = SOURCE_ROOT / "nq_vanilla-qw8_neighbors_top100.ibin"
 SOURCE_ALIGNED = Path(
-    "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp/"
+    f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/"
     "nq_qwen8_4096.fp32.header4096.fbin"
 )
 SOURCE_B1 = Path(
-    "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/indexes/"
+    f"{BBQ_DATA}/nq_quora_c16_rabitq/indexes/"
     "nq_qwen8_4096.rabitq_b1_c16.n1000000.d4096.M24.efC200.index"
 )
 SOURCE_B7 = Path(
-    "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/indexes/"
+    f"{BBQ_DATA}/nq_quora_c16_rabitq/indexes/"
     "nq_qwen8_4096.rabitq_b7_c16.n1000000.d4096.M24.efC200.index"
 )
 SOURCE_ADC = Path(
-    "/home/smrc/samsung-nvme/jihyo/rabitq_v051_ssd_multidataset_indexes/"
+    f"{BBQ_DATA}/rabitq_v051_ssd_multidataset_indexes/"
     "nq_qwen8_4096/nq_qwen8_4096.fpgraph_adcbq.d4096.M24.efC200.faiss"
 )
-DEFAULT_OUTPUT = Path("/home/smrc/samsung-nvme/jihyo/nq_qwen8_mrl_four_methods_t1")
+DEFAULT_OUTPUT = Path(f"{BBQ_DATA}/nq_qwen8_mrl_four_methods_t1")
 PAGE_BYTES = 4096
 SOURCE_DIM = 4096
 DEFAULT_DIMS = (256, 512, 1024, 2560, 4096)

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, CONDA_ROOT
 import argparse
 import json
 import os
@@ -16,11 +17,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 EXPERIMENT = REPO / "experiment"
 RESULT_ROOT = EXPERIMENT / "openai_beir_11methods_t1"
-EXTERNAL_ROOT = Path("/home/smrc/samsung-nvme/jihyo/openai_beir_11methods_t1")
+EXTERNAL_ROOT = Path(f"{BBQ_DATA}/openai_beir_11methods_t1")
 MANIFEST = EXTERNAL_ROOT / "dataset_manifest.json"
 PREPARE = EXPERIMENT / "prepare_openai_beir_11methods_inputs.py"
-HNSW_PYTHON = Path("/home/jihyo/anaconda3/envs/rabitq-cfr/bin/python")
-RABITQ_PYTHON = Path("/home/jihyo/anaconda3/envs/rabitq-cfr/bin/python")
+HNSW_PYTHON = Path(f"{CONDA_ROOT}/envs/rabitq-cfr/bin/python")
+RABITQ_PYTHON = Path(f"{CONDA_ROOT}/envs/rabitq-cfr/bin/python")
 # The vendored Elasticsearch bulk serializer contains a CPython 3.12 orjson
 # extension.  Keep this phase on the matching system interpreter; the other
 # native runners continue to use the dedicated RaBitQ environment above.

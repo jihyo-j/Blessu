@@ -9,6 +9,7 @@ combines those curves with the matching ADC-BQ results.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import csv
 import json
 import os
@@ -21,7 +22,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 BINARY = Path("/tmp/qdrant-native-check-target/release/qdrant_native_hnsw_bench")
 RESULT_ROOT = REPO / "experiment/qdrant_native_openai1536_t1"
-EXTERNAL_ROOT = Path("/home/smrc/samsung-nvme/jihyo/qdrant_native_openai1536_t1")
+EXTERNAL_ROOT = Path(f"{BBQ_DATA}/qdrant_native_openai1536_t1")
 STATUS = RESULT_ROOT / "status.json"
 EFS = (
     64, 72, 80, 88, 96, 104, 112, 120, 128, 144,
@@ -35,12 +36,12 @@ DATASETS = (
         "corpus": "DBpedia",
         "model": "OpenAI text-embedding-3-small",
         "train": Path(
-            "/home/smrc/samsung-nvme/jihyo/openai_beir_11methods_t1/data/"
+            f"{BBQ_DATA}/openai_beir_11methods_t1/data/"
             "sieun_dbpedia_entity_openai1536/"
             "sieun_dbpedia_entity_openai1536.train.fbin"
         ),
         "fp_sidecar": Path(
-            "/home/smrc/samsung-nvme/jihyo/openai_beir_11methods_t1/data/"
+            f"{BBQ_DATA}/openai_beir_11methods_t1/data/"
             "sieun_dbpedia_entity_openai1536/"
             "sieun_dbpedia_entity_openai1536.train.row_aligned4k.fbin"
         ),
@@ -60,11 +61,11 @@ DATASETS = (
         "corpus": "MSMARCO",
         "model": "OpenAI text-embedding-3-small",
         "train": Path(
-            "/home/smrc/samsung-nvme/jihyo/openai_beir_11methods_t1/data/"
+            f"{BBQ_DATA}/openai_beir_11methods_t1/data/"
             "sieun_msmarco_openai1536/sieun_msmarco_openai1536.train.fbin"
         ),
         "fp_sidecar": Path(
-            "/home/smrc/samsung-nvme/jihyo/openai_beir_11methods_t1/data/"
+            f"{BBQ_DATA}/openai_beir_11methods_t1/data/"
             "sieun_msmarco_openai1536/"
             "sieun_msmarco_openai1536.train.row_aligned4k.fbin"
         ),

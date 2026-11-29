@@ -5,16 +5,17 @@
                     which is how fast each quantizer's error falls rather than
                     where it starts
 
-Column order fixes the line styles in fig_dimperq.gp and follows Figure 3(d):
+Written to plot/fig3/; plot/fig3/fig3.gp draws panel (d) from p_dimperq.dat.
+Column order follows Figure 3(d):
 the byte-matched codes first (d/8 bytes, RaBitQ +4), then the two scalar
 quantizers, which buy their lower error with 4x and 8x the bytes.
 """
 import os, sys, json
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import OUT
+from common import OUT, PLOT
 
-GP = "/home/sieun/projects/BBQETA/gp"
+GP = os.environ.get("BBQETA_GP") or f"{PLOT}/fig3"   # gnuplot data directory of the panel
 ARMS = [("sym_bq", "Sym-BQ"), ("adc_bq", "ADC-BQ"), ("tq1", "TQ-1bit"),
         ("adc_bq_c", "ADC+c"), ("adc_bq_cb", "ADC+cs"),
         ("rabitq1", "RaBitQ"), ("pq", "PQ"), ("opq", "OPQ"),

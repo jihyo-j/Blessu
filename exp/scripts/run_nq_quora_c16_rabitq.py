@@ -10,6 +10,7 @@ path is RAM-only.  Query-level FP-read and latency samples are retained.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import gc
@@ -38,7 +39,7 @@ if str(BINDING_DIR) not in sys.path:
 from _rabitqlib import HnswIndex  # type: ignore  # noqa: E402
 
 
-EXTERNAL_ROOT = Path("/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq")
+EXTERNAL_ROOT = Path(f"{BBQ_DATA}/nq_quora_c16_rabitq")
 INDEX_ROOT = EXTERNAL_ROOT / "indexes"
 FP_ROOT = EXTERNAL_ROOT / "aligned_fp"
 RESULT_ROOT = REPO / "experiment/nq_quora_c16_rabitq"

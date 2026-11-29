@@ -1,10 +1,16 @@
+"""Embed the BEIR NQ / Quora / MS MARCO / DBpedia-entity sets with OpenAI text-embedding-3-small and -large.
+
+Output: $BBQ_DATA2/beir_emb/<dataset>/{corpus,queries}_<model>.npy, corpus.jsonl, queries.jsonl, qrels_<split>.tsv
+(override with BEIR_EMB_OUT). Needs OPENAI_API_KEY, plus `pip install openai tiktoken datasets numpy`.
+"""
 import os, json, random, time, glob
 import numpy as np, tiktoken
 from concurrent.futures import ThreadPoolExecutor
 from datasets import load_dataset
 from openai import OpenAI
 
-ROOT = "/root/beir_emb/out_full"; os.makedirs(ROOT, exist_ok=True)
+ROOT = os.environ.get("BEIR_EMB_OUT") or os.path.join(os.environ.get("BBQ_DATA2") or "data", "beir_emb")
+os.makedirs(ROOT, exist_ok=True)
 NC = 1_000_000; SEED = 42; SHARD = 10_000; BS = 512; WORKERS = 24
 CFG = {"quora": "test", "dbpedia-entity": "test", "nq": "test", "msmarco": "validation"}
 MODELS = {"text-embedding-3-small": 1536, "text-embedding-3-large": 3072}

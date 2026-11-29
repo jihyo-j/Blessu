@@ -1210,7 +1210,7 @@ struct Block32GroupMajorCodes {
     }
 };
 
-//candidate를 bq 1bit로 만들기
+// Pack a candidate vector into 1-bit sign codes.
 void pack_pgvector_sign_bits(const float* x, size_t n, int dim, std::vector<uint8_t>& codes) {
     adcbq::pack_sign_bits(x, n, dim, codes);
 }
@@ -1408,7 +1408,7 @@ struct PackedAsymBQDistanceComputer : faiss::DistanceComputer {
 
     static size_t lut_entries(size_t code_size, LutMode lut_mode) {
         return lut_mode == LutMode::Byte ? code_size * 256 : code_size * 32;
-        // 256은 byte lut, 32는 nibble lut
+        // 256 entries per byte for the byte LUT, 32 (2 x 16) for the nibble LUT
     }
 
     const uint8_t* code_at(faiss::idx_t i) const {
@@ -1451,7 +1451,7 @@ struct PackedAsymBQDistanceComputer : faiss::DistanceComputer {
         }
     }
 
-    // 16개 lut만드는 로직
+    // Build the 16-entry LUT of each 4-dimension block.
     template <typename T>
     static void build_nibble_row(T* row, const T* delta, T base_score) {
         row[0] = base_score;
@@ -1537,7 +1537,7 @@ struct PackedAsymBQDistanceComputer : faiss::DistanceComputer {
         }
     }
 
-    // nibble lut만드는 코드
+    // Build the nibble LUT.
     void set_query_fp32_nibble(const float* q) {
         for (size_t byte = 0; byte < code_size; ++byte) {
             const int base = static_cast<int>(byte * 8);
@@ -1549,7 +1549,7 @@ struct PackedAsymBQDistanceComputer : faiss::DistanceComputer {
                 float base_score = 0.0f;
                 for (int bit = 0; bit < remaining; ++bit) {
                     const float v = q[base + offset + bit];
-                    base_score -= v; // base code = 0000 이니깐 -1
+                    base_score -= v; // base code 0000: every sign is -1
                     delta[bit] = 2.0f * v;
                 }
                 build_nibble_row(row + half * 16, delta, base_score);
@@ -2095,7 +2095,7 @@ struct PackedAsymBQDistanceComputer : faiss::DistanceComputer {
         return -ip;
     }
 
-    //candidate 하나 거리 계산 로직
+    // ADC distance of a single candidate.
     float distance_to_code_fp32_nibble(const uint8_t* code) const {
         const float* lut = lut_fp32.data();
         float s0 = 0.0f;
@@ -6497,7 +6497,7 @@ void compact_calibrated_threshold_results(
     *output.selected_count = write;
 }
 
-// inline search path 추가
+// Inline search path.
 template <typename GraphAccessorT, typename DistanceComputerT>
 void search_one_packed_inline_graph(
         GraphAccessorT& graph,

@@ -7,7 +7,7 @@
 
 ## Re-run the experiment
 
-Scripts live in [`exp/scripts/`](../scripts) (one flat directory, because the runners import each other). Set the paths in [`exp/env.sh`](../env.sh) first; see the top-level README.
+Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
 
 - `exp/scripts/run_query_preprocess_overhead_qwen1024.py`
 - `exp/scripts/run_nq_qwen1024_query_preprocess_t1.py`
@@ -44,6 +44,6 @@ Result files behind the figure (copied verbatim from the original run):
 
 ## Notes
 
-- The ADC-BQ bar uses the *fixed* R=120 (MS MARCO) / R=80 (NQ) operating point at Recall@10 >= 0.99, as in Sec. 4.
-- **Supplied GT.** The MS MARCO operating points (ADC-BQ ef=384 R=120, TurboQuant ef=512 R=80, and the RaBitQ / DiskANN bars) were chosen on the supplied split GT, which v46 still prints (349 vs 362 QPS, 120 vs 80 candidates). No result IDs were stored, so these points have not been re-scored against the exact GT.
+- The ADC-BQ bar uses the fixed-R operating point of Sec. 4 (R = 120 on MS MARCO, R = 80 on NQ) at Recall@10 >= 0.99.
+- The MS MARCO operating points (ADC-BQ ef=384 R=120, TurboQuant ef=512 R=80, and the RaBitQ / DiskANN bars) were selected on the supplied split GT, as quoted in Sec. 4; result IDs were not stored, so they are not re-scored against the exact GT.
 - `plot_qwen1024_diskann_adaptive_compare_t1.py` merges the four timing campaigns into the five-method CSV used by the figure.

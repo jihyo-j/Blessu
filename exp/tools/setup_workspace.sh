@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Recreate the layout the runners expect: they resolve REPO = exp/ and address everything as
 # REPO/"experiment/<name>" (scripts, C++ sources, binaries, result dirs). This builds exp/experiment/
-# from symlinks and compiles the BBQ binaries under the names the runners call. Needs: source exp/env.sh
+# from symlinks and compiles the BBQ binaries under the names the runners call. Run it via `make workspace`.
 set -euo pipefail
 EXP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; ROOT="$(cd "${EXP}/.." && pwd)"
 W="${EXP}/experiment"; mkdir -p "${W}/adcbq_optimized"
@@ -22,7 +22,7 @@ ln -sfn "${EXP}/scripts/manifests/full16_12methods_t24.dataset_manifest.json" "$
 # (pip install "${W}/_deps/RaBitQ-Library").
 if [[ ! -d "${EXP}/include/rabitqlib" ]]; then
   base=$(sed -n 's/^commit: \([0-9a-f]*\).*/\1/p' "${EXP}/baselines/patches/rabitq-library/BASE")
-  dep="${W}/_deps/RaBitQ-Library"
+  dep="${RABITQ_LIB_ROOT:-${W}/_deps/RaBitQ-Library}"
   [[ -d "${dep}" ]] || git clone -q https://github.com/VectorDB-NTU/RaBitQ-Library.git "${dep}"
   git -C "${dep}" checkout -q "${base}"
   git -C "${dep}" apply "${EXP}/baselines/patches/rabitq-library/rabitq_v051_adaptive_odirect.cumulative.patch"
@@ -38,7 +38,9 @@ if [[ ! -e "${Q}" ]]; then
     ln -sfn "${QDRANT_ROOT}" "${Q}"
   else
     git init -q "${W}/_deps/qdrant" && git -C "${W}/_deps/qdrant" fetch -q --depth 1 https://github.com/qdrant/qdrant.git "${qbase}"
-    git -C "${W}/_deps/qdrant" checkout -q FETCH_HEAD
+    # LFS test fixtures are not needed; skip them so the checkout works without git-lfs
+    GIT_LFS_SKIP_SMUDGE=1 git -C "${W}/_deps/qdrant" -c filter.lfs.smudge= -c filter.lfs.process= -c filter.lfs.required=false \
+      checkout -q FETCH_HEAD
     git -C "${W}/_deps/qdrant" apply "${EXP}/baselines/patches/qdrant/qdrant.patch"
     ln -sfn "${W}/_deps/qdrant" "${Q}"
   fi
@@ -63,7 +65,7 @@ done
 for p in 4096:4k 8192:8k 16384:16k; do
   PAGE_BYTES="${p%%:*}" OUT="${W}/adcbq_optimized/faiss_adcbq_hnsw_${p##*:}_graph_batchcache_calibrated" "${ROOT}/bbq/build.sh" search
 done
-# Ablation builds (2026-11-23): LUT on/off (Sec. 5.1) and query bit-width (Sec. 3.1, all-DRAM comparison)
+# Ablation builds: LUT on/off (Fig 7(b)) and query bit-width (Sec. 5.1)
 OUT="${W}/adcbq_optimized/faiss_adcbq_hnsw_lut_ablation" "${ROOT}/bbq/build.sh" search
 ADCBQ_FORCE_FP32_DIRECT_SCALAR=1 OUT="${W}/adcbq_optimized/faiss_adcbq_hnsw_scalar_direct_ablation" "${ROOT}/bbq/build.sh" search
 SRC="${EXP}/scripts/faiss_fpgraph_packed_asym_bq_hnsw_intquery.cpp" OUT="${W}/adcbq_optimized/faiss_adcbq_hnsw_intquery" \

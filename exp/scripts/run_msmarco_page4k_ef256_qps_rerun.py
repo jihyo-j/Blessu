@@ -9,6 +9,7 @@ independent observations are retained for every layout/RAM setting.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -30,10 +31,10 @@ FIGURE_ROOT = REPO / (
     "experiment/figures/msmarco_page4k_ef256_qps_rerun_alllevels_allhitfast_async_qd16"
 )
 FP_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/msmarco_page4k_ef256_qps_rerun"
+    f"{BBQ_DATA}/msmarco_page4k_ef256_qps_rerun"
 )
 RABITQ_PAGED_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/msmarco_page_memory_sweep_alllevels_hybrid"
+    f"{BBQ_DATA}/msmarco_page_memory_sweep_alllevels_hybrid"
 )
 RABITQ_BINARIES = {
     page: REPO

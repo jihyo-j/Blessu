@@ -14,6 +14,7 @@ traversal.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -37,7 +38,7 @@ BUILD_SCRIPT = REPO / "experiment/adcbq_optimized/build.sh"
 BIN = REPO / "experiment/adcbq_optimized/faiss_adcbq_hnsw_calibrated"
 RESULT_DIR = REPO / "experiment/adcbq_calibrated_threshold_overlap"
 ALIGNED_FP_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/adcbq_calibrated_threshold_aligned4k"
+    f"{BBQ_DATA}/adcbq_calibrated_threshold_aligned4k"
 )
 DEFAULT_DATASETS = (
     "msmarco_qwen1024",

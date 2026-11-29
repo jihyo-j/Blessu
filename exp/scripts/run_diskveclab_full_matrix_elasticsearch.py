@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import subprocess
 import sys
@@ -15,7 +16,7 @@ REPO = Path(__file__).resolve().parents[1]
 RUNNER = REPO / "experiment/run_nq_quora_elasticsearch_bbq_rerank80.py"
 RESULT_ROOT = matrix.RESULT_ROOT / "elasticsearch_bbq"
 EXTERNAL_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/diskveclab_full_matrix_elasticsearch_bbq"
+    f"{BBQ_DATA}/diskveclab_full_matrix_elasticsearch_bbq"
 )
 
 

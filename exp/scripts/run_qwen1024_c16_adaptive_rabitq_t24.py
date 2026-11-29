@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import os
@@ -24,7 +25,7 @@ import run_v051_ssd_odirect_multidataset as base  # noqa: E402
 
 
 PAGE_BYTES = 4096
-EXTERNAL = Path("/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq")
+EXTERNAL = Path(f"{BBQ_DATA}/nq_quora_c16_rabitq")
 RESULT_ROOT = (
     REPO / "experiment/faiss_hnsw_bq_budget_paged_rerank80_results/adaptive_rabitq"
 )

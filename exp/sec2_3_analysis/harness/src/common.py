@@ -1,9 +1,19 @@
-"""BBQETA - re-measure Section 4 (kappa, beta, eta, R*) of the BBQ paper on the
-datasets that Section 6 actually evaluates, and extend eta/R* to every quantizer.
+"""BBQETA - measure kappa, beta, eta and R* (Secs. 2-3 of the BBQ paper) on the
+evaluated datasets, for every quantizer.
 
-Lab rule: <= 24 threads on this shared server.
+Locations come from the environment (see exp/env.sh); unset variables fall back to
+repository-relative defaults:
+  BBQ_DATA, BBQ_DATA2, BBQ_DATA3   data roots              (default <repo>/data)
+  ANN_BENCH_DATA                   ann-benchmarks HDF5 files (default <repo>/data/ann-benchmark-data)
+  BBQETA_JH / BBQETA_SYN           embedding directories   ($BBQ_DATA / $BBQ_DATA2/SYN/emb)
+  BBQETA_BEIR                      BEIR text and qrels     ($BBQ_DATA2/beir)
+  BBQETA_OUT / BBQETA_WORK         harness outputs         (harness/out, harness/work)
+  BBQETA_PLOT                      gnuplot figure sources  (exp/sec2_3_analysis/plot)
+  BBQETA_THREADS                   thread count            (24)
 """
 import os
+from pathlib import Path
+
 NTHREADS = int(os.environ.get("BBQETA_THREADS", "24"))
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
            "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
@@ -13,18 +23,30 @@ os.environ.setdefault("HDF5_USE_FILE_LOCKING", "FALSE")
 import struct
 import numpy as np
 
-JH = os.environ.get("BBQETA_JH", "/home/smrc/samsung-nvme/jihyo")  # env override: BBQ artifact
-SYN = os.environ.get("BBQETA_SYN", "/home/smrc/samsung-nvme/sieun/SYN/emb")  # env override: BBQ artifact
-KM = "/home/smrc/samsung-nvme/kyungmin/datasets"
-AB = "/home/smrc/samsung-nvme/ann-benchmark-data"
-WORK = os.environ.get("BBQETA_WORK", "/home/smrc/samsung-nvme/sieun/bbqeta")  # env override: BBQ artifact
-OUT = os.environ.get("BBQETA_OUT", "/home/sieun/projects/BBQETA/out")  # env override: BBQ artifact
+HARNESS = Path(__file__).resolve().parents[1]      # exp/sec2_3_analysis/harness
+REPO = HARNESS.parents[2]
+
+
+def _env(name, default):
+    return os.environ.get(name) or str(default)
+
+
+BBQ_DATA = _env("BBQ_DATA", REPO / "data")
+BBQ_DATA2 = _env("BBQ_DATA2", REPO / "data")
+BBQ_DATA3 = _env("BBQ_DATA3", REPO / "data")
+ANN_BENCH_DATA = _env("ANN_BENCH_DATA", REPO / "data" / "ann-benchmark-data")
+
+JH = _env("BBQETA_JH", BBQ_DATA)
+SYN = _env("BBQETA_SYN", f"{BBQ_DATA2}/SYN/emb")
+KM = f"{BBQ_DATA3}/datasets"
+AB = ANN_BENCH_DATA
+WORK = _env("BBQETA_WORK", HARNESS / "work")
+OUT = _env("BBQETA_OUT", HARNESS / "out")
+PLOT = _env("BBQETA_PLOT", HARNESS.parent / "plot")
 # BEIR text (corpus / queries / qrels) for the corpora whose row order we
 # verified against our vectors.  Only Quora is the full BEIR corpus in its
 # native order; the other three are 1M subsamples and cannot be mapped back.
-BEIR = os.environ.get("BBQETA_BEIR",
-    "/tmp/claude-1007/-home-sieun/f2a0a973-d46a-4f9e-8675-19793fb4c84e/scratchpad/beir")
-FIGS = "/home/sieun/projects/BBQETA/figs"
+BEIR = _env("BBQETA_BEIR", f"{BBQ_DATA2}/beir")
 
 SEED = 20261116
 NQ_MAX = 2000          # queries used per configuration

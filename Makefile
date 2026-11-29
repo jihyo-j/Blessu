@@ -1,16 +1,8 @@
-# BBQ artifact — top-level entry points.  `source exp/env.sh` first for anything that builds BBQ.
-.PHONY: all bbq test smoke verify plots workspace clean
+# BBQ artifact: top-level entry points (see README.md).
+SHELL := /bin/bash
+.PHONY: all verify plots faiss bbq test smoke workspace check-clean clean
 
 all: verify
-
-bbq:                 ## build build/bbq_hnsw
-	./bbq/build.sh search
-
-test:                ## AVX-512 sign-packing unit test
-	./bbq/build.sh test && ./build/test_adcbq_sign_packing
-
-smoke: bbq           ## ~1 min end-to-end run on synthetic data (build, search, calibrate, serve)
-	./exp/smoke/run.sh
 
 build/verify: exp/verify.cpp exp/common/verify.h
 	@mkdir -p build && $(CXX) -std=c++17 -O2 -Wall -Wextra -o $@ exp/verify.cpp
@@ -18,11 +10,26 @@ build/verify: exp/verify.cpp exp/common/verify.h
 verify: build/verify ## check every paper number in exp/claims.csv against exp/*/results
 	./build/verify --root exp
 
-plots:               ## re-draw every figure from exp/*/results (gnuplot >= 5.4)
+plots:               ## re-draw every figure from exp/*/results (gnuplot >= 5.4, python3 + numpy)
 	@for f in exp/fig*/plot/regen.sh; do echo "== $$f"; $$f > /dev/null || exit 1; done
 
-workspace:           ## lay out exp/experiment/ the way the original runners expect, and build their binaries
-	./exp/tools/setup_workspace.sh
+faiss:               ## fetch upstream FAISS at the pinned commit and build libfaiss_avx2 into third_party/faiss
+	./exp/tools/build_faiss.sh
+
+bbq:                 ## build build/bbq_hnsw
+	. exp/env.sh && ./bbq/build.sh search
+
+test:                ## AVX-512 sign-packing unit test
+	. exp/env.sh && ./bbq/build.sh test && ./build/test_adcbq_sign_packing
+
+smoke:               ## ~1 min end-to-end run on synthetic data (build, search, calibrate, serve from SSD)
+	. exp/env.sh && ./bbq/build.sh search && ./exp/smoke/run.sh
+
+workspace:           ## lay out exp/experiment/ for the paper runners and build their binaries
+	. exp/env.sh && ./exp/tools/setup_workspace.sh
+
+check-clean:         ## fail if verify/plots changed any tracked file
+	@git diff --quiet --exit-code && echo "working tree unchanged" || { git status --short; exit 1; }
 
 clean:
-	rm -rf build exp/experiment
+	rm -rf build exp/experiment exp/include exp/baselines/qdrant

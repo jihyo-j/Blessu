@@ -11,6 +11,7 @@ O_DIRECT io_uring exact-FP reranking and query-level latency metrics.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import hashlib
@@ -39,7 +40,7 @@ DEFAULT_EXACT_GT = (
     "msmarco_qwen1024.exact_cosine.k10.ibin"
 )
 DEFAULT_FP_SIDECAR = Path(
-    "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp/"
+    f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/"
     "msmarco_qwen1024.fp32.header4096.fbin"
 )
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, BBQ_DATA2, CONDA_ROOT
 import argparse
 import csv
 import json
@@ -12,7 +13,7 @@ from pathlib import Path
 from typing import Iterable
 
 if sys.version_info[:2] != (3, 12) and os.environ.get("RABITQ_ALLOW_PY311") != "1":
-    python312 = "/home/jihyo/anaconda3/bin/python"
+    python312 = f"{CONDA_ROOT}/bin/python"
     system_libstdcxx = "/usr/lib/x86_64-linux-gnu/libstdc++.so.6"
     bootstrap_env = os.environ.copy()
     previous_preload = bootstrap_env.get("LD_PRELOAD", "").strip()
@@ -45,7 +46,7 @@ from rabitq_centroid_insert_sweep import (
 
 
 REPO = Path(__file__).resolve().parents[1]
-DATA_ROOT = Path("/home/smrc/samsung-nvme/sieun/msmarco-qwen1024")
+DATA_ROOT = Path(f"{BBQ_DATA2}/msmarco-qwen1024")
 DEFAULT_BASE = DATA_ROOT / "msmarco-1m_base.fbin"
 DEFAULT_LARGER = DATA_ROOT / "msmarco-3m_base.fbin"
 DEFAULT_QUERY = DATA_ROOT / "msmarco-3m_query.fbin"
@@ -56,7 +57,7 @@ DEFAULT_OUT = (
     / "msmarco_qwen1024_1m_plus_3mnew_rabitq_b7_far_online_vs_rebuild_q1000.csv"
 )
 DEFAULT_INDEX_DIR = (
-    Path("/home/smrc/samsung-nvme/jihyo")
+    Path(BBQ_DATA)
     / "msmarco_qwen1024_online_insert_rebuild"
     / "indexes"
     / "rabitq"

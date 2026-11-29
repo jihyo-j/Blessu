@@ -128,7 +128,7 @@ def build(arm, X, Q, log=print):
         return Q.copy(), Xh, d * (0.5 if arm == "sq4" else 1.0), "per-dim range"
 
     if arm == "rabitq1":
-        # validated against faiss IndexRaBitQ(nb=1) in projects/BBQFLOW (step 9/12):
+        # validated against faiss IndexRaBitQ(nb=1) (see crosscheck.py):
         # the per-vector scalar is beta = ||z||^2 / ||z||_1, NOT ||z||_1 / d.
         c = np.zeros(d, dtype=np.float64)
         for lo in range(0, N, CH):
@@ -149,8 +149,8 @@ def build(arm, X, Q, log=print):
 
     if arm == "tq1":
         # TurboQuant 1-bit: random rotation, then the MSE-optimal 1-bit codebook.
-        # The lab's reference codebook (jihyo/turboquant_hnsw, d=960/1536, bits=1)
-        # has centroids +-0.025758 = sqrt(2/(pi*d)) at d=960, which this reproduces.
+        # The reference TurboQuant 1-bit codebook has centroids
+        # +-0.025758 = sqrt(2/(pi*d)) at d=960, which this reproduces.
         # On unit-norm data the global scale is constant, so the RANKING of this arm
         # equals rotated ADC-BQ; only the estimate's scale differs.
         P = _rot(d, SEED + 1)

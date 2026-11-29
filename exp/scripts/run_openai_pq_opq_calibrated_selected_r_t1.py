@@ -9,6 +9,7 @@ exact d/8-byte routing code for every vector.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -26,7 +27,7 @@ import run_nq_qwen_multidim_calibrated_adcbq_tq_t1 as selection
 REPO = Path(__file__).resolve().parents[1]
 RESULT_ROOT = REPO / "experiment/openai_beir_11methods_t1/faiss_pq_opq_calibrated"
 EXTERNAL_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/openai_beir_11methods_t1/faiss_pq_opq_work"
+    f"{BBQ_DATA}/openai_beir_11methods_t1/faiss_pq_opq_work"
 )
 EFS = (
     64, 72, 80, 88, 96, 104, 112, 120, 128, 144,

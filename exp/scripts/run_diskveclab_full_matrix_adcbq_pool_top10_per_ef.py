@@ -12,6 +12,7 @@ runner.  The two calibration objectives are not interchangeable.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -24,7 +25,7 @@ RESULT_ROOT = (
     runner.matrix.RESULT_ROOT / "calibrated_adcbq_pool_top10_target99_per_ef"
 )
 SIDECAR_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/"
+    f"{BBQ_DATA}/"
     "diskveclab_full_matrix_adcbq_pool_top10_target99_sidecars"
 )
 PROTOCOL = "per-ef-pool-top10-split-conformal"

@@ -150,7 +150,7 @@ def main() -> None:
 
     # --- method selection at a matched d/8-byte code budget (Sec 6.6, Table 7, Findings 8-9).
     # A cell is (configuration, recall target); its contenders are every method except FP32 HNSW and RaBitQ-7bit,
-    # each at its best QPS with Recall@10 >= target. Definitions follow Sieun Kim's BBQ_evidence/02_verify_sec6.py.
+    # each at its best QPS with Recall@10 >= target.
     iso = [m for m in methods if m not in (FP, R7)]
     cells = []
     for th in (0.95, 0.98, 0.99, 0.995, 0.998):

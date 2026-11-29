@@ -15,6 +15,7 @@ compared at equal efSearch and at equal numbers of scored nodes.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import struct
@@ -70,24 +71,24 @@ DATASETS = {
         key="msmarco",
         title="MSMARCO Qwen-1024",
         train=Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/"
+            f"{BBQ_DATA}/qwen/"
             "msmarco-1m__vanilla-qwen06b_train.fbin"
         ),
         query=Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/"
+            f"{BBQ_DATA}/qwen/"
             "msmarco-1m__vanilla-qwen06b_query.fbin"
         ),
         gt=Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/"
+            f"{BBQ_DATA}/qwen/"
             "msmarco-1m__vanilla-qwen06b_neighbors.ibin"
         ),
         fp_index=Path(
-            "/home/smrc/samsung-nvme/jihyo/msmarco_qwen1024_scale_v014/"
+            f"{BBQ_DATA}/msmarco_qwen1024_scale_v014/"
             "indexes/faiss_adcbq/msmarco-qwen1024-1m."
             "fpgraph_pgbit_binary_hnsw.n1000000.d1024.M24.efC200.faiss"
         ),
         binary_index=Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/indexes/faiss_packed_asym_bq/"
+            f"{BBQ_DATA}/qwen/indexes/faiss_packed_asym_bq/"
             "msmarco-1m__vanilla-qwen06b.pgbit_binary_hnsw."
             "n1000000.d1024.M24.efC200.faiss"
         ),
@@ -96,19 +97,19 @@ DATASETS = {
         key="quora",
         title="Quora Qwen-1024",
         train=Path(
-            "/home/smrc/samsung-nvme/jihyo/quora_sieun_adcbq_rabitq/"
+            f"{BBQ_DATA}/quora_sieun_adcbq_rabitq/"
             "quora_vanilla-qw06_train.fbin"
         ),
         query=Path(
-            "/home/smrc/samsung-nvme/jihyo/quora_sieun_adcbq_rabitq/"
+            f"{BBQ_DATA}/quora_sieun_adcbq_rabitq/"
             "quora_vanilla-qw06_query.fbin"
         ),
         gt=Path(
-            "/home/smrc/samsung-nvme/jihyo/quora_sieun_adcbq_rabitq/"
+            f"{BBQ_DATA}/quora_sieun_adcbq_rabitq/"
             "quora_vanilla-qw06_neighbors_top100.ibin"
         ),
         fp_index=Path(
-            "/home/smrc/samsung-nvme/jihyo/rabitq_v051_ssd_multidataset_indexes/"
+            f"{BBQ_DATA}/rabitq_v051_ssd_multidataset_indexes/"
             "quora_qwen1024/quora_qwen1024.fpgraph_adcbq."
             "d1024.M24.efC200.faiss"
         ),

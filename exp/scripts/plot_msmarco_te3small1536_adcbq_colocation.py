@@ -73,11 +73,6 @@ def main():
     fig.savefig(ROOT / "msmarco_te3small1536_colocation_comparison.png", dpi=160)
     fig.savefig(ROOT / "msmarco_te3small1536_colocation_comparison.pdf")
     plt.close(fig)
-    for source, target in ((destination, Path("/home/jihyo/msmarco_te3small1536_adcbq_colocation_comparison_t24.csv")),
-                           (ROOT / "msmarco_te3small1536_colocation_comparison.png", Path("/home/jihyo/msmarco_te3small1536_adcbq_colocation_t24.png"))):
-        temporary = target.with_suffix(target.suffix + ".tmp")
-        shutil.copyfile(source, temporary)
-        temporary.replace(target)
     print(f"Exported {len(comparison)} paired comparisons and PNG/PDF plots to {ROOT}")
 
 

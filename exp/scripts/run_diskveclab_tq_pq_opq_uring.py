@@ -9,6 +9,7 @@ For every query, all fixed-R reads are submitted in one io_uring batch.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import fcntl
@@ -33,7 +34,7 @@ import run_faiss_hnsw_bq_budget_paged_codes as search_runner
 REPO = Path(__file__).resolve().parents[1]
 RESULT_ROOT = matrix.RESULT_ROOT / "tq_pq_opq_uring"
 EXTERNAL_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/diskveclab_tq_pq_opq_uring"
+    f"{BBQ_DATA}/diskveclab_tq_pq_opq_uring"
 )
 INDEX_ROOT = EXTERNAL_ROOT / "indexes"
 SIDECAR_ROOT = EXTERNAL_ROOT / "transient_aligned_fp"

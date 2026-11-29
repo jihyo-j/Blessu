@@ -10,6 +10,7 @@ truth.  RaBitQ retains its production internal four-bit query estimator.
 
 from __future__ import annotations
 
+from bbq_env import CONDA_ROOT
 import argparse
 import csv
 import json
@@ -23,7 +24,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from types import SimpleNamespace
 
-PYTHON311 = Path("/home/jihyo/anaconda3/envs/hnsw/bin/python3.11")
+PYTHON311 = Path(f"{CONDA_ROOT}/envs/hnsw/bin/python3.11")
 if sys.version_info[:2] != (3, 11) and PYTHON311.is_file():
     os.execv(str(PYTHON311), [str(PYTHON311), *sys.argv])
 
@@ -133,7 +134,7 @@ def run_adcbq(command: list[str], cpu: int) -> None:
     print("RUN " + " ".join(full), flush=True)
     env = {
         **os.environ,
-        "LD_LIBRARY_PATH": "/home/jihyo/anaconda3/envs/hnsw/lib",
+        "LD_LIBRARY_PATH": f"{CONDA_ROOT}/envs/hnsw/lib",
         "OMP_NUM_THREADS": "1",
         "OPENBLAS_NUM_THREADS": "1",
         "MKL_NUM_THREADS": "1",

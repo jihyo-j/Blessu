@@ -10,6 +10,7 @@ exact verification is used in this stage.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA, CONDA_ROOT, FAISS_BUILD, FAISS_ROOT
 import argparse
 import csv
 import os
@@ -31,21 +32,21 @@ RERANK_RESULT_ROOT = (
 CODEC_ROOT = Path(
     os.environ.get(
         "FAISS_EXACT_MATCHED_BUDGET_INDEX_ROOT",
-        "/home/smrc/samsung-nvme/jihyo/"
+        f"{BBQ_DATA}/"
         "faiss_exact_matched_budget_compare_results/indexes",
     )
 )
 SIDECAR_ROOT = Path(
     os.environ.get(
         "FAISS_BQ_BUDGET_SIDECAR_ROOT",
-        "/home/smrc/samsung-nvme/jihyo/"
+        f"{BBQ_DATA}/"
         "faiss_hnsw_bq_budget_paged_codes/sidecars",
     )
 )
 
-FAISS_ROOT = Path("/home/jihyo/workspace/faiss")
-FAISS_BUILD = FAISS_ROOT / "build_hnsw_conda/faiss"
-CONDA_LIB = Path("/home/jihyo/anaconda3/envs/hnsw/lib")
+FAISS_ROOT = Path(FAISS_ROOT)
+FAISS_BUILD = Path(FAISS_BUILD)
+CONDA_LIB = Path(f"{CONDA_ROOT}/envs/hnsw/lib")
 QDRANT_TQ_FFI = REPO / "experiment/qdrant_tq_ffi"
 QDRANT_TQ_TARGET = QDRANT_TQ_FFI / "target"
 
@@ -73,21 +74,21 @@ DATASETS = {
         key="msmarco_qwen1024",
         title="MSMARCO Qwen-1024",
         query=Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/"
+            f"{BBQ_DATA}/qwen/"
             "msmarco-1m__vanilla-qwen06b_query.fbin"
         ),
         gt=Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/"
+            f"{BBQ_DATA}/qwen/"
             "msmarco-1m__vanilla-qwen06b_neighbors.ibin"
         ),
         graph=Path(
-            "/home/smrc/samsung-nvme/jihyo/msmarco_qwen1024_scale_v014/"
+            f"{BBQ_DATA}/msmarco_qwen1024_scale_v014/"
             "indexes/faiss_adcbq/"
             "msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw."
             "n1000000.d1024.M24.efC200.faiss"
         ),
         fp_sidecar=Path(
-            "/home/smrc/samsung-nvme/jihyo/diskveclab_nq_msmarco_qwen1024/"
+            f"{BBQ_DATA}/diskveclab_nq_msmarco_qwen1024/"
             "msmarco_qwen1024/bbq/msmarco_qwen1024.fp32.aligned4k.fbin"
         ),
     ),
@@ -95,20 +96,20 @@ DATASETS = {
         key="nq_qwen1024",
         title="NQ Qwen-1024",
         query=Path(
-            "/home/smrc/samsung-nvme/jihyo/nq_sieun_adcbq_rabitq/"
+            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
             "nq_vanilla-qw06_query.fbin"
         ),
         gt=Path(
-            "/home/smrc/samsung-nvme/jihyo/nq_sieun_adcbq_rabitq/"
+            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
             "nq_vanilla-qw06_neighbors_top100.ibin"
         ),
         graph=Path(
-            "/home/smrc/samsung-nvme/jihyo/"
+            f"{BBQ_DATA}/"
             "rabitq_v051_ssd_multidataset_indexes/nq_qwen06_1024/"
             "nq_qwen06_1024.fpgraph_adcbq.d1024.M24.efC200.faiss"
         ),
         fp_sidecar=Path(
-            "/home/smrc/samsung-nvme/jihyo/diskveclab_nq_msmarco_qwen1024/"
+            f"{BBQ_DATA}/diskveclab_nq_msmarco_qwen1024/"
             "nq_qwen06_1024/bbq/nq_qwen06_1024.fp32.aligned4k.fbin"
         ),
     ),

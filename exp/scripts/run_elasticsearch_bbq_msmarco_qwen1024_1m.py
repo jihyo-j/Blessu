@@ -13,6 +13,7 @@ safe resume after interruption without recreating the index.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA2
 import argparse
 import csv
 import json
@@ -41,7 +42,7 @@ except ImportError as exc:  # pragma: no cover - actionable CLI error
     ) from exc
 
 
-DATA_ROOT = Path("/home/smrc/samsung-nvme/sieun/msmarco-qwen1024")
+DATA_ROOT = Path(f"{BBQ_DATA2}/msmarco-qwen1024")
 BASE_PATH = DATA_ROOT / "msmarco-1m_base.fbin"
 QUERY_PATH = DATA_ROOT / "msmarco-1m_query.fbin"
 GT_PATH = DATA_ROOT / "msmarco-1m_gt.ibin"

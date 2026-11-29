@@ -16,6 +16,7 @@ query through io_uring.
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -38,7 +39,7 @@ BASE_BUILD_CSV = (
 RESULT_ROOT = REPO / "experiment/msmarco_adcbq_colocation_4k"
 FIGURE_ROOT = REPO / "experiment/figures/msmarco_adcbq_colocation_4k"
 ARTIFACT_ROOT = Path(
-    "/home/smrc/samsung-nvme/jihyo/msmarco_adcbq_colocation_4k"
+    f"{BBQ_DATA}/msmarco_adcbq_colocation_4k"
 )
 
 PAGE_BYTES = 4096

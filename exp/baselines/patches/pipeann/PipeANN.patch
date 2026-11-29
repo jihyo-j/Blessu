@@ -6,7 +6,7 @@ index f40a9b8..ca2d38b 100644
  include_directories(
  	${PROJECT_SOURCE_DIR}/include 
  	${PROJECT_SOURCE_DIR}/include/tsl/include 
-+	/home/jihyo/workspace/RaBitQ-Library/include/rabitqlib/third
++	$ENV{RABITQ_LIB_ROOT}/include/rabitqlib/third
  )
  
  add_compile_options(

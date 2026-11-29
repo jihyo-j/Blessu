@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA2, CONDA_ROOT, FAISS_BUILD
 import argparse
 import csv
 import json
@@ -15,8 +16,8 @@ import numpy as np
 
 
 REPO = Path(__file__).resolve().parents[1]
-DEFAULT_TRAIN = Path("/home/smrc/samsung-nvme/sieun/msmarco-qwen1024/msmarco-1m_base.fbin")
-DEFAULT_QUERY = Path("/home/smrc/samsung-nvme/sieun/msmarco-qwen1024/msmarco-1m_query.fbin")
+DEFAULT_TRAIN = Path(f"{BBQ_DATA2}/msmarco-qwen1024/msmarco-1m_base.fbin")
+DEFAULT_QUERY = Path(f"{BBQ_DATA2}/msmarco-qwen1024/msmarco-1m_query.fbin")
 DEFAULT_OUT = Path("/tmp/rabitq_centroid_insert_sweep.csv")
 DEFAULT_INDEX_DIR = Path("/tmp/rabitq_centroid_insert_indexes")
 DEFAULT_EFS = [64, 128, 256, 512]
@@ -44,8 +45,8 @@ def import_faiss():
     try:
         import faiss  # type: ignore
     except Exception:
-        faiss_path = Path("/home/jihyo/workspace/faiss/build_hnsw_conda/faiss/python")
-        conda_site = Path("/home/jihyo/anaconda3/lib/python3.12/site-packages")
+        faiss_path = Path(f"{FAISS_BUILD}/python")
+        conda_site = Path(f"{CONDA_ROOT}/lib/python3.12/site-packages")
         if faiss_path.exists() and str(faiss_path) not in sys.path:
             sys.path.insert(0, str(faiss_path))
         if conda_site.exists() and str(conda_site) not in sys.path:

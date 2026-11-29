@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -70,11 +71,11 @@ WORKLOADS = (
         key="msmarco_qwen1024",
         title="MSMARCO Qwen-1024 (1M)",
         train=Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/"
+            f"{BBQ_DATA}/qwen/"
             "msmarco-1m__vanilla-qwen06b_train.fbin"
         ),
         graph=Path(
-            "/home/smrc/samsung-nvme/jihyo/msmarco_qwen1024_scale_v014/"
+            f"{BBQ_DATA}/msmarco_qwen1024_scale_v014/"
             "indexes/faiss_adcbq/msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw."
             "n1000000.d1024.M24.efC200.faiss"
         ),
@@ -84,7 +85,7 @@ WORKLOADS = (
         "msmarco_qwen1024/calibration_target099.json",
         rounds=5,
         sidecar=Path(
-            "/home/smrc/samsung-nvme/jihyo/adcbq_aligned4k_fp_transient/"
+            f"{BBQ_DATA}/adcbq_aligned4k_fp_transient/"
             "msmarco_qwen1024.fp32.aligned4k.fbin"
         ),
     ),
@@ -92,7 +93,7 @@ WORKLOADS = (
         key="dbpedia_qwen1024",
         title="DBpedia Qwen-1024 (1M)",
         train=Path(
-            "/home/smrc/samsung-nvme/jihyo/qwen/"
+            f"{BBQ_DATA}/qwen/"
             "dbpedia-entity__vanilla-qwen06b_train.fbin"
         ),
         graph=REPO
@@ -104,7 +105,7 @@ WORKLOADS = (
         "dbpedia_qwen1024/calibration_target099.json",
         rounds=20,
         sidecar=Path(
-            "/home/smrc/samsung-nvme/jihyo/adcbq_aligned4k_fp_transient/"
+            f"{BBQ_DATA}/adcbq_aligned4k_fp_transient/"
             "dbpedia_qwen1024.fp32.aligned4k.fbin"
         ),
     ),
