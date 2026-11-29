@@ -57,8 +57,8 @@ unset arrow; do for [t=100:112] { unset label t }
 
 # (b) MS MARCO / Qwen1024 (y axis shared with (a))
 eval PANEL(LM+PW+GM, PBOT, PW, PHX)
-set xrange [0.965:0.9955]
-set xtics ("0.97" 0.97, "0.98" 0.98, "0.99" 0.99, "0.995" 0.995) offset 0,0.45
+set xrange [0.965:0.998]
+set xtics ("0.97" 0.97, "0.98" 0.98, "0.99" 0.99, "0.995" 0.995, "0.997" 0.997) offset 0,0.45
 set ytics ("" 50, "" 100, "" 200, "" 500, "" 1000, "" 2000, "" 5000)
 unset ylabel
 eval XL("recall\\\\@10")

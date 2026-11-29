@@ -20,8 +20,10 @@ Result files behind the figure (copied verbatim from the original run):
 
 - `results/coverage_latest_t24.csv`
 - `results/full16_summary_t24.csv`
+- `results/full16_summary_t24.gtfix.csv`
 - `results/manifest.json`
 - `results/recall_qps_all_latest_t24.csv`
+- `results/recall_qps_all_latest_t24.gtfix.csv`
 
 ## Claims checked by `verify`
 
@@ -29,7 +31,7 @@ Result files behind the figure (copied verbatim from the original run):
 |---|---|---|
 | F21.1 | BBQ beats TurboQuant @0.99, 24 threads | 14 |
 | F21.2 | configurations where both reach 0.99, 24 threads | 15 |
-| F21.3 | BBQ thread speedup, median | 13.7 |
+| F21.3 | BBQ thread speedup, median | 13.8 |
 | F21.4 | FP32 HNSW thread speedup, median | 9.2 |
 | F21.5 | BBQ QPS, NQ Qwen | 23062 |
 | F21.6 | TurboQuant, NQ Qwen | 18193 |
@@ -37,13 +39,13 @@ Result files behind the figure (copied verbatim from the original run):
 | F21.8 | BBQ, Quora Qwen | 52083 |
 | F21.9 | TurboQuant, Quora Qwen | 39510 |
 | F21.10 | FP32 HNSW, Quora Qwen | 22032 |
-| F21.11 | BBQ, MS MARCO Qwen | 14416 |
-| F21.12 | DiskANN-PQ, MS MARCO Qwen | 677 |
-| F21.13 | DiskANN-RaBitQ, MS MARCO Qwen | 648 |
-| F21.14 | PipeANN, MS MARCO Qwen | 669 |
+| F21.11 | BBQ, MS MARCO Qwen | 21938 |
+| F21.12 | DiskANN-PQ, MS MARCO Qwen | 899 |
+| F21.13 | DiskANN-RaBitQ, MS MARCO Qwen | 857 |
+| F21.14 | PipeANN, MS MARCO Qwen | 1124 |
 | F21.15 | TurboQuant, DBpedia BGE | 6470 |
 | F21.16 | BBQ, DBpedia BGE | 2742 |
 
 ## Notes
 
-- `regen.sh` rebuilds the figure from `results/recall_qps_all_latest_t24.csv` identically. `results/full16_summary_t24.csv` carries the Appendix B numbers, including the median thread speedups against the single-thread table.
+- `regen.sh` rebuilds the figure from `results/recall_qps_all_latest_t24.csv` identically. `results/full16_summary_t24.csv` carries the Appendix B numbers, including the median thread speedups against the single-thread table. MS MARCO Qwen-1024 is re-scored against the exact GT in the `*.gtfix.csv` copies (21,938 vs 899 / 857 / 1,124 QPS; median thread speedup 13.8x).

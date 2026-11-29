@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 R=../results
-python3 update_recall-qps_full16_t24.py $R/recall_qps_all_latest_t24.csv > /dev/null
-python3 ../../scripts/summarize_full16.py $R/recall_qps_all_latest_t24.csv $R/full16_summary_t24.csv --t1 ../../fig09_20_overall_t1/results/recall_qps_all_latest_t1.csv
+# GT=gtfix (default): MS MARCO Qwen-1024 recall re-scored against the corrected exact GT (2026-11-28); QPS/pages unchanged.
+GT=${GT:-gtfix}; S=; [[ $GT == gtfix ]] && S=.gtfix
+python3 update_recall-qps_full16_t24.py $R/recall_qps_all_latest_t24$S.csv > /dev/null
+python3 ../../scripts/summarize_full16.py $R/recall_qps_all_latest_t24$S.csv $R/full16_summary_t24$S.csv --t1 ../../fig09_20_overall_t1/results/recall_qps_all_latest_t1.csv
 gnuplot recall-qps_main_t24.gp

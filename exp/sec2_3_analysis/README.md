@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Verify | `make build/verify && ./build/verify --root exp --only S3.`  (65 claims here) |
+| Verify | `make build/verify && ./build/verify --root exp --only S3.`  (40 claims here) |
 | Re-plot | see `plot/` |
 
 ## Re-run the experiment
@@ -67,34 +67,9 @@ Result files behind the figure (copied verbatim from the original run):
 | T3.14 | p95 R*, MS MARCO BGE-M3, pq | 81 |
 | T3.15 | p95 R*, MS MARCO BGE-M3, opq | 44 |
 | T3.16 | p95 R*, MS MARCO BGE-M3, sq4 | 15 |
-| S3.12 | sym-BQ CandidateRecall@30, NQ BGE-M3 | 0.865 |
-| S3.13 | ADC-BQ CandidateRecall@30, NQ BGE-M3 | 0.955 |
-| S3.14 | sym-BQ p95 R*, NQ BGE-M3 | 367 |
-| S3.15 | ADC-BQ p95 R*, NQ BGE-M3 | 84 |
-| S3.16 | ADC-BQ CandidateRecall@30, GloVe | 0.412 |
-| S3.17 | ADC-BQ CandidateRecall@30, GIST | 0 |
 | S3.18 | Spearman(eta, p95 R*), pooled (configuration, quantizer) | 0.921 |
 | S3.19 | number of (configuration, quantizer) pairs | 90 |
 | S3.20 | Spearman(eta, p95 R*), ADC-BQ only | 0.912 |
-| S3.21 | p95 R* at d=128 (Qwen3-8B MRL) | 2534 |
-| S3.22 | p95 R* at d=512 (Qwen3-8B MRL) | 124 |
-| S3.23 | p95 R* at d=1024 (Qwen3-8B MRL) | 47 |
-| S3.24 | p95 R* at d=4096 (Qwen3-8B MRL) | 22 |
-| S3.25 | beta, Quora Qwen3-0.6B | 0.889 |
-| S3.26 | beta, Quora BGE-M3 | 0.896 |
-| S3.27 | p95 R*, Quora Qwen3-0.6B | 35 |
-| S3.28 | p95 R*, Quora BGE-M3 | 29 |
-| S3.29 | beta, MS MARCO Qwen3-0.6B | 0.825 |
-| S3.30 | beta, MS MARCO BGE-M3 | 0.62 |
-| S3.31 | p95 R*, MS MARCO Qwen3-0.6B | 47 |
-| S3.32 | p95 R*, MS MARCO BGE-M3 | 99 |
-| S3.33 | beta without query instruction, MS MARCO Qwen3-0.6B | 0.523 |
-| S3.34 | p95 R* without query instruction, MS MARCO | 74 |
-| S3.35 | beta without query instruction, Quora Qwen3-0.6B | 0.74 |
-| S3.36 | p95 R* without query instruction, Quora | 30 |
-| S3.37 | median R*, MS MARCO Qwen-1024 | 16 |
-| S3.38 | p95 R*, MS MARCO Qwen-1024 | 47 |
-| S3.39 | p99 R*, MS MARCO Qwen-1024 | 87 |
 | S3.40 | p95 R*, MS MARCO BGE-M3 (per-query array) | 99 |
 | S3.41 | p99 R*, MS MARCO BGE-M3 | 195 |
 

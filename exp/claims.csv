@@ -1,15 +1,15 @@
 id,section,claim,file,select,column,agg,derive,expected,tolerance
-I.1,Sec 1,HNSW 1-bit distance evaluations at first point >= 0.99 (MS MARCO-1M),sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.csv,method=HNSW,onebit_distance_evals_per_query,,,9500,100
-I.2,Sec 1,HNSW Recall@10 at that point,sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.csv,method=HNSW,recall_at_10,,,0.9928,0.0001
-I.3,Sec 1,IVF codes scanned per query,sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.csv,method=IVF,onebit_distance_evals_per_query,,,778000,1000
-I.4,Sec 1,IVF nprobe (of 977 lists),sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.csv,method=IVF,parameter_value,,,768,1
-I.5,Sec 1,IVF Recall@10 at that point,sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.csv,method=IVF,recall_at_10,,,0.9959,0.0001
-I.6,Sec 1,configurations where BBQ beats TurboQuant-1bit @0.99,fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_faster_than_tq_at_0.99,value,,,14,1
-I.7,Sec 1,max speedup over in-memory FP32 HNSW @0.99,fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_over_fp_hnsw_max_speedup_at_0.99,value,,,2.7,0.1
-I.8,Sec 1,"calibration reads fewer than fixed R=75, low end (%)",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.csv,dataset=msmarco_qwen1024,read_reduction_pct,min,,26,0.1
-I.9,Sec 1,"calibration reads fewer than fixed R=75, high end (%)",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.csv,dataset=msmarco_qwen1024,read_reduction_pct,max,,40.5,0.1
-I.10,Sec 1,"page-read reduction vs DiskANN-RaBitQ, Qwen-1024 @0.99",,,,,F14.10/F14.9,16.8,0.1
-I.11,Sec 1,"page-read reduction vs DiskANN, Qwen-1024 @0.99",,,,,F14.11/F14.9,19.2,0.1
+I.1,Sec 1,"HNSW 1-bit distance evaluations at first point >= 0.99 (MS MARCO-1M, full-pool FP32 rerank, exact GT)",sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.exact_gt.csv,method=HNSW,onebit_distance_evals_per_query,,,4100,100
+I.2,Sec 1,HNSW Recall@10 at that point,sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.exact_gt.csv,method=HNSW,recall_at_10_exact_gt,,,0.9907,0.0001
+I.3,Sec 1,"IVF codes scanned per query at first point >= 0.99 (top-4,096 FP32 rerank, exact GT)",sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.exact_gt.csv,method=IVF,onebit_distance_evals_per_query,,,392000,1000
+I.4,Sec 1,IVF nprobe (of 977 lists),sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.exact_gt.csv,method=IVF,parameter_value,,,384,0
+I.5,Sec 1,IVF Recall@10 at that point,sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.exact_gt.csv,method=IVF,recall_at_10_exact_gt,,,0.9914,0.0001
+I.6,Sec 1,configurations where BBQ beats TurboQuant-1bit @0.99,fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_faster_than_tq_at_0.99,value,,,14,0
+I.7,Sec 1,max speedup over in-memory FP32 HNSW @0.99,fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_over_fp_hnsw_max_speedup_at_0.99,value,,,2.7,0.1
+I.8,Sec 1,"calibration reads fewer than fixed R=75, low end (%)",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.gtfix.csv,dataset=msmarco_qwen1024,read_reduction_pct,min,,26,0.1
+I.9,Sec 1,"calibration reads fewer than fixed R=75, high end (%)",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.gtfix.csv,dataset=msmarco_qwen1024,read_reduction_pct,max,,40.5,0.1
+I.10,Sec 1,"page-read reduction vs DiskANN-RaBitQ, Qwen-1024 @0.99",,,,,F14.10/F14.9,14.7,0.1
+I.11,Sec 1,"page-read reduction vs DiskANN, Qwen-1024 @0.99",,,,,F14.11/F14.9,14.7,0.1
 S3.1,Sec 3.1,"sym-BQ CandidateRecall@30, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.sym_bq.candrec.30,value,,,0.848,0.001
 S3.2,Sec 3.1,"ADC-BQ CandidateRecall@30, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.adc_bq.candrec.30,value,,,0.947,0.001
 S3.3,Sec 3.1,"sym-BQ p95 R*, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.sym_bq.Rstar_p95,value,,,416,1
@@ -45,50 +45,21 @@ T3.13,Table 3,"p95 R*, MS MARCO BGE-M3, rabitq1",sec2_3_analysis/results/sec3_va
 T3.14,Table 3,"p95 R*, MS MARCO BGE-M3, pq",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.pq.Rstar_p95,value,,,81,1
 T3.15,Table 3,"p95 R*, MS MARCO BGE-M3, opq",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.opq.Rstar_p95,value,,,44,1
 T3.16,Table 3,"p95 R*, MS MARCO BGE-M3, sq4",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.sq4.Rstar_p95,value,,,15,1
-S3.12,Sec 3.1,"sym-BQ CandidateRecall@30, NQ BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=nq_bgem3.json;key=arms.sym_bq.candrec.30,value,,,0.865,0.001
-S3.13,Sec 3.1,"ADC-BQ CandidateRecall@30, NQ BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=nq_bgem3.json;key=arms.adc_bq.candrec.30,value,,,0.955,0.001
-S3.14,Sec 3.1,"sym-BQ p95 R*, NQ BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=nq_bgem3.json;key=arms.sym_bq.Rstar_p95,value,,,367,1
-S3.15,Sec 3.1,"ADC-BQ p95 R*, NQ BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=nq_bgem3.json;key=arms.adc_bq.Rstar_p95,value,,,84,1
-S3.16,Sec 3.1,"ADC-BQ CandidateRecall@30, GloVe",sec2_3_analysis/results/sec3_values.csv,source=glove.json;key=arms.adc_bq.candrec.30,value,,,0.412,0.001
-S3.17,Sec 3.1,"ADC-BQ CandidateRecall@30, GIST",sec2_3_analysis/results/sec3_values.csv,source=gist.json;key=arms.adc_bq.candrec.30,value,,,0,0.001
 S3.18,Sec 3.1,"Spearman(eta, p95 R*), pooled (configuration, quantizer)",sec2_3_analysis/results/sec3_derived.csv,source=tables.py;key=eta.paper.spearman.pooled,value,,,0.921,0.001
-S3.19,Sec 3.1,"number of (configuration, quantizer) pairs",sec2_3_analysis/results/sec3_derived.csv,source=tables.py;key=eta.paper.n.pooled,value,,,90,1
+S3.19,Sec 3.1,"number of (configuration, quantizer) pairs",sec2_3_analysis/results/sec3_derived.csv,source=tables.py;key=eta.paper.n.pooled,value,,,90,0
 S3.20,Sec 3.1,"Spearman(eta, p95 R*), ADC-BQ only",sec2_3_analysis/results/sec3_derived.csv,source=tables.py;key=eta.paper.spearman.adc_bq,value,,,0.912,0.001
-S3.21,Sec 3.2,p95 R* at d=128 (Qwen3-8B MRL),sec2_3_analysis/results/sec3_values.csv,source=dimsweep_msmarco_qw8.json;key=rows[d=128].arms.adc_bq.Rstar_p95,value,,,2534,1
-S3.22,Sec 3.2,p95 R* at d=512 (Qwen3-8B MRL),sec2_3_analysis/results/sec3_values.csv,source=dimsweep_msmarco_qw8.json;key=rows[d=512].arms.adc_bq.Rstar_p95,value,,,124,1
-S3.23,Sec 3.2,p95 R* at d=1024 (Qwen3-8B MRL),sec2_3_analysis/results/sec3_values.csv,source=dimsweep_msmarco_qw8.json;key=rows[d=1024].arms.adc_bq.Rstar_p95,value,,,47,1
-S3.24,Sec 3.2,p95 R* at d=4096 (Qwen3-8B MRL),sec2_3_analysis/results/sec3_values.csv,source=dimsweep_msmarco_qw8.json;key=rows[d=4096].arms.adc_bq.Rstar_p95,value,,,22,1
-S3.25,Sec 3.2,"beta, Quora Qwen3-0.6B",sec2_3_analysis/results/sec3_values.csv,source=quora_qw06.json;key=beta,value,,,0.889,0.001
-S3.26,Sec 3.2,"beta, Quora BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=quora_bgem3.json;key=beta,value,,,0.896,0.001
-S3.27,Sec 3.2,"p95 R*, Quora Qwen3-0.6B",sec2_3_analysis/results/sec3_values.csv,source=quora_qw06.json;key=arms.adc_bq.Rstar_p95,value,,,35,1
-S3.28,Sec 3.2,"p95 R*, Quora BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=quora_bgem3.json;key=arms.adc_bq.Rstar_p95,value,,,29,1
-S3.29,Sec 3.2,"beta, MS MARCO Qwen3-0.6B",sec2_3_analysis/results/sec3_values.csv,source=msmarco_qw06.json;key=beta,value,,,0.825,0.001
-S3.30,Sec 3.2,"beta, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=beta,value,,,0.62,0.001
-S3.31,Sec 3.2,"p95 R*, MS MARCO Qwen3-0.6B",sec2_3_analysis/results/sec3_values.csv,source=msmarco_qw06.json;key=arms.adc_bq.Rstar_p95,value,,,47,1
-S3.32,Sec 3.2,"p95 R*, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.adc_bq.Rstar_p95,value,,,99,1
-S3.33,Sec 3.2,"beta without query instruction, MS MARCO Qwen3-0.6B",sec2_3_analysis/results/sec3_values.csv,source=placebo.json;key=msm/none(stored)[0],value,,,0.523,0.001
-S3.34,Sec 3.2,"p95 R* without query instruction, MS MARCO",sec2_3_analysis/results/sec3_values.csv,source=placebo.json;key=msm/none(stored)[1],value,,,74,1
-S3.35,Sec 3.2,"beta without query instruction, Quora Qwen3-0.6B",sec2_3_analysis/results/sec3_values.csv,source=placebo.json;key=quora/none[0],value,,,0.74,0.001
-S3.36,Sec 3.2,"p95 R* without query instruction, Quora",sec2_3_analysis/results/sec3_values.csv,source=placebo.json;key=quora/none[1],value,,,30,1
-S3.37,Sec 3.3,"median R*, MS MARCO Qwen-1024",sec2_3_analysis/results/sec3_derived.csv,source=msmarco_qw06_perq.npz;key=perq.msmarco_qw06.adc_bq.median,value,,,16,1
-S3.38,Sec 3.3,"p95 R*, MS MARCO Qwen-1024",sec2_3_analysis/results/sec3_derived.csv,source=msmarco_qw06_perq.npz;key=perq.msmarco_qw06.adc_bq.p95,value,,,47,1
-S3.39,Sec 3.3,"p99 R*, MS MARCO Qwen-1024",sec2_3_analysis/results/sec3_derived.csv,source=msmarco_qw06_perq.npz;key=perq.msmarco_qw06.adc_bq.p99,value,,,87,1
 S3.40,Sec 3.3,"p95 R*, MS MARCO BGE-M3 (per-query array)",sec2_3_analysis/results/sec3_derived.csv,source=msmarco_bgem3_perq.npz;key=perq.msmarco_bgem3.adc_bq.p95,value,,,99,1
 S3.41,Sec 3.3,"p99 R*, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_derived.csv,source=msmarco_bgem3_perq.npz;key=perq.msmarco_bgem3.adc_bq.p99,value,,,195,1
 S3R.1,Sec 3.3,"query share of var(log R*), levels.py",sec2_3_analysis/results/sec3_derived.csv,source=levels.py;key=levels.paper.query,value,,,,
-S3R.2,Sec 3.3,"embedding share of var(log R*), levels.py",sec2_3_analysis/results/sec3_derived.csv,source=levels.py;key=levels.paper.setting,value,,,,
-S3R.3,Sec 3.3,"quantizer share of var(log R*), levels.py",sec2_3_analysis/results/sec3_derived.csv,source=levels.py;key=levels.paper.arm,value,,,,
 S3.42,Sec 3.3,query share of var(log R*) (%),,,,,S3R.1*100,89.4,0.1
-S3.43,Sec 3.3,embedding share of var(log R*) (%),,,,,S3R.2*100,7.7,0.1
-S3.44,Sec 3.3,quantizer share of var(log R*) (%),,,,,S3R.3*100,1.8,0.1
-F5.1,Fig 5,"ADC-BQ query LUT build, MS MARCO (us)",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,query_preprocess_us,,,4.7,0.1
-F5.2,Fig 5,"TurboQuant query preprocessing, MS MARCO (us)",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=qdranttq1,query_preprocess_us,,,9.6,0.1
-F5.3,Fig 5,"ADC-BQ exact-FP I/O wait, MS MARCO (us)",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,exact_fp_io_wait_us,,,517.6,0.1
-F5.4,Fig 5,"TurboQuant exact-FP I/O wait, MS MARCO (us)",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=qdranttq1,exact_fp_io_wait_us,,,280,1
-S4.1,Sec 4,"ADC-BQ QPS @0.99, MS MARCO",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,qps,,,349,1
-S4.2,Sec 4,"TurboQuant QPS @0.99, MS MARCO",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=qdranttq1,qps,,,362,1
-S4.3,Sec 4,"ADC-BQ QPS @0.99, NQ",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=nq_qwen1024;method_key=adcbq1,qps,,,984,1
-S4.4,Sec 4,"TurboQuant QPS @0.99, NQ",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=nq_qwen1024;method_key=qdranttq1,qps,,,1063,1
+F5.1,Fig 5,"ADC-BQ query LUT build, MS MARCO (us) [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,query_preprocess_us,,,4.7,0.1
+F5.2,Fig 5,"TurboQuant query preprocessing, MS MARCO (us) [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=qdranttq1,query_preprocess_us,,,9.6,0.1
+F5.3,Fig 5,"ADC-BQ exact-FP I/O wait, MS MARCO (us) [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,exact_fp_io_wait_us,,,517.6,0.1
+F5.4,Fig 5,"TurboQuant exact-FP I/O wait, MS MARCO (us) [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=qdranttq1,exact_fp_io_wait_us,,,280,1
+S4.1,Sec 4,"ADC-BQ QPS @0.99, MS MARCO [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,qps,,,349,1
+S4.2,Sec 4,"TurboQuant QPS @0.99, MS MARCO [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=qdranttq1,qps,,,362,1
+S4.3,Sec 4,"ADC-BQ QPS @0.99, NQ [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=nq_qwen1024;method_key=adcbq1,qps,,,984,1
+S4.4,Sec 4,"TurboQuant QPS @0.99, NQ [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=nq_qwen1024;method_key=qdranttq1,qps,,,1063,1
 F7.1,Sec 5.1,"8-bit query Recall@10, NQ ef=256",sec5_1_query_bits/results/summary_t1.csv,dataset=nq_qwen06_1024;method=calibrated_adcbq;query_bits=8,recall_at_10,,,0.993,0.001
 R7.1,Sec 5.1,"FP32 query Recall@10, NQ ef=256",sec5_1_query_bits/results/summary_t1.csv,dataset=nq_qwen06_1024;method=calibrated_adcbq;query_bits=32,recall_at_10,,,,
 F7.2,Sec 5.1,8-bit vs FP32 query gap (pp),,,,,(R7.1-F7.1)*100,0.2,0.1
@@ -121,62 +92,62 @@ D8.1,Sec 5.2,"1-bit build speedup, MS MARCO",,,,,T4.9/T4.10,4.3,0.1
 D8.2,Sec 5.2,"1-bit build speedup, Quora",,,,,T4.11/T4.12,5.3,0.1
 D8.3,Sec 5.2,"extra distance evals of 1-bit graph, MS MARCO (%)",,,,,(T4.2/T4.1-1)*100,17,1
 D8.4,Sec 5.2,"extra distance evals of 1-bit graph, Quora (%)",,,,,(T4.6/T4.5-1)*100,20,1
-F9.1,Sec 6.2,BBQ beats TurboQuant @0.99 (configurations),fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_faster_than_tq_at_0.99,value,,,14,1
-F9.2,Sec 6.2,configurations where both reach 0.995,fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=both_reach_0.995_bbq_tq,value,,,7,1
-F9.3,Sec 6.2,...of which BBQ is faster ('all seven'),fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_faster_than_tq_at_0.995,value,,,7,1
-F9.4,Sec 6.2,"BBQ QPS @0.995, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.995,value,,,1275,1
-F9.5,Sec 6.2,"TurboQuant QPS @0.995, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=nq_qwen06_1024;method=TurboQuant TQ1+;threshold=0.995,value,,,636,1
+F9.1,Sec 6.2,BBQ beats TurboQuant @0.99 (configurations),fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_faster_than_tq_at_0.99,value,,,14,0
+F9.2,Sec 6.2,configurations where both reach 0.995,fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=both_reach_0.995_bbq_tq,value,,,8,0
+F9.3,Sec 6.2,...of which BBQ is faster ('all eight'),fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_faster_than_tq_at_0.995,value,,,8,0
+F9.4,Sec 6.2,"BBQ QPS @0.995, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.995,value,,,1275,1
+F9.5,Sec 6.2,"TurboQuant QPS @0.995, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=TurboQuant TQ1+;threshold=0.995,value,,,636,1
 F9.6,Sec 6.2,"BBQ / TurboQuant @0.995, NQ Qwen",,,,,F9.4/F9.5,2,0.01
-F9.7,Sec 6.2,"BBQ QPS @0.99, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=msmarco_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1055,1
-F9.8,Sec 6.2,"TurboQuant QPS @0.99, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=msmarco_qwen1024;method=TurboQuant TQ1+;threshold=0.99,value,,,664,1
-F9.9,Sec 6.2,"BBQ / TurboQuant @0.99, MS MARCO Qwen",,,,,F9.7/F9.8,1.59,0.01
-F9.10,Sec 6.2,"mean FP32 reads, BBQ (where recorded)",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=mean_fp_reads_bbq_at_0.99,value,,,41.8,0.1
-F9.11,Sec 6.2,"mean FP32 reads, TurboQuant",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=mean_fp_reads_tq_at_0.99,value,,,76,0.1
-F9.12,Sec 6.2,"OPQ FP32 reads, Quora Qwen ef=80",fig09_20_overall_t1/results/recall_qps_as_printed_t1.csv,dataset=quora_qwen1024;method=Faiss OPQ-PQ d/8;search_parameter_value=80,fp_vectors_per_query,,,30,1
-F9.13,Sec 6.2,"PQ FP32 reads, Quora Qwen ef=80",fig09_20_overall_t1/results/recall_qps_as_printed_t1.csv,dataset=quora_qwen1024;method=Faiss PQ d/8;search_parameter_value=80,fp_vectors_per_query,,,80,1
-F9.14,Sec 6.2,"OPQ QPS, Quora Qwen ef=80",fig09_20_overall_t1/results/recall_qps_as_printed_t1.csv,dataset=quora_qwen1024;method=Faiss OPQ-PQ d/8;search_parameter_value=80,qps,,,980,1
-F9.15,Sec 6.2,"PQ QPS, Quora Qwen ef=80",fig09_20_overall_t1/results/recall_qps_as_printed_t1.csv,dataset=quora_qwen1024;method=Faiss PQ d/8;search_parameter_value=80,qps,,,1886,1
-F9.16,Sec 6.2,"PipeANN max Recall@10, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=max_recall;dataset=msmarco_qwen1024;method=PipeANN-RaBitQ 1-bit,value,,,0.9925,0.0001
-F9.17,Sec 6.2,"BBQ max Recall@10, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=max_recall;dataset=msmarco_qwen1024;method=BBQ (calibrated ADC-BQ),value,,,0.9945,0.0001
-F9.18,Sec 6.2,"DiskANN-PQ QPS @0.99, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=msmarco_qwen1024;method=DiskANN-PQ d/8;threshold=0.99,value,,,33,1
-F9.19,Sec 6.2,"DiskANN-RaBitQ QPS @0.99, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=msmarco_qwen1024;method=DiskANN-RaBitQ 1-bit;threshold=0.99,value,,,35,1
-F9.20,Sec 6.2,"PipeANN QPS @0.99, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=msmarco_qwen1024;method=PipeANN-RaBitQ 1-bit;threshold=0.99,value,,,38,1
-F9.21,Sec 6.2,"RaBitQ-7bit QPS @0.99, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=quora_qwen1024;method=RaBitQ 7-bit (RAM);threshold=0.99,value,,,4198,1
-F9.22,Sec 6.2,"BBQ QPS @0.99, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=quora_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,2803,1
-F9.23,Sec 6.2,"RaBitQ-7bit max Recall@10, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=max_recall;dataset=quora_qwen1024;method=RaBitQ 7-bit (RAM),value,,,0.9948,0.0001
-F9.24,Sec 6.2,"BBQ max Recall@10, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=max_recall;dataset=quora_qwen1024;method=BBQ (calibrated ADC-BQ),value,,,0.9981,0.0001
-F9.25,Sec 6.2,configurations where RaBitQ-7bit never reaches 0.99,fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=rabitq7_never_reaches_0.99,value,,,3,1
-F9.26,Sec 6.2,RaBitQ-SSD max recall higher than BBQ's (configurations),fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=rabitq_ssd_higher_max_recall_than_bbq,value,,,15,1
-F9.27,Sec 6.2,"BBQ over RaBitQ-SSD @0.99, low end of '9-20x'",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_over_rabitq_ssd_min_at_0.99,value,,,9,1
-F9.28,Sec 6.2,"BBQ over RaBitQ-SSD @0.99, high end of '9-20x'",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_over_rabitq_ssd_max_at_0.99,value,,,20,1
-R9.1,Sec 6.2,"BBQ QPS @0.95, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.95,value,,,,
+F9.7,Sec 6.2,"BBQ QPS @0.99, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1419,1
+F9.8,Sec 6.2,"TurboQuant QPS @0.99, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=TurboQuant TQ1+;threshold=0.99,value,,,867,1
+F9.9,Sec 6.2,"BBQ / TurboQuant @0.99, MS MARCO Qwen",,,,,F9.7/F9.8,1.64,0.01
+F9.10,Sec 6.2,"mean FP32 reads, BBQ (where recorded)",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=mean_fp_reads_bbq_at_0.99,value,,,41.8,0.1
+F9.11,Sec 6.2,"mean FP32 reads, TurboQuant",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=mean_fp_reads_tq_at_0.99,value,,,76,0.1
+F9.12,Sec 6.2,"OPQ FP32 reads, Quora Qwen ef=80",fig09_20_overall_t1/results/recall_qps_as_printed_t1.gtfix.csv,dataset=quora_qwen1024;method=Faiss OPQ-PQ d/8;search_parameter_value=80,fp_vectors_per_query,,,30,1
+F9.13,Sec 6.2,"PQ FP32 reads, Quora Qwen ef=80",fig09_20_overall_t1/results/recall_qps_as_printed_t1.gtfix.csv,dataset=quora_qwen1024;method=Faiss PQ d/8;search_parameter_value=80,fp_vectors_per_query,,,80,1
+F9.14,Sec 6.2,"OPQ QPS, Quora Qwen ef=80",fig09_20_overall_t1/results/recall_qps_as_printed_t1.gtfix.csv,dataset=quora_qwen1024;method=Faiss OPQ-PQ d/8;search_parameter_value=80,qps,,,980,1
+F9.15,Sec 6.2,"PQ QPS, Quora Qwen ef=80",fig09_20_overall_t1/results/recall_qps_as_printed_t1.gtfix.csv,dataset=quora_qwen1024;method=Faiss PQ d/8;search_parameter_value=80,qps,,,1886,1
+F9.16,Sec 6.2,"PipeANN max Recall@10, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=max_recall;dataset=msmarco_qwen1024;method=PipeANN-RaBitQ 1-bit,value,,,0.995,0.0001
+F9.17,Sec 6.2,"BBQ max Recall@10, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=max_recall;dataset=msmarco_qwen1024;method=BBQ (calibrated ADC-BQ),value,,,0.997,0.0001
+F9.18,Sec 6.2,"DiskANN-PQ QPS @0.99, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=DiskANN-PQ d/8;threshold=0.99,value,,,43,1
+F9.19,Sec 6.2,"DiskANN-RaBitQ QPS @0.99, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=DiskANN-RaBitQ 1-bit;threshold=0.99,value,,,41,1
+F9.20,Sec 6.2,"PipeANN QPS @0.99, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=PipeANN-RaBitQ 1-bit;threshold=0.99,value,,,57,1
+F9.21,Sec 6.2,"RaBitQ-7bit QPS @0.99, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=quora_qwen1024;method=RaBitQ 7-bit (RAM);threshold=0.99,value,,,4198,1
+F9.22,Sec 6.2,"BBQ QPS @0.99, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=quora_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,2803,1
+F9.23,Sec 6.2,"RaBitQ-7bit max Recall@10, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=max_recall;dataset=quora_qwen1024;method=RaBitQ 7-bit (RAM),value,,,0.9948,0.0001
+F9.24,Sec 6.2,"BBQ max Recall@10, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=max_recall;dataset=quora_qwen1024;method=BBQ (calibrated ADC-BQ),value,,,0.9981,0.0001
+F9.25,Sec 6.2,configurations where RaBitQ-7bit never reaches 0.99,fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=rabitq7_never_reaches_0.99,value,,,3,0
+F9.26,Sec 6.2,RaBitQ-SSD max recall higher than BBQ's (configurations),fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=rabitq_ssd_higher_max_recall_than_bbq,value,,,15,0
+F9.27,Sec 6.2,"BBQ over RaBitQ-SSD @0.99, low end of '9-20x'",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_over_rabitq_ssd_min_at_0.99,value,,,9,1
+F9.28,Sec 6.2,"BBQ over RaBitQ-SSD @0.99, high end of '9-20x'",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_over_rabitq_ssd_max_at_0.99,value,,,20,1
+R9.1,Sec 6.2,"BBQ QPS @0.95, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.95,value,,,,
 R9.2,Sec 6.2,"MRQ best QPS @0.95, NQ Qwen",fig09_20_overall_t1/results/mrq_rabitq_ssd_summary_t1.csv,dataset=nq_qwen06_1024;method_key=mrq_ssd_bd;search_parameter_value=256,qps,,,,
 R9.3,Sec 6.2,"SPANN-PQ best QPS @0.95, NQ Qwen",fig09_20_overall_t1/results/with_spann_es/full16_summary_t1.csv,kind=best;dataset=nq_qwen06_1024;method=SPANN-PQ d/8;threshold=0.95,value,,,,
 F9.29,Sec 6.2,"BBQ over MRQ @0.95, NQ Qwen",,,,,R9.1/R9.2,11.8,0.1
 F9.30,Sec 6.2,"BBQ over SPANN-PQ @0.95, NQ Qwen",,,,,R9.1/R9.3,3.3,0.1
-F9.31,Sec 6.2,"TurboQuant QPS @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=TurboQuant TQ1+;threshold=0.99,value,,,250,1
-F9.32,Sec 6.2,"BBQ QPS @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,181,1
-F9.33,Sec 6.2,"TurboQuant QPS @0.99, DBpedia E5",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=dbpedia_e5mistral4096;method=TurboQuant TQ1+;threshold=0.99,value,,,201,1
-F9.34,Sec 6.2,"BBQ QPS @0.99, DBpedia E5",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=dbpedia_e5mistral4096;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,182,1
-F9.35,Sec 6.2,"BBQ FP32 reads @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=BBQ (calibrated ADC-BQ);threshold=0.99,fp_vectors_per_query,,,77.5,0.1
-F9.36,Sec 6.2,"TurboQuant FP32 reads @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=TurboQuant TQ1+;threshold=0.99,fp_vectors_per_query,,,200,1
-F9.37,Sec 6.2,"BBQ efSearch @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=BBQ (calibrated ADC-BQ);threshold=0.99,search_parameter_value,,,1024,1
-F9.38,Sec 6.2,"TurboQuant efSearch @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=TurboQuant TQ1+;threshold=0.99,search_parameter_value,,,512,1
-F9.39,Sec 6.2,BBQ beats in-memory FP32 HNSW @0.99 (configurations),fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_faster_than_fp_hnsw_at_0.99,value,,,15,1
-F9.40,Sec 6.2,"speedup over FP32 HNSW, low end",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_over_fp_hnsw_min_speedup_at_0.99,value,,,1.21,0.01
-F9.41,Sec 6.2,"speedup over FP32 HNSW, high end",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_over_fp_hnsw_max_speedup_at_0.99,value,,,2.7,0.01
-F9.42,Sec 6.2,"BBQ QPS @0.99, msmarco_qwen1024",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=msmarco_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1055,1
-F9.43,Sec 6.2,"FP32 HNSW QPS @0.99, msmarco_qwen1024",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=msmarco_qwen1024;method=FP32 HNSW RAM;threshold=0.99,value,,,555,1
-F9.44,Sec 6.2,"BBQ / FP32 HNSW, msmarco_qwen1024",,,,,F9.42/F9.43,1.9,0.01
-F9.45,Sec 6.2,"BBQ QPS @0.99, dbpedia_qwen1024",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=dbpedia_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,959,1
-F9.46,Sec 6.2,"FP32 HNSW QPS @0.99, dbpedia_qwen1024",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=dbpedia_qwen1024;method=FP32 HNSW RAM;threshold=0.99,value,,,540,1
+F9.31,Sec 6.2,"TurboQuant QPS @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=TurboQuant TQ1+;threshold=0.99,value,,,250,1
+F9.32,Sec 6.2,"BBQ QPS @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,181,1
+F9.33,Sec 6.2,"TurboQuant QPS @0.99, DBpedia E5",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=dbpedia_e5mistral4096;method=TurboQuant TQ1+;threshold=0.99,value,,,201,1
+F9.34,Sec 6.2,"BBQ QPS @0.99, DBpedia E5",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=dbpedia_e5mistral4096;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,182,1
+F9.35,Sec 6.2,"BBQ FP32 reads @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=BBQ (calibrated ADC-BQ);threshold=0.99,fp_vectors_per_query,,,77.5,0.1
+F9.36,Sec 6.2,"TurboQuant FP32 reads @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=TurboQuant TQ1+;threshold=0.99,fp_vectors_per_query,,,200,1
+F9.37,Sec 6.2,"BBQ efSearch @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=BBQ (calibrated ADC-BQ);threshold=0.99,search_parameter_value,,,1024,1
+F9.38,Sec 6.2,"TurboQuant efSearch @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=TurboQuant TQ1+;threshold=0.99,search_parameter_value,,,512,1
+F9.39,Sec 6.2,BBQ beats in-memory FP32 HNSW @0.99 (configurations),fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_faster_than_fp_hnsw_at_0.99,value,,,15,0
+F9.40,Sec 6.2,"speedup over FP32 HNSW, low end",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_over_fp_hnsw_min_speedup_at_0.99,value,,,1.21,0.01
+F9.41,Sec 6.2,"speedup over FP32 HNSW, high end",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_over_fp_hnsw_max_speedup_at_0.99,value,,,2.7,0.01
+F9.42,Sec 6.2,"BBQ QPS @0.99, msmarco_qwen1024",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1419,1
+F9.43,Sec 6.2,"FP32 HNSW QPS @0.99, msmarco_qwen1024",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=FP32 HNSW RAM;threshold=0.99,value,,,758,1
+F9.44,Sec 6.2,"BBQ / FP32 HNSW, msmarco_qwen1024",,,,,F9.42/F9.43,1.87,0.01
+F9.45,Sec 6.2,"BBQ QPS @0.99, dbpedia_qwen1024",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=dbpedia_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,959,1
+F9.46,Sec 6.2,"FP32 HNSW QPS @0.99, dbpedia_qwen1024",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=dbpedia_qwen1024;method=FP32 HNSW RAM;threshold=0.99,value,,,540,1
 F9.47,Sec 6.2,"BBQ / FP32 HNSW, dbpedia_qwen1024",,,,,F9.45/F9.46,1.78,0.01
-F9.48,Sec 6.2,"BBQ QPS @0.99, sieun_dbpedia_entity_openai1536",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=sieun_dbpedia_entity_openai1536;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1639,1
-F9.49,Sec 6.2,"FP32 HNSW QPS @0.99, sieun_dbpedia_entity_openai1536",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=sieun_dbpedia_entity_openai1536;method=FP32 HNSW RAM;threshold=0.99,value,,,608,1
+F9.48,Sec 6.2,"BBQ QPS @0.99, sieun_dbpedia_entity_openai1536",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_openai1536;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1639,1
+F9.49,Sec 6.2,"FP32 HNSW QPS @0.99, sieun_dbpedia_entity_openai1536",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_openai1536;method=FP32 HNSW RAM;threshold=0.99,value,,,608,1
 F9.50,Sec 6.2,"BBQ / FP32 HNSW, sieun_dbpedia_entity_openai1536",,,,,F9.48/F9.49,2.7,0.01
-F9.51,Sec 6.2,"max-recall gap to FP32 HNSW, largest (pp)",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=max_recall_gap_fp_minus_bbq_max_pp,value,,,0.2,0.01
-F9.52,Sec 6.2,"max-recall gap to FP32 HNSW, mean (pp, 'below 0.10')",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=max_recall_gap_fp_minus_bbq_mean_pp,value,,,0.1,0.01
-R9.4,Sec 6.2,"FP32 HNSW QPS @0.99, DBpedia BGE (for 0.92x)",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=FP32 HNSW RAM;threshold=0.99,value,,,,
+F9.51,Sec 6.2,"max-recall gap to FP32 HNSW, largest (pp)",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=max_recall_gap_fp_minus_bbq_max_pp,value,,,0.2,0.01
+F9.52,Sec 6.2,"max-recall gap to FP32 HNSW, mean (pp, 'below 0.10')",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=max_recall_gap_fp_minus_bbq_mean_pp,value,,,0.1,0.01
+R9.4,Sec 6.2,"FP32 HNSW QPS @0.99, DBpedia BGE (for 0.92x)",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=FP32 HNSW RAM;threshold=0.99,value,,,,
 F9.53,Sec 6.2,"BBQ / FP32 HNSW, DBpedia BGE",,,,,F9.32/R9.4,0.92,0.01
 F10.1,Fig 10,BBQ QPS @Recall@30>=0.99,fig10_recall_at_k/results/nq_recall_k30_50_100_with_inmemory_fp.csv,method_key=adc_bq_calibrated;k=30;efSearch=248,qps,,,933,1
 F10.2,Fig 10,TurboQuant QPS @Recall@30>=0.99,fig10_recall_at_k/results/nq_recall_k30_50_100_with_inmemory_fp.csv,method_key=turboquant_tq1_fp;k=30;efSearch=320,qps,,,841,1
@@ -204,101 +175,128 @@ R10.6,Fig 10,BBQ QPS @Recall@50>=0.995,fig10_recall_at_k/results/nq_recall_k30_5
 R10.7,Fig 10,TurboQuant QPS @Recall@50>=0.995,fig10_recall_at_k/results/nq_recall_k30_50_100_with_inmemory_fp.csv,method_key=turboquant_tq1_fp;k=50;efSearch=792,qps,,,,
 F10.21,Fig 10,BBQ / TurboQuant @Recall@30>=0.995,,,,,R10.4/R10.5,1.34,0.01
 F10.22,Fig 10,BBQ / TurboQuant @Recall@50>=0.995,,,,,R10.6/R10.7,1.14,0.01
-F11.1,Fig 11a,"sym-BQ Recall@10, ef=256",fig11_ablation/results/msmarco_qwen1024_recall_ablation_t1.csv,method=Sym-BQ;efSearch=256,recall_at_10,,,0.7231,0.0001
-F11.2,Fig 11a,"ADC-BQ Recall@10, ef=256",fig11_ablation/results/msmarco_qwen1024_recall_ablation_t1.csv,method=ADC-BQ;efSearch=256,recall_at_10,,,0.803,0.0001
-F11.3,Fig 11a,"fixed R=75 Recall@10, ef=256",fig11_ablation/results/msmarco_qwen1024_recall_ablation_t1.csv,method=ADC-BQ + Fixed R=75;efSearch=256,recall_at_10,,,0.9893,0.0001
-F11.4,Fig 11a,"calibrated Recall@10, ef=256",fig11_ablation/results/msmarco_qwen1024_recall_ablation_t1.csv,method=BBQ + Calibrated R(q);efSearch=256,recall_at_10,,,0.9897,0.0001
-F11.5,Fig 11a,"calibrated FP32 reads, ef=256",fig11_ablation/results/msmarco_qwen1024_recall_ablation_t1.csv,method=BBQ + Calibrated R(q);efSearch=256,fp_vectors_per_query_mean,,,54,0.1
-F11.6,Fig 11a,"fixed R=75 QPS, ef=256",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.csv,efSearch=256,fixed_qps_median,,,1109,1
-F11.7,Fig 11a,"calibrated QPS, ef=256",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.csv,efSearch=256,calibrated_qps_median,,,1191,1
+F11.1,Fig 11a,"sym-BQ Recall@10, ef=256",fig11_ablation/results/msmarco_qwen1024_recall_ablation_t1.gtfix.csv,method=Sym-BQ;efSearch=256,recall_at_10,,,0.7231,0.0001
+F11.2,Fig 11a,"ADC-BQ Recall@10, ef=256",fig11_ablation/results/msmarco_qwen1024_recall_ablation_t1.gtfix.csv,method=ADC-BQ;efSearch=256,recall_at_10,,,0.8031,0.0001
+F11.3,Fig 11a,"fixed R=75 Recall@10, ef=256",fig11_ablation/results/msmarco_qwen1024_recall_ablation_t1.gtfix.csv,method=ADC-BQ + Fixed R=75;efSearch=256,recall_at_10,,,0.9917,0.0001
+F11.4,Fig 11a,"calibrated Recall@10, ef=256",fig11_ablation/results/msmarco_qwen1024_recall_ablation_t1.gtfix.csv,method=BBQ + Calibrated R(q);efSearch=256,recall_at_10,,,0.9922,0.0001
+F11.5,Fig 11a,"calibrated FP32 reads, ef=256",fig11_ablation/results/msmarco_qwen1024_recall_ablation_t1.gtfix.csv,method=BBQ + Calibrated R(q);efSearch=256,fp_vectors_per_query_mean,,,54,0.1
+F11.6,Fig 11a,"fixed R=75 QPS, ef=256",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.gtfix.csv,efSearch=256,fixed_qps_median,,,1109,1
+F11.7,Fig 11a,"calibrated QPS, ef=256",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.gtfix.csv,efSearch=256,calibrated_qps_median,,,1191,1
 F11.8,Sec 6.3,calibrated reads fewer than R=75 (%),,,,,(75-F11.5)/75*100,28,0.1
 F11.9,Sec 6.3,calibrated QPS gain (%),,,,,(F11.7/F11.6-1)*100,7.4,0.1
-F11.10,Sec 6.3,"QPS gain over the sweep, low end (%)",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.csv,dataset=msmarco_qwen1024,calibrated_qps_change_pct,min,,2.7,0.1
-F11.11,Sec 6.3,"QPS gain over the sweep, high end (%)",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.csv,dataset=msmarco_qwen1024,calibrated_qps_change_pct,max,,19.9,0.1
-F11.12,Fig 11b,share of queries with Recall@10=1.0 (%),fig11_ablation/results/per_query_recall_groups_target099.legacy_gt.csv,per_query_recall_at_10=1.0,query_percent,,,91.79,0.01
-F11.13,Fig 11b,"FP32 reads, Recall@10=1.0 group",fig11_ablation/results/per_query_recall_groups_target099.legacy_gt.csv,per_query_recall_at_10=1.0,mean_fp_reads,,,51.5,0.1
-F11.14,Fig 11b,"FP32 reads, Recall@10=0.9 group",fig11_ablation/results/per_query_recall_groups_target099.legacy_gt.csv,per_query_recall_at_10=0.9,mean_fp_reads,,,75.4,0.1
-F11.15,Fig 11b,"FP32 reads, Recall@10<=0.8 group",fig11_ablation/results/per_query_recall_groups_target099.legacy_gt.csv,per_query_recall_at_10=<=0.8,mean_fp_reads,,,119.8,0.1
-F11.16,Fig 11b,"latency, Recall@10=1.0 group (ms)",fig11_ablation/results/per_query_recall_groups_target099.legacy_gt.csv,per_query_recall_at_10=1.0,mean_latency_ms,,,0.921,0.001
-F11.17,Fig 11b,"latency, Recall@10<=0.8 group (ms)",fig11_ablation/results/per_query_recall_groups_target099.legacy_gt.csv,per_query_recall_at_10=<=0.8,mean_latency_ms,,,1.192,0.001
-S63.1,Sec 6.3,BBQ Recall@10 at ef=512,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.csv,mode=calibrated_ssd_refinement,recall_at_10,,,0.992575,1e-06
-S63.2,Sec 6.3,FP32 HNSW Recall@10 at ef=384,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.csv,mode=full_search,recall_at_10,,,0.992642,1e-06
-S63.3,Sec 6.3,BBQ neighbours evaluated per query,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.csv,mode=calibrated_ssd_refinement,distance_evaluations_mean,,,9533,1
-S63.4,Sec 6.3,FP32 HNSW neighbours evaluated per query,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.csv,mode=full_search,distance_evaluations_mean,,,7256,1
+F11.10,Sec 6.3,"QPS gain over the sweep, low end (%)",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.gtfix.csv,dataset=msmarco_qwen1024,calibrated_qps_change_pct,min,,2.7,0.1
+F11.11,Sec 6.3,"QPS gain over the sweep, high end (%)",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.gtfix.csv,dataset=msmarco_qwen1024,calibrated_qps_change_pct,max,,19.9,0.1
+F11.12,Fig 11b,share of queries with Recall@10=1.0 (%),fig11_ablation/results/per_query_recall_groups_target099.gtfix.csv,per_query_recall_at_10=1.0,query_percent,,,94.25,0.01
+F11.13,Fig 11b,"FP32 reads, Recall@10=1.0 group",fig11_ablation/results/per_query_recall_groups_target099.gtfix.csv,per_query_recall_at_10=1.0,mean_fp_reads,,,51.7,0.1
+F11.14,Fig 11b,"FP32 reads, Recall@10=0.9 group",fig11_ablation/results/per_query_recall_groups_target099.gtfix.csv,per_query_recall_at_10=0.9,mean_fp_reads,,,84.8,0.1
+F11.15,Fig 11b,"FP32 reads, Recall@10<=0.8 group",fig11_ablation/results/per_query_recall_groups_target099.gtfix.csv,per_query_recall_at_10=<=0.8,mean_fp_reads,,,120.2,0.1
+F11.16,Fig 11b,"latency, Recall@10=1.0 group (ms)",fig11_ablation/results/per_query_recall_groups_target099.gtfix.csv,per_query_recall_at_10=1.0,mean_latency_ms,,,0.92,0.001
+F11.17,Fig 11b,"latency, Recall@10<=0.8 group (ms)",fig11_ablation/results/per_query_recall_groups_target099.gtfix.csv,per_query_recall_at_10=<=0.8,mean_latency_ms,,,1.195,0.001
+F11.18,Fig 11b,"latency, Recall@10=0.9 group (ms)",fig11_ablation/results/per_query_recall_groups_target099.gtfix.csv,per_query_recall_at_10=0.9,mean_latency_ms,,,1.1,0.001
+F11.19,Fig 11b,share of queries with Recall@10=0.9 (%),fig11_ablation/results/per_query_recall_groups_target099.gtfix.csv,per_query_recall_at_10=0.9,query_percent,,,4.5,0.1
+F11.20,Fig 11b,share of queries with Recall@10<=0.8 (%),fig11_ablation/results/per_query_recall_groups_target099.gtfix.csv,per_query_recall_at_10=<=0.8,query_percent,,,1.3,0.1
+S63.1,Sec 6.3,BBQ Recall@10 at ef=512,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv,mode=calibrated_ssd_refinement,recall_at_10,,,0.99505,1e-06
+S63.2,Sec 6.3,FP32 HNSW Recall@10 at ef=384,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv,mode=full_search,recall_at_10,,,0.995117,1e-06
+S63.3,Sec 6.3,BBQ neighbours evaluated per query,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv,mode=calibrated_ssd_refinement,distance_evaluations_mean,,,9533,1
+S63.4,Sec 6.3,FP32 HNSW neighbours evaluated per query,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv,mode=full_search,distance_evaluations_mean,,,7256,1
 S63.5,Sec 6.3,BBQ / FP32 HNSW evaluations,,,,,S63.3/S63.4,1.31,0.01
-R63.1,Sec 6.3,BBQ QPS,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.csv,mode=calibrated_ssd_refinement,qps_median,,,,
-R63.2,Sec 6.3,FP32 HNSW QPS,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.csv,mode=full_search,qps_median,,,,
+R63.1,Sec 6.3,BBQ QPS,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv,mode=calibrated_ssd_refinement,qps_median,,,,
+R63.2,Sec 6.3,FP32 HNSW QPS,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv,mode=full_search,qps_median,,,,
 S63.6,Sec 6.3,BBQ / FP32 HNSW QPS,,,,,R63.1/R63.2,1.93,0.01
-R63.3,Sec 6.3,FP32 HNSW scored payload (B),sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.csv,mode=full_search,nominal_scored_vector_bytes_per_query,,,,
-R63.4,Sec 6.3,BBQ scored payload (B),sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.csv,mode=calibrated_ssd_refinement,nominal_scored_vector_bytes_per_query,,,,
+R63.3,Sec 6.3,FP32 HNSW scored payload (B),sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv,mode=full_search,nominal_scored_vector_bytes_per_query,,,,
+R63.4,Sec 6.3,BBQ scored payload (B),sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv,mode=calibrated_ssd_refinement,nominal_scored_vector_bytes_per_query,,,,
 S63.7,Sec 6.3,FP32 HNSW scored payload (MB),,,,,R63.3/1000000,29.72,0.01
 S63.8,Sec 6.3,BBQ scored payload (MB),,,,,R63.4/1000000,1.22,0.01
 S63.9,Sec 6.3,payload ratio,,,,,R63.3/R63.4,24.4,0.1
-S63.10,Sec 6.3,BBQ traversal time (ms),sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.csv,mode=traversal_only,time_ms_per_query,,,1.31,0.01
-S63.11,Sec 6.3,BBQ total time (ms),sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.csv,mode=calibrated_ssd_refinement,time_ms_per_query,,,1.55,0.01
+S63.10,Sec 6.3,BBQ traversal time (ms),sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv,mode=traversal_only,time_ms_per_query,,,1.31,0.01
+S63.11,Sec 6.3,BBQ total time (ms),sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv,mode=calibrated_ssd_refinement,time_ms_per_query,,,1.55,0.01
 S63.12,Sec 6.3,exposed refinement time (ms),,,,,S63.11-S63.10,0.24,0.01
-S63.13,Sec 6.3,FP32 HNSW time (ms),sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.csv,mode=full_search,time_ms_per_query,,,2.98,0.01
-S63.14,Sec 6.3,BBQ FP32 reads per query,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.csv,mode=calibrated_ssd_refinement,fp32_reads_mean,,,50.4,0.1
-S63.15,Sec 6.3,"BBQ Recall@10, DBpedia Qwen ef=1024",fig09_20_overall_t1/results/recall_qps_as_printed_t1.csv,dataset=dbpedia_qwen1024;method=BBQ (calibrated ADC-BQ);search_parameter_value=1024,recall_at_10,,,0.9943,0.0001
-S63.16,Sec 6.3,"BBQ QPS, DBpedia Qwen ef=1024",fig09_20_overall_t1/results/recall_qps_as_printed_t1.csv,dataset=dbpedia_qwen1024;method=BBQ (calibrated ADC-BQ);search_parameter_value=1024,qps,,,280,1
-S63.17,Sec 6.3,"FP32 HNSW QPS, DBpedia Qwen ef=320",fig09_20_overall_t1/results/recall_qps_as_printed_t1.csv,dataset=dbpedia_qwen1024;method=FP32 HNSW RAM;search_parameter_value=320,qps,,,302,1
-F12.1,Fig 12a,mean FP32 reads at target 0.90,fig12_calibration/results/legacy_gt/target_sweep.csv,target_pool_top10_coverage=0.9,mean_fp_reads,,,28.3,0.1
-F12.2,Fig 12a,mean FP32 reads at target 0.995,fig12_calibration/results/legacy_gt/target_sweep.csv,target_pool_top10_coverage=0.995,mean_fp_reads,,,58.6,0.1
-F12.3,Fig 12a,pool top-10 preserved at target 0.99,fig12_calibration/results/legacy_gt/target_sweep.csv,target_pool_top10_coverage=0.99,test_empirical_pool_top10_coverage,,,0.9928,0.0001
-R12.1,Fig 12a,reads at target 0.99,fig12_calibration/results/legacy_gt/target_sweep.csv,target_pool_top10_coverage=0.99,mean_fp_reads,,,,
-R12.2,Fig 12a,Recall@10 at target 0.99,fig12_calibration/results/legacy_gt/target_sweep.csv,target_pool_top10_coverage=0.99,final_mean_recall_at_10,,,,
-R12.3,Fig 12a,Recall@10 at target 0.995,fig12_calibration/results/legacy_gt/target_sweep.csv,target_pool_top10_coverage=0.995,final_mean_recall_at_10,,,,
+S63.13,Sec 6.3,FP32 HNSW time (ms),sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv,mode=full_search,time_ms_per_query,,,2.98,0.01
+S63.14,Sec 6.3,BBQ FP32 reads per query,sec6_3_traversal_efficiency/results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv,mode=calibrated_ssd_refinement,fp32_reads_mean,,,50.4,0.1
+S63.15,Sec 6.3,"BBQ Recall@10, DBpedia Qwen ef=1024",fig09_20_overall_t1/results/recall_qps_as_printed_t1.gtfix.csv,dataset=dbpedia_qwen1024;method=BBQ (calibrated ADC-BQ);search_parameter_value=1024,recall_at_10,,,0.9943,0.0001
+S63.16,Sec 6.3,"BBQ QPS, DBpedia Qwen ef=1024",fig09_20_overall_t1/results/recall_qps_as_printed_t1.gtfix.csv,dataset=dbpedia_qwen1024;method=BBQ (calibrated ADC-BQ);search_parameter_value=1024,qps,,,280,1
+S63.17,Sec 6.3,"FP32 HNSW QPS, DBpedia Qwen ef=320",fig09_20_overall_t1/results/recall_qps_as_printed_t1.gtfix.csv,dataset=dbpedia_qwen1024;method=FP32 HNSW RAM;search_parameter_value=320,qps,,,302,1
+F12.1,Fig 12a,mean FP32 reads at target 0.90,fig12_calibration/results/exact_cosine_aligned/target_sweep.csv,target_pool_top10_coverage=0.9,mean_fp_reads,,,28.3,0.1
+F12.2,Fig 12a,mean FP32 reads at target 0.995,fig12_calibration/results/exact_cosine_aligned/target_sweep.csv,target_pool_top10_coverage=0.995,mean_fp_reads,,,58.6,0.1
+F12.3,Fig 12a,pool top-10 preserved at target 0.99,fig12_calibration/results/exact_cosine_aligned/target_sweep.csv,target_pool_top10_coverage=0.99,test_empirical_pool_top10_coverage,,,0.9928,0.0001
+R12.1,Fig 12a,reads at target 0.99,fig12_calibration/results/exact_cosine_aligned/target_sweep.csv,target_pool_top10_coverage=0.99,mean_fp_reads,,,,
+R12.2,Fig 12a,Recall@10 at target 0.99,fig12_calibration/results/exact_cosine_aligned/target_sweep.csv,target_pool_top10_coverage=0.99,final_mean_recall_at_10,,,,
+R12.3,Fig 12a,Recall@10 at target 0.995,fig12_calibration/results/exact_cosine_aligned/target_sweep.csv,target_pool_top10_coverage=0.995,final_mean_recall_at_10,,,,
 F12.4,Sec 6.3,extra reads 0.99 -> 0.995,,,,,F12.2-R12.1,4.6,0.1
 F12.5,Sec 6.3,Recall@10 gain 0.99 -> 0.995,,,,,R12.3-R12.2,0.0002,0.0001
-F12.6,Fig 12b,L_visit at target 0.99,fig12_calibration/results/legacy_gt/loss_split_target099.csv,component=L_visit,loss,,,0.0096,0.0001
-F12.7,Fig 12b,L_select at target 0.99,fig12_calibration/results/legacy_gt/loss_split_target099.csv,component=L_select,loss,,,0.0007,0.0001
-F12.8,Fig 12b,total 1 - Recall@10,fig12_calibration/results/legacy_gt/loss_split_target099.csv,component=total,loss,,,0.0103,0.0001
-F12.9,Fig 12b,queries with traversal loss,fig12_calibration/results/legacy_gt/loss_split_target099.csv,component=L_visit,queries,,,454,1
-F12.10,Fig 12b,queries with selection loss,fig12_calibration/results/legacy_gt/loss_split_target099.csv,component=L_select,queries,,,40,1
-F12.11,Sec 6.3,traversal share of the loss (%),fig12_calibration/results/legacy_gt/loss_split_target099.csv,component=visit_share,loss,,,0.93,0.01
-F13.1,Fig 13,"TurboQuant QPS, MS MARCO @0.9853",fig13_bbq_vs_tq_same_calibration/results/summary_t1.csv,dataset=msmarco_qwen1024;method_key=turboquant_tq1_calibrated;efSearch=144,qps,,,2060,1
-F13.2,Fig 13,"BBQ QPS, MS MARCO @0.9853",fig13_bbq_vs_tq_same_calibration/results/summary_t1.csv,dataset=msmarco_qwen1024;method_key=adc_bq_calibrated;efSearch=144,qps,,,1809,1
-F13.3,Fig 13,"BBQ Recall@10, NQ",fig13_bbq_vs_tq_same_calibration/results/summary_t1.csv,dataset=nq_qwen06_1024;method_key=adc_bq_calibrated;efSearch=512,recall_at_10,,,0.9976,0.0001
-F13.4,Fig 13,"TurboQuant Recall@10, NQ",fig13_bbq_vs_tq_same_calibration/results/summary_t1.csv,dataset=nq_qwen06_1024;method_key=turboquant_tq1_calibrated;efSearch=1024,recall_at_10,,,0.9973,0.0001
-R13.1,Fig 13,"BBQ QPS, NQ",fig13_bbq_vs_tq_same_calibration/results/summary_t1.csv,dataset=nq_qwen06_1024;method_key=adc_bq_calibrated;efSearch=512,qps,,,,
-R13.2,Fig 13,"TurboQuant QPS, NQ",fig13_bbq_vs_tq_same_calibration/results/summary_t1.csv,dataset=nq_qwen06_1024;method_key=turboquant_tq1_calibrated;efSearch=1024,qps,,,,
-R13.3,Fig 13,"BBQ distance evals, NQ",fig13_bbq_vs_tq_same_calibration/results/summary_t1.csv,dataset=nq_qwen06_1024;method_key=adc_bq_calibrated;efSearch=512,first_stage_distance_evaluations_per_query,,,,
-R13.4,Fig 13,"TurboQuant distance evals, NQ",fig13_bbq_vs_tq_same_calibration/results/summary_t1.csv,dataset=nq_qwen06_1024;method_key=turboquant_tq1_calibrated;efSearch=1024,first_stage_distance_evaluations_per_query,,,,
+F12.6,Fig 12b,L_visit at target 0.99,fig12_calibration/results/exact_cosine_aligned/loss_split_target099.csv,component=L_visit,loss,,,0.0071,0.0001
+F12.7,Fig 12b,L_select at target 0.99,fig12_calibration/results/exact_cosine_aligned/loss_split_target099.csv,component=L_select,loss,,,0.0007,0.0001
+F12.8,Fig 12b,total 1 - Recall@10,fig12_calibration/results/exact_cosine_aligned/loss_split_target099.csv,component=total,loss,,,0.0078,0.0001
+F12.9,Fig 12b,queries with traversal loss,fig12_calibration/results/exact_cosine_aligned/loss_split_target099.csv,component=L_visit,queries,,,307,0
+F12.10,Fig 12b,queries with selection loss,fig12_calibration/results/exact_cosine_aligned/loss_split_target099.csv,component=L_select,queries,,,40,0
+F12.11,Sec 6.3,traversal share of the loss (%),fig12_calibration/results/exact_cosine_aligned/loss_split_target099.csv,component=visit_share,loss,,,0.91,0.01
+F13.1,Fig 13,"TurboQuant QPS, MS MARCO @0.9876 (ef=144)",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=msmarco_qwen1024;method_key=turboquant_tq1_calibrated;efSearch=144,qps,,,2060,1
+F13.2,Fig 13,"BBQ QPS, MS MARCO @0.9876 (ef=144)",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=msmarco_qwen1024;method_key=adc_bq_calibrated;efSearch=144,qps,,,1809,1
+F13.3,Fig 13,"BBQ Recall@10, NQ",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=nq_qwen06_1024;method_key=adc_bq_calibrated;efSearch=512,recall_at_10,,,0.9976,0.0001
+F13.4,Fig 13,"TurboQuant Recall@10, NQ",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=nq_qwen06_1024;method_key=turboquant_tq1_calibrated;efSearch=1024,recall_at_10,,,0.9973,0.0001
+R13.1,Fig 13,"BBQ QPS, NQ",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=nq_qwen06_1024;method_key=adc_bq_calibrated;efSearch=512,qps,,,,
+R13.2,Fig 13,"TurboQuant QPS, NQ",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=nq_qwen06_1024;method_key=turboquant_tq1_calibrated;efSearch=1024,qps,,,,
+R13.3,Fig 13,"BBQ distance evals, NQ",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=nq_qwen06_1024;method_key=adc_bq_calibrated;efSearch=512,first_stage_distance_evaluations_per_query,,,,
+R13.4,Fig 13,"TurboQuant distance evals, NQ",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=nq_qwen06_1024;method_key=turboquant_tq1_calibrated;efSearch=1024,first_stage_distance_evaluations_per_query,,,,
 F13.5,Sec 6.3,"TurboQuant / BBQ QPS, MS MARCO",,,,,F13.1/F13.2,1.14,0.01
 F13.6,Sec 6.3,"BBQ / TurboQuant QPS, NQ",,,,,R13.1/R13.2,2.01,0.01
 F13.7,Sec 6.3,"TurboQuant / BBQ distance evals, NQ",,,,,R13.4/R13.3,1.77,0.01
-F14.1,Fig 14,"BBQ pages, OpenAI-1536 @0.98",fig14_page_io/results/page_io/operating_points.csv,dataset=sieun_msmarco_openai1536;method_key=adcbq;target_recall=0.98,pages_per_query,,,64.5,0.1
-F14.2,Fig 14,"TurboQuant pages, OpenAI-1536 @0.98",fig14_page_io/results/page_io/operating_points.csv,dataset=sieun_msmarco_openai1536;method_key=turboquant;target_recall=0.98,pages_per_query,,,120,0.1
-F14.3,Fig 14,"DiskANN-RaBitQ pages, OpenAI-1536 @0.98",fig14_page_io/results/page_io/operating_points.csv,dataset=sieun_msmarco_openai1536;method_key=diskann_rabitq;target_recall=0.98,pages_per_query,,,184.4,0.1
-F14.4,Fig 14,"DiskANN pages, OpenAI-1536 @0.98",fig14_page_io/results/page_io/operating_points.csv,dataset=sieun_msmarco_openai1536;method_key=diskann_classic;target_recall=0.98,pages_per_query,,,184.2,0.1
-F14.5,Fig 14,"BBQ pages, OpenAI-1536 @0.99",fig14_page_io/results/page_io/operating_points.csv,dataset=sieun_msmarco_openai1536;method_key=adcbq;target_recall=0.99,pages_per_query,,,67.6,0.1
-F14.6,Fig 14,"DiskANN-RaBitQ pages, OpenAI-1536 @0.99",fig14_page_io/results/page_io/operating_points.csv,dataset=sieun_msmarco_openai1536;method_key=diskann_rabitq;target_recall=0.99,pages_per_query,,,342.4,0.1
-F14.7,Fig 14,"DiskANN pages, OpenAI-1536 @0.99",fig14_page_io/results/page_io/operating_points.csv,dataset=sieun_msmarco_openai1536;method_key=diskann_classic;target_recall=0.99,pages_per_query,,,373.9,0.1
-F14.8,Fig 14,"BBQ pages, Qwen-1024 @0.98",fig14_page_io/results/page_io/operating_points.csv,dataset=msmarco_qwen1024;method_key=adcbq;target_recall=0.98,pages_per_query,,,46.2,0.1
-F14.9,Fig 14,"BBQ pages, Qwen-1024 @0.99",fig14_page_io/results/page_io/operating_points.csv,dataset=msmarco_qwen1024;method_key=adcbq;target_recall=0.99,pages_per_query,,,54.3,0.1
-F14.10,Fig 14,"DiskANN-RaBitQ pages, Qwen-1024 @0.99",fig14_page_io/results/page_io/operating_points.csv,dataset=msmarco_qwen1024;method_key=diskann_rabitq;target_recall=0.99,pages_per_query,,,913.6,0.1
-F14.11,Fig 14,"DiskANN pages, Qwen-1024 @0.99",fig14_page_io/results/page_io/operating_points.csv,dataset=msmarco_qwen1024;method_key=diskann_classic;target_recall=0.99,pages_per_query,,,1042,0.1
-F14.12,Fig 14,"TurboQuant pages, Qwen-1024 @0.99",fig14_page_io/results/page_io/operating_points.csv,dataset=msmarco_qwen1024;method_key=turboquant;target_recall=0.99,pages_per_query,,,60,0.1
-F14.13,Fig 14,"DiskANN-RaBitQ pages, Qwen-1024 @0.98",fig14_page_io/results/page_io/operating_points.csv,dataset=msmarco_qwen1024;method_key=diskann_rabitq;target_recall=0.98,pages_per_query,,,341,0.1
-F14.14,Fig 14,"DiskANN pages, Qwen-1024 @0.98",fig14_page_io/results/page_io/operating_points.csv,dataset=msmarco_qwen1024;method_key=diskann_classic;target_recall=0.98,pages_per_query,,,373.2,0.1
+F13.8,Sec 6.3,"BBQ Recall@10, MS MARCO ef=144 ('around 0.9876')",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=msmarco_qwen1024;method_key=adc_bq_calibrated;efSearch=144,recall_at_10,,,0.9876,0.0001
+F13.9,Sec 6.3,"TurboQuant Recall@10, MS MARCO ef=144",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=msmarco_qwen1024;method_key=turboquant_tq1_calibrated;efSearch=144,recall_at_10,,,0.9875,0.0001
+R13.5,Fig 13,"BBQ QPS, MS MARCO ef=320",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=msmarco_qwen1024;method_key=adc_bq_calibrated;efSearch=320,qps,,,,
+R13.6,Fig 13,"Faiss PQ QPS, MS MARCO ef=320",fig13_bbq_vs_tq_same_calibration/results/faiss_pq/summary_t1.csv,dataset=msmarco_qwen1024;efSearch=320,qps,,,,
+F13.10,Sec 6.3,"BBQ / Faiss PQ QPS, MS MARCO (Recall@10 around 0.99)",,,,,R13.5/R13.6,1.73,0.01
+R13.7,Fig 13,"BBQ QPS, NQ ef=128",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=nq_qwen06_1024;method_key=adc_bq_calibrated;efSearch=128,qps,,,,
+R13.8,Fig 13,"Faiss PQ QPS, NQ ef=144",fig13_bbq_vs_tq_same_calibration/results/faiss_pq/summary_t1_nq_rebuilt_graph.csv,dataset=nq_qwen06_1024;efSearch=144,qps,,,,
+F13.11,Sec 6.3,"BBQ / Faiss PQ QPS, NQ (Recall@10 around 0.99)",,,,,R13.7/R13.8,1.76,0.01
+R13.9,Fig 13,"Faiss PQ QPS, NQ ef=1024",fig13_bbq_vs_tq_same_calibration/results/faiss_pq/summary_t1_nq_rebuilt_graph.csv,dataset=nq_qwen06_1024;efSearch=1024,qps,,,,
+F13.12,Sec 6.3,"BBQ / Faiss PQ QPS, NQ at higher recall",,,,,R13.1/R13.9,3.4,0.01
+F13.13,Sec 6.3,"Faiss PQ Recall@10, NQ ef=1024",fig13_bbq_vs_tq_same_calibration/results/faiss_pq/summary_t1_nq_rebuilt_graph.csv,dataset=nq_qwen06_1024;efSearch=1024,recall_at_10,,,0.9971,0.0001
+F13.14,Sec 6.3,"TurboQuant FP32 reads, NQ ef=1024",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=nq_qwen06_1024;method_key=turboquant_tq1_calibrated;efSearch=1024,rerank_count_mean,,,42.1,0.1
+F13.15,Sec 6.3,"Faiss PQ FP32 reads, NQ ef=1024",fig13_bbq_vs_tq_same_calibration/results/faiss_pq/summary_t1_nq_rebuilt_graph.csv,dataset=nq_qwen06_1024;efSearch=1024,fp_reads_per_query,,,53.3,0.1
+F13.16,Sec 6.3,"BBQ FP32 reads, NQ ef=512",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=nq_qwen06_1024;method_key=adc_bq_calibrated;efSearch=512,rerank_count_mean,,,61.3,0.1
+R13.10,Fig 13,"Faiss PQ distance evals, NQ ef=1024",fig13_bbq_vs_tq_same_calibration/results/faiss_pq/summary_t1_nq_rebuilt_graph.csv,dataset=nq_qwen06_1024;efSearch=1024,first_stage_distance_evaluations_per_query,,,,
+F13.17,Sec 6.3,"Faiss PQ / BBQ distance evals, NQ",,,,,R13.10/R13.3,1.79,0.01
+F13.18,Sec 6.3,"Faiss PQ distance evals, MS MARCO ef=320",fig13_bbq_vs_tq_same_calibration/results/faiss_pq/summary_t1.csv,dataset=msmarco_qwen1024;efSearch=320,first_stage_distance_evaluations_per_query,,,6377,1
+F13.19,Sec 6.3,"BBQ distance evals, MS MARCO ef=320",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=msmarco_qwen1024;method_key=adc_bq_calibrated;efSearch=320,first_stage_distance_evaluations_per_query,,,6334,1
+F13.20,Sec 6.3,"Faiss PQ FP32 reads, MS MARCO ef=320",fig13_bbq_vs_tq_same_calibration/results/faiss_pq/summary_t1.csv,dataset=msmarco_qwen1024;efSearch=320,fp_reads_per_query,,,50.9,0.1
+F13.21,Sec 6.3,"BBQ FP32 reads, MS MARCO ef=320",fig13_bbq_vs_tq_same_calibration/results/summary_t1.gtfix.csv,dataset=msmarco_qwen1024;method_key=adc_bq_calibrated;efSearch=320,rerank_count_mean,,,54.4,0.1
+F14.1,Fig 14,"BBQ pages, OpenAI-1536 @0.98",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=sieun_msmarco_openai1536;method_key=adcbq;target_recall=0.98,pages_per_query,,,64.5,0.1
+F14.2,Fig 14,"TurboQuant pages, OpenAI-1536 @0.98",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=sieun_msmarco_openai1536;method_key=turboquant;target_recall=0.98,pages_per_query,,,120,0.1
+F14.3,Fig 14,"DiskANN-RaBitQ pages, OpenAI-1536 @0.98",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=sieun_msmarco_openai1536;method_key=diskann_rabitq;target_recall=0.98,pages_per_query,,,184.4,0.1
+F14.4,Fig 14,"DiskANN pages, OpenAI-1536 @0.98",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=sieun_msmarco_openai1536;method_key=diskann_classic;target_recall=0.98,pages_per_query,,,184.2,0.1
+F14.5,Fig 14,"BBQ pages, OpenAI-1536 @0.99",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=sieun_msmarco_openai1536;method_key=adcbq;target_recall=0.99,pages_per_query,,,67.6,0.1
+F14.6,Fig 14,"DiskANN-RaBitQ pages, OpenAI-1536 @0.99",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=sieun_msmarco_openai1536;method_key=diskann_rabitq;target_recall=0.99,pages_per_query,,,342.4,0.1
+F14.7,Fig 14,"DiskANN pages, OpenAI-1536 @0.99",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=sieun_msmarco_openai1536;method_key=diskann_classic;target_recall=0.99,pages_per_query,,,373.9,0.1
+F14.8,Fig 14,"BBQ pages, Qwen-1024 @0.98",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=msmarco_qwen1024;method_key=adcbq;target_recall=0.98,pages_per_query,,,45.5,0.1
+F14.9,Fig 14,"BBQ pages, Qwen-1024 @0.99",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=msmarco_qwen1024;method_key=adcbq;target_recall=0.99,pages_per_query,,,53.4,0.1
+F14.10,Fig 14,"DiskANN-RaBitQ pages, Qwen-1024 @0.99",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=msmarco_qwen1024;method_key=diskann_rabitq;target_recall=0.99,pages_per_query,,,786.2,0.1
+F14.11,Fig 14,"DiskANN pages, Qwen-1024 @0.99",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=msmarco_qwen1024;method_key=diskann_classic;target_recall=0.99,pages_per_query,,,786.8,0.1
+F14.12,Fig 14,"TurboQuant pages, Qwen-1024 @0.99",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=msmarco_qwen1024;method_key=turboquant;target_recall=0.99,pages_per_query,,,60,0.1
+F14.13,Fig 14,"DiskANN-RaBitQ pages, Qwen-1024 @0.98",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=msmarco_qwen1024;method_key=diskann_rabitq;target_recall=0.98,pages_per_query,,,277.8,0.1
+F14.14,Fig 14,"DiskANN pages, Qwen-1024 @0.98",fig14_page_io/results/page_io/operating_points.gtfix.csv,dataset=msmarco_qwen1024;method_key=diskann_classic;target_recall=0.98,pages_per_query,,,309.9,0.1
 F14.15,Sec 6.4,"TurboQuant / BBQ pages, OpenAI @0.98 (low end of 1.86-2.86x)",,,,,F14.2/F14.1,1.86,0.01
 F14.16,Sec 6.4,"DiskANN / BBQ pages, OpenAI @0.98 (high end)",,,,,F14.3/F14.1,2.86,0.01
 F14.17,Sec 6.4,"BBQ page growth 0.98->0.99, OpenAI",,,,,F14.5/F14.1,1.05,0.01
-F14.18,Sec 6.4,"BBQ page growth 0.98->0.99, Qwen",,,,,F14.9/F14.8,1.18,0.01
-F14.19,Sec 6.4,"DiskANN-RaBitQ growth, OpenAI (low end of 1.86-2.68x)",,,,,F14.6/F14.3,1.86,0.01
-F14.20,Sec 6.4,"DiskANN-RaBitQ growth, Qwen (high end)",,,,,F14.10/F14.13,2.68,0.01
-F14.21,Sec 6.4,"DiskANN growth, OpenAI (low end of 2.03-2.79x)",,,,,F14.7/F14.4,2.03,0.01
-F14.22,Sec 6.4,"DiskANN growth, Qwen (high end)",,,,,F14.11/F14.14,2.79,0.01
-F15.1,Fig 15,"Sequential QPS, Qwen-1024",fig15_io_modes/results/qwen1024_summary_t1.csv,dataset=msmarco_qwen1024;method_key=sequential;efSearch=320,qps,,,222,0.1
-F15.2,Fig 15,"Async Batch QPS, Qwen-1024",fig15_io_modes/results/qwen1024_summary_t1.csv,dataset=msmarco_qwen1024;method_key=async_batch;efSearch=320,qps,,,928,0.1
-F15.3,Fig 15,"Async Batch + Overlap QPS, Qwen-1024",fig15_io_modes/results/qwen1024_summary_t1.csv,dataset=msmarco_qwen1024;method_key=async_batch_overlap;efSearch=320,qps,,,993.5,0.1
-F15.4,Fig 15,"Sequential QPS, OpenAI-1536",fig15_io_modes/results/qwen1024_summary_t1.csv,dataset=sieun_msmarco_openai1536;method_key=sequential;efSearch=88,qps,,,376.9,0.1
-F15.5,Fig 15,"Async Batch QPS, OpenAI-1536",fig15_io_modes/results/qwen1024_summary_t1.csv,dataset=sieun_msmarco_openai1536;method_key=async_batch;efSearch=88,qps,,,1898.3,0.1
-F15.6,Fig 15,"Async Batch + Overlap QPS, OpenAI-1536",fig15_io_modes/results/qwen1024_summary_t1.csv,dataset=sieun_msmarco_openai1536;method_key=async_batch_overlap;efSearch=88,qps,,,2322.8,0.1
-F15.7,Sec 6.4,"batching speedup, Qwen",,,,,F15.2/F15.1,4.18,0.01
+F14.18,Sec 6.4,"BBQ page growth 0.98->0.99, Qwen",,,,,F14.9/F14.8,1.17,0.01
+F14.19,Sec 6.4,"DiskANN-RaBitQ growth, OpenAI (low end of 1.86-2.83x)",,,,,F14.6/F14.3,1.86,0.01
+F14.20,Sec 6.4,"DiskANN-RaBitQ growth, Qwen (high end)",,,,,F14.10/F14.13,2.83,0.01
+F14.21,Sec 6.4,"DiskANN growth, OpenAI (low end of 2.03-2.54x)",,,,,F14.7/F14.4,2.03,0.01
+F14.22,Sec 6.4,"DiskANN growth, Qwen (high end)",,,,,F14.11/F14.14,2.54,0.01
+F15.1,Fig 15,"Sequential QPS, Qwen-1024",fig15_io_modes/results/qwen1024_summary_t1.gtfix.csv,dataset=msmarco_qwen1024;method_key=sequential;efSearch=192,qps,,,245.9,0.1
+F15.2,Fig 15,"Async Batch QPS, Qwen-1024",fig15_io_modes/results/qwen1024_summary_t1.gtfix.csv,dataset=msmarco_qwen1024;method_key=async_batch;efSearch=192,qps,,,1362.6,0.1
+F15.3,Fig 15,"Async Batch + Overlap QPS, Qwen-1024",fig15_io_modes/results/qwen1024_summary_t1.gtfix.csv,dataset=msmarco_qwen1024;method_key=async_batch_overlap;efSearch=192,qps,,,1502.6,0.1
+F15.4,Fig 15,"Sequential QPS, OpenAI-1536",fig15_io_modes/results/qwen1024_summary_t1.gtfix.csv,dataset=sieun_msmarco_openai1536;method_key=sequential;efSearch=88,qps,,,376.9,0.1
+F15.5,Fig 15,"Async Batch QPS, OpenAI-1536",fig15_io_modes/results/qwen1024_summary_t1.gtfix.csv,dataset=sieun_msmarco_openai1536;method_key=async_batch;efSearch=88,qps,,,1898.3,0.1
+F15.6,Fig 15,"Async Batch + Overlap QPS, OpenAI-1536",fig15_io_modes/results/qwen1024_summary_t1.gtfix.csv,dataset=sieun_msmarco_openai1536;method_key=async_batch_overlap;efSearch=88,qps,,,2322.8,0.1
+F15.7,Sec 6.4,"batching speedup, Qwen",,,,,F15.2/F15.1,5.54,0.01
 F15.8,Sec 6.4,"batching speedup, OpenAI",,,,,F15.5/F15.4,5.04,0.01
-F15.9,Sec 6.4,"overlap gain, Qwen (%)",,,,,(F15.3/F15.2-1)*100,7.1,0.1
+F15.9,Sec 6.4,"overlap gain, Qwen (%)",,,,,(F15.3/F15.2-1)*100,10.3,0.1
 F15.10,Sec 6.4,"overlap gain, OpenAI (%)",,,,,(F15.6/F15.5-1)*100,22.4,0.1
+F15.11,Sec 6.4,"Recall@10 of all three modes, Qwen-1024 ef=192",fig15_io_modes/results/qwen1024_summary_t1.gtfix.csv,dataset=msmarco_qwen1024;method_key=sequential;efSearch=192,recall_at_10,,,0.9901,0.0001
+F15.12,Sec 6.4,"Recall@10 of all three modes, OpenAI-1536 ef=88",fig15_io_modes/results/qwen1024_summary_t1.gtfix.csv,dataset=sieun_msmarco_openai1536;method_key=sequential;efSearch=88,recall_at_10,,,0.9902,0.0001
+F15.13,Sec 6.4,"page reads per query, Qwen-1024 ef=192",fig15_io_modes/results/qwen1024_summary_t1.gtfix.csv,dataset=msmarco_qwen1024;method_key=sequential;efSearch=192,fp_submitted_4k_pages_per_query,,,53.4,0.1
+F15.14,Sec 6.4,"page reads per query, OpenAI-1536 ef=88",fig15_io_modes/results/qwen1024_summary_t1.gtfix.csv,dataset=sieun_msmarco_openai1536;method_key=sequential;efSearch=88,fp_submitted_4k_pages_per_query,,,67.6,0.1
 F16.1,Fig 16,"BBQ QPS @>=0.995, 512D",fig16_17_dimension_scale/results/nq_mrl/nq_qwen8_mrl512/summary_t1.csv,method_key=adc_bq_calibrated;calibration_reference_ef=320,qps,,,1178,1
 F16.2,Fig 16,"BBQ QPS @>=0.995, 4096D",fig16_17_dimension_scale/results/nq_mrl/nq_qwen8_mrl4096/summary_t1.csv,method_key=adc_bq_calibrated;calibration_reference_ef=128,qps,,,972,1
 F16.3,Fig 16,"BBQ FP32 reads, 512D",fig16_17_dimension_scale/results/nq_mrl/nq_qwen8_mrl512/summary_t1.csv,method_key=adc_bq_calibrated;calibration_reference_ef=320,fp_vectors_per_query,,,97.5,0.1
@@ -338,46 +336,31 @@ F19.2,Fig 19,16KB colocated QPS @50% DRAM,fig19_colocation/results/msmarco_te3sm
 F19.3,Fig 19,16KB baseline graph page hit ratio @50%,fig19_colocation/results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_te3small1536_colocation_summary.csv,layout=baseline;page_bytes=16384;bq_ram_ratio_target=0.5,graph_page_hit_ratio,,,0.576,0.001
 F19.4,Fig 19,16KB colocated graph page hit ratio @50%,fig19_colocation/results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_te3small1536_colocation_summary.csv,layout=coloc;page_bytes=16384;bq_ram_ratio_target=0.5,graph_page_hit_ratio,,,0.751,0.001
 F19.5,Sec 6.5,colocation QPS gain (%),,,,,(F19.2/F19.1-1)*100,52,0.1
-S66.1,Sec 6.6,"RaBitQ-7bit over BBQ, median @0.95",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=rabitq7_over_bbq_median_at_0.95,value,,,2.1,0.01
-S66.2,Sec 6.6,"RaBitQ-7bit over BBQ, median @0.99",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=rabitq7_over_bbq_median_at_0.99,value,,,1.19,0.01
-S66.3,Sec 6.6,RaBitQ-SSD raises max recall in (configurations),fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=rabitq_ssd_higher_max_recall_than_bbq,value,,,15,1
-S66.4,Sec 6.6,"RaBitQ-SSD max-recall gain, mean (pp)",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=rabitq_ssd_minus_bbq_max_recall_mean_pp,value,,,0.2,0.01
-S66.5,Sec 6.6,"BBQ over RaBitQ-SSD @0.99, median",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_over_rabitq_ssd_median_at_0.99,value,,,9.1,0.1
-S66.6,Sec 6.6,"TurboQuant max-recall change vs BBQ, mean (pp; 'at most 0.06')",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=tq_minus_bbq_max_recall_mean_pp,value,,,-0.06,0.01
-S66.7,Sec 6.6,"SSD-resident graphs slower @0.99, low end (= DiskANN-PQ range)",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_over_diskann_pq_min_at_0.99,value,,,12.7,0.1
-S66.8,Sec 6.6,"SSD-resident graphs slower @0.99, high end (= DiskANN-PQ range)",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_over_diskann_pq_max_at_0.99,value,,,31.6,0.1
-S66.9,Sec 6.6,"BBQ over DiskANN-PQ @0.99, median",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_over_diskann_pq_median_at_0.99,value,,,22.6,0.1
-S66.10,Sec 6.6,"BBQ over PipeANN @0.99, median",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_over_pipeann_median_at_0.99,value,,,19.7,0.1
-S66.11,Sec 6.6,"(configuration, recall-target) cells at the d/8-byte budget",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=dbudget_cells,value,,,74,1
-S66.12,Sec 6.6,cells where BBQ is fastest,fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=dbudget_bbq_fastest_cells,value,,,58,1
-S66.13,Sec 6.6,"BBQ margin over the runner-up, median",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=dbudget_bbq_margin_over_runner_up_median,value,,,1.4,0.1
-S66.14,Sec 6.6,BBQ losses in the d/8-byte class,fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=dbudget_bbq_losses,value,,,16,1
-S66.15,Sec 6.6,losses whose target is above BBQ's recall ceiling,fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=dbudget_losses_above_bbq_ceiling,value,,,12,1
-S66.16,Sec 6.6,cells where BBQ clears the target by >= 0.3 pp,fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=dbudget_cells_bbq_headroom_ge_0.3pp,value,,,42,1
-S66.17,Sec 6.6,"of those, cells where BBQ is fastest",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=dbudget_bbq_fastest_headroom_ge_0.3pp,value,,,40,1
-AB.1,App B,"BBQ QPS @0.99, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1753,1
-AB.2,App B,"TurboQuant @0.99, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=nq_qwen06_1024;method=TurboQuant TQ1+;threshold=0.99,value,,,1253,1
-AB.3,App B,"FP32 HNSW @0.99, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=nq_qwen06_1024;method=FP32 HNSW RAM;threshold=0.99,value,,,1234,1
-AB.4,App B,"BBQ @0.99, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=quora_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,2803,1
-AB.5,App B,"TurboQuant @0.99, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=quora_qwen1024;method=TurboQuant TQ1+;threshold=0.99,value,,,2500,1
-AB.6,App B,"FP32 HNSW @0.99, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=quora_qwen1024;method=FP32 HNSW RAM;threshold=0.99,value,,,2309,1
-AB.7,App B,"FP32 HNSW @0.995, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=nq_qwen06_1024;method=FP32 HNSW RAM;threshold=0.995,value,,,669,1
-AB.8,App B,"BBQ @0.995, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=quora_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.995,value,,,2386,1
-AB.9,App B,"TurboQuant @0.995, NQ BGE",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=nq_bge_m3_vanilla;method=TurboQuant TQ1+;threshold=0.995,value,,,416,1
-AB.10,App B,"BBQ @0.995, NQ BGE",fig09_20_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=nq_bge_m3_vanilla;method=BBQ (calibrated ADC-BQ);threshold=0.995,value,,,376,1
-F21.1,App B,"BBQ beats TurboQuant @0.99, 24 threads",fig21_overall_t24/results/full16_summary_t24.csv,kind=agg;metric=bbq_faster_than_tq_at_0.99,value,,,14,1
-F21.2,App B,"configurations where both reach 0.99, 24 threads",fig21_overall_t24/results/full16_summary_t24.csv,kind=agg;metric=both_reach_0.99_bbq_tq,value,,,15,1
-F21.3,App B,"BBQ thread speedup, median",fig21_overall_t24/results/full16_summary_t24.csv,kind=agg;metric=bbq_thread_speedup_median_at_0.99,value,,,13.7,0.1
-F21.4,App B,"FP32 HNSW thread speedup, median",fig21_overall_t24/results/full16_summary_t24.csv,kind=agg;metric=fp_hnsw_thread_speedup_median_at_0.99,value,,,9.2,0.1
-F21.5,App B,"BBQ QPS, NQ Qwen",fig21_overall_t24/results/full16_summary_t24.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,23062,1
-F21.6,App B,"TurboQuant, NQ Qwen",fig21_overall_t24/results/full16_summary_t24.csv,kind=best;dataset=nq_qwen06_1024;method=TurboQuant TQ1+;threshold=0.99,value,,,18193,1
-F21.7,App B,"FP32 HNSW, NQ Qwen",fig21_overall_t24/results/full16_summary_t24.csv,kind=best;dataset=nq_qwen06_1024;method=FP32 HNSW RAM;threshold=0.99,value,,,10126,1
-F21.8,App B,"BBQ, Quora Qwen",fig21_overall_t24/results/full16_summary_t24.csv,kind=best;dataset=quora_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,52083,1
-F21.9,App B,"TurboQuant, Quora Qwen",fig21_overall_t24/results/full16_summary_t24.csv,kind=best;dataset=quora_qwen1024;method=TurboQuant TQ1+;threshold=0.99,value,,,39510,1
-F21.10,App B,"FP32 HNSW, Quora Qwen",fig21_overall_t24/results/full16_summary_t24.csv,kind=best;dataset=quora_qwen1024;method=FP32 HNSW RAM;threshold=0.99,value,,,22032,1
-F21.11,App B,"BBQ, MS MARCO Qwen",fig21_overall_t24/results/full16_summary_t24.csv,kind=best;dataset=msmarco_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,14416,1
-F21.12,App B,"DiskANN-PQ, MS MARCO Qwen",fig21_overall_t24/results/full16_summary_t24.csv,kind=best;dataset=msmarco_qwen1024;method=DiskANN-PQ d/8;threshold=0.99,value,,,677,1
-F21.13,App B,"DiskANN-RaBitQ, MS MARCO Qwen",fig21_overall_t24/results/full16_summary_t24.csv,kind=best;dataset=msmarco_qwen1024;method=DiskANN-RaBitQ 1-bit;threshold=0.99,value,,,648,1
-F21.14,App B,"PipeANN, MS MARCO Qwen",fig21_overall_t24/results/full16_summary_t24.csv,kind=best;dataset=msmarco_qwen1024;method=PipeANN-RaBitQ 1-bit;threshold=0.99,value,,,669,1
-F21.15,App B,"TurboQuant, DBpedia BGE",fig21_overall_t24/results/full16_summary_t24.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=TurboQuant TQ1+;threshold=0.99,value,,,6470,1
-F21.16,App B,"BBQ, DBpedia BGE",fig21_overall_t24/results/full16_summary_t24.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,2742,1
+ABS.1,Abstract,"Abstract: (configuration, recall-target) cells at the d/8-byte budget ('74')",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=dbudget_cells,value,,,74,0
+ABS.2,Abstract,Abstract: cells where BBQ is fastest ('58'),fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=dbudget_bbq_fastest_cells,value,,,58,0
+AB.1,App B,"BBQ QPS @0.99, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1753,1
+AB.2,App B,"TurboQuant @0.99, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=TurboQuant TQ1+;threshold=0.99,value,,,1253,1
+AB.3,App B,"FP32 HNSW @0.99, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=FP32 HNSW RAM;threshold=0.99,value,,,1234,1
+AB.4,App B,"BBQ @0.99, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=quora_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,2803,1
+AB.5,App B,"TurboQuant @0.99, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=quora_qwen1024;method=TurboQuant TQ1+;threshold=0.99,value,,,2500,1
+AB.6,App B,"FP32 HNSW @0.99, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=quora_qwen1024;method=FP32 HNSW RAM;threshold=0.99,value,,,2309,1
+AB.7,App B,"FP32 HNSW @0.995, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=FP32 HNSW RAM;threshold=0.995,value,,,669,1
+AB.8,App B,"BBQ @0.995, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=quora_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.995,value,,,2386,1
+AB.9,App B,"TurboQuant @0.995, NQ BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_bge_m3_vanilla;method=TurboQuant TQ1+;threshold=0.995,value,,,416,1
+AB.10,App B,"BBQ @0.995, NQ BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_bge_m3_vanilla;method=BBQ (calibrated ADC-BQ);threshold=0.995,value,,,376,1
+F21.1,App B,"BBQ beats TurboQuant @0.99, 24 threads",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=agg;metric=bbq_faster_than_tq_at_0.99,value,,,14,0
+F21.2,App B,"configurations where both reach 0.99, 24 threads",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=agg;metric=both_reach_0.99_bbq_tq,value,,,15,0
+F21.3,App B,"BBQ thread speedup, median",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=agg;metric=bbq_thread_speedup_median_at_0.99,value,,,13.8,0.1
+F21.4,App B,"FP32 HNSW thread speedup, median",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=agg;metric=fp_hnsw_thread_speedup_median_at_0.99,value,,,9.2,0.1
+F21.5,App B,"BBQ QPS, NQ Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,23062,1
+F21.6,App B,"TurboQuant, NQ Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=TurboQuant TQ1+;threshold=0.99,value,,,18193,1
+F21.7,App B,"FP32 HNSW, NQ Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=FP32 HNSW RAM;threshold=0.99,value,,,10126,1
+F21.8,App B,"BBQ, Quora Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=quora_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,52083,1
+F21.9,App B,"TurboQuant, Quora Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=quora_qwen1024;method=TurboQuant TQ1+;threshold=0.99,value,,,39510,1
+F21.10,App B,"FP32 HNSW, Quora Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=quora_qwen1024;method=FP32 HNSW RAM;threshold=0.99,value,,,22032,1
+F21.11,App B,"BBQ, MS MARCO Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,21938,1
+F21.12,App B,"DiskANN-PQ, MS MARCO Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=DiskANN-PQ d/8;threshold=0.99,value,,,899,1
+F21.13,App B,"DiskANN-RaBitQ, MS MARCO Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=DiskANN-RaBitQ 1-bit;threshold=0.99,value,,,857,1
+F21.14,App B,"PipeANN, MS MARCO Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=PipeANN-RaBitQ 1-bit;threshold=0.99,value,,,1124,1
+F21.15,App B,"TurboQuant, DBpedia BGE",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=TurboQuant TQ1+;threshold=0.99,value,,,6470,1
+F21.16,App B,"BBQ, DBpedia BGE",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,2742,1

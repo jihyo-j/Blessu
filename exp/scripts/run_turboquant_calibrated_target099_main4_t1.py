@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import dataclasses
 import json
 import math
 import os
@@ -67,6 +68,65 @@ DATASETS = (
     "quora_qwen1024",
 )
 PROTOCOL = "per-ef-pool-top10-split-conformal"
+
+# First-stage codec.  TurboQuant keeps the historical result directory; the
+# Faiss PQ/OPQ baselines (both 128 B = d/8 per 1024-d vector) reuse the exact
+# same calibration/test protocol under their own result roots.
+METHODS = {
+    "qdranttq1": ("turboquant_tq1_calibrated",
+                  "TurboQuant TQ1+ calibrated adaptive rerank",
+                  "turboquant_calibrated_target099_main4_t1"),
+    "pq8m128": ("faiss_pq8m128_calibrated",
+                "Faiss PQ8-M128 calibrated adaptive rerank",
+                "faiss_pq_calibrated_target099_main4_t1"),
+    "opq8m128": ("faiss_opq8m128_calibrated",
+                 "Faiss OPQ-PQ8-M128 calibrated adaptive rerank",
+                 "faiss_opq_calibrated_target099_main4_t1"),
+}
+METHOD = "qdranttq1"
+
+
+def select_method(method: str, tag: str | None = None) -> None:
+    """Point every output path at the method's (optionally tagged) result root.
+
+    A tag keeps runs on a different HNSW graph (``--graph-override``) apart from
+    the historical results, including the paired ADC-BQ outputs.
+    """
+    global METHOD, RESULT_ROOT, CALIBRATION_ROOT, RAW_ROOT, SUMMARY, STATUS
+    global ADC_RESULT_ROOT, ADC_CALIBRATION_ROOT, ADC_RAW_ROOT, ADC_SUMMARY
+    METHOD = method
+    suffix = f"_{tag}" if tag else ""
+    RESULT_ROOT = REPO / "experiment" / f"{METHODS[method][2]}{suffix}"
+    CALIBRATION_ROOT = RESULT_ROOT / "calibration"
+    RAW_ROOT = RESULT_ROOT / "raw"
+    SUMMARY = RESULT_ROOT / "summary_t1.csv"
+    STATUS = RESULT_ROOT / "status.json"
+    if tag:
+        ADC_RESULT_ROOT = RESULT_ROOT / "paired_adcbq"
+        ADC_CALIBRATION_ROOT = ADC_RESULT_ROOT / "calibration"
+        ADC_RAW_ROOT = ADC_RESULT_ROOT / "raw"
+        ADC_SUMMARY = ADC_RESULT_ROOT / "summary_t1.csv"
+
+
+def apply_graph_overrides(overrides: list[str]) -> dict[str, str]:
+    applied: dict[str, str] = {}
+    for item in overrides:
+        key, _, path = item.partition("=")
+        if key not in DATASETS or not path:
+            raise SystemExit(f"--graph-override expects DATASET=PATH, got {item!r}")
+        graph = Path(path)
+        if not graph.is_file():
+            raise FileNotFoundError(graph)
+        matrix.registry.DATASETS[key] = dataclasses.replace(
+            matrix.registry.DATASETS[key], adcbq_index=graph
+        )
+        applied[key] = str(graph)
+    return applied
+
+
+def meta_args(meta: Path) -> list[str]:
+    # Faiss PQ/OPQ codecs carry their own metadata inside the .faiss file.
+    return ["--meta", str(meta)] if METHOD == "qdranttq1" else []
 PAGE_BYTES = 4096
 TQ_INLINE_HNSW = False
 
@@ -76,12 +136,12 @@ FP_SIDECARS = {
         "nq_qwen06_1024.fp32.header4096.fbin"
     ),
     "dbpedia_qwen1024": Path(
-        "/home/smrc/samsung-nvme/jihyo/adcbq_aligned4k_fp_transient/"
-        "dbpedia_qwen1024.fp32.aligned4k.fbin"
+        "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp/"
+        "dbpedia_qwen1024.fp32.header4096.fbin"
     ),
     "msmarco_qwen1024": Path(
-        "/home/smrc/samsung-nvme/jihyo/adcbq_aligned4k_fp_transient/"
-        "msmarco_qwen1024.fp32.aligned4k.fbin"
+        "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp/"
+        "msmarco_qwen1024.fp32.header4096.fbin"
     ),
     "quora_qwen1024": Path(
         "/home/smrc/samsung-nvme/jihyo/nq_quora_c16_rabitq/aligned_fp/"
@@ -160,31 +220,35 @@ def run(command: list[str], cpu: int) -> None:
 
 
 def codec_paths(dataset_key: str) -> tuple[Path, Path]:
-    if dataset_key == "quora_qwen1024":
+    if METHOD == "qdranttq1" and dataset_key == "quora_qwen1024":
         return QUORA_CODEC
-    return tq.codec_paths(dataset_key, "qdranttq1")
+    return tq.codec_paths(dataset_key, METHOD)
 
 
 def ensure_codec(dataset_key: str, build_threads: int) -> tuple[Path, Path]:
     codec, meta = codec_paths(dataset_key)
-    if codec.is_file() and codec.stat().st_size > 4096 and meta.is_file():
+    needs_meta = METHOD == "qdranttq1"
+    if (codec.is_file() and codec.stat().st_size > 4096
+            and (meta.is_file() or not needs_meta)):
         print(f"REUSE_CODEC {dataset_key} {codec}", flush=True)
         return codec, meta
-    if dataset_key == "quora_qwen1024":
+    if METHOD == "qdranttq1" and dataset_key == "quora_qwen1024":
         raise FileNotFoundError(codec)
+    # OPQ uses the same 25-iteration rotation training as the main-matrix
+    # fixed-R OPQ baseline; the setting is ignored by TQ and plain PQ.
     build_args = SimpleNamespace(
         build_threads=build_threads,
         train_size=100_000,
-        opq_niter=1,
-        opq_blas_threads=1,
+        opq_niter=25 if METHOD == "opq8m128" else 1,
+        opq_blas_threads=8 if METHOD == "opq8m128" else 1,
     )
     tq.build_codec(
         dataset_key,
-        tq.Method("qdranttq1", "TurboQuant TQ1+", 80),
+        tq.Method(METHOD, METHODS[METHOD][1], 80),
         build_args,
     )
-    if not codec.is_file() or not meta.is_file():
-        raise RuntimeError(f"failed to build TQ codec for {dataset_key}")
+    if not codec.is_file() or (needs_meta and not meta.is_file()):
+        raise RuntimeError(f"failed to build {METHOD} codec for {dataset_key}")
     return codec, meta
 
 
@@ -274,13 +338,13 @@ def generate_candidate_trace(
     command = [
         str(search.BINARY),
         "--dataset", dataset_key,
-        "--method", "qdranttq1",
+        "--method", METHOD,
         "--metric", "ip",
         "--query", str(split.calibration_query),
         "--gt", str(split.calibration_gt),
         "--graph", str(dataset.adcbq_index),
         "--codec-index", str(codec),
-        "--meta", str(meta),
+        *meta_args(meta),
         "--sidecar", str(RESULT_ROOT / "unused_resident_sidecar"),
         "--out", str(candidate_summary),
         "--max-queries", str(split.calibration_rows),
@@ -292,7 +356,7 @@ def generate_candidate_trace(
         "--candidate-trace-only",
         "--efs", str(ef),
     ]
-    if TQ_INLINE_HNSW:
+    if TQ_INLINE_HNSW and METHOD == "qdranttq1":
         command.append("--inline-hnsw")
     run(command, cpu)
     if not candidate_trace_complete(trace, split.calibration_rows, ef):
@@ -366,7 +430,7 @@ def fit_tau(
     payload: dict[str, object] = {
         "dataset": dataset_key,
         "protocol": PROTOCOL,
-        "calibration_reference": "all exact-FP top10 within TQ candidate pool",
+        "calibration_reference": f"all exact-FP top10 within {METHOD} candidate pool",
         "target_pool_top10_coverage": TARGET,
         "efSearch": ef,
         "candidate_cap": ef,
@@ -636,13 +700,13 @@ def benchmark(
     command = [
         str(search.BINARY),
         "--dataset", dataset_key,
-        "--method", "qdranttq1",
+        "--method", METHOD,
         "--metric", "ip",
         "--query", str(split.test_query),
         "--gt", str(split.test_gt),
         "--graph", str(dataset.adcbq_index),
         "--codec-index", str(codec),
-        "--meta", str(meta),
+        *meta_args(meta),
         "--sidecar", str(RESULT_ROOT / "unused_resident_sidecar"),
         "--fp-sidecar", str(FP_SIDECARS[dataset_key]),
         "--out", str(output),
@@ -657,7 +721,7 @@ def benchmark(
         "--fp-overlap-queries",
         "--efs", str(ef),
     ]
-    if TQ_INLINE_HNSW:
+    if TQ_INLINE_HNSW and METHOD == "qdranttq1":
         command.append("--inline-hnsw")
     run(command, cpu)
     if not raw_complete(output, dataset_key, ef, rounds, tau):
@@ -684,8 +748,8 @@ def summary_row(
         "dataset": dataset_key,
         "corpus": dataset.corpus,
         "model": dataset.model,
-        "method_key": "turboquant_tq1_calibrated",
-        "method": "TurboQuant TQ1+ calibrated adaptive rerank",
+        "method_key": METHODS[METHOD][0],
+        "method": METHODS[METHOD][1],
         "efSearch": ef,
         "recall_at_10": statistics.median(recalls),
         "qps": statistics.median(qps),
@@ -769,7 +833,14 @@ def summary_row(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--method", choices=tuple(METHODS), default="qdranttq1",
+                        help="first-stage codec (TQ keeps its historical result dir)")
     parser.add_argument("--datasets", nargs="+", choices=DATASETS, default=DATASETS)
+    parser.add_argument("--graph-override", action="append", default=[],
+                        metavar="DATASET=PATH",
+                        help="use a different HNSW graph for DATASET (needs --result-tag)")
+    parser.add_argument("--result-tag",
+                        help="suffix for the result directory (keeps historical results intact)")
     parser.add_argument("--efs", nargs="+", type=int, default=EFS)
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--cpu", type=int, default=39)
@@ -808,6 +879,12 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    if args.graph_override and not args.result_tag:
+        raise SystemExit("--graph-override requires --result-tag")
+    select_method(args.method, args.result_tag)
+    graph_overrides = apply_graph_overrides(args.graph_override)
+    if args.paired_nq_adcbq and args.method != "qdranttq1":
+        raise SystemExit("--paired-adcbq is only wired for the TurboQuant run")
     if args.wait_pid is not None:
         process_path = Path(f"/proc/{args.wait_pid}")
         while process_path.exists():
@@ -828,6 +905,8 @@ def main() -> int:
         datasets=list(args.datasets),
         efs=list(args.efs),
         rounds=args.rounds,
+        method=args.method,
+        graph_overrides=graph_overrides,
         target=TARGET,
     )
     try:

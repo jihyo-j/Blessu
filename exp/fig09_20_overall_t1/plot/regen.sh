@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 R=../results
+# GT=gtfix (default): MS MARCO Qwen-1024 recall re-scored against the corrected exact GT (2026-11-28); QPS/pages unchanged.
+GT=${GT:-gtfix}; S=; [[ $GT == gtfix ]] && S=.gtfix
 # update_recall-qps_full16.py reads every panel range from ONE panels file, so the Fig 20 (a-h) and Fig 9 (i-p)
 # panel files are joined for the run and split again afterwards. Markers/curves follow the builder docstring
 # (Pareto frontier, monotone trend); the measured values themselves are in $R/recall_qps_all_latest_t1.csv.
@@ -16,7 +18,7 @@ open("recall-qps_main_panels.gp", "w").write(m.rstrip("\\n") + "\\n\\n" + "".joi
 PY
 # The paper figure was drawn from recall_qps_as_printed_t1.csv; recall_qps_all_latest_t1.csv is the later table in
 # which 4 curves were re-measured with 20 points (see README). Pass that file instead to draw the rerun.
-python3 update_recall-qps_full16.py ${CSV:-$R/recall_qps_as_printed_t1.csv} > /dev/null
+python3 update_recall-qps_full16.py ${CSV:-$R/recall_qps_as_printed_t1$S.csv} > /dev/null
 python3 - "$tmp" <<PY
 import re, sys
 c = open("recall-qps_main_panels.gp").read()
@@ -25,7 +27,7 @@ open("recall-qps_main_panels.gp", "w").write("".join(p for p in parts if not re.
 open("recall-qps_md_panels.gp", "w").write(open(sys.argv[1] + "/md_head.gp").read() + "".join(p for p in parts if re.match(r"# \\([i-p]\\)\\n", p)))
 PY
 cp recall-qps_main.dat recall-qps_md.dat
-python3 ../../scripts/summarize_full16.py $R/recall_qps_as_printed_t1.csv $R/full16_summary_t1.csv
+python3 ../../scripts/summarize_full16.py $R/recall_qps_as_printed_t1$S.csv $R/full16_summary_t1$S.csv
 python3 ../../scripts/summarize_full16.py $R/recall_qps_all_latest_t1.csv $R/full16_summary_rerun_t1.csv
 gnuplot recall-qps_main.gp
 gnuplot recall-qps_md.gp

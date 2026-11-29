@@ -15,7 +15,7 @@ exp/   every experiment in Secs 1–6 and Appendix B: results, runners, figures,
 ## Quick start
 
 ```bash
-make verify          # check 354 paper claims (Secs 1-6, Appendix B) against the stored results; g++ only
+make verify          # check 333 paper claims (Secs 1-6, Appendix B) against the stored results; g++ only
 make plots           # re-draw Figs 5, 7-21 from the stored results (gnuplot >= 5.4)
 
 # BBQ itself: upstream FAISS, no fork (exp/baselines/patches/faiss/README.md has the exact commit and cmake line)

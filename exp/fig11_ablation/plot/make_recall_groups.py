@@ -24,7 +24,7 @@ for label, f in specs:
     out.append(dict(per_query_recall_at_10=label, queries=len(g), query_fraction=len(g) / n, query_percent=100 * len(g) / n,
                     mean_fp_reads=sum(float(r["selected_r"]) for r in g) / len(g),
                     mean_latency_ms=sum(float(r["end_to_end_us"]) for r in g) / len(g) / 1000))
-res = HERE.parent / "results/per_query_recall_groups_target099.legacy_gt.csv"
+res = HERE.parent / ("results/per_query_recall_groups_target099.gtfix.csv" if "gtfix" in SRC.name else "results/per_query_recall_groups_target099.legacy_gt.csv")
 with open(res, "w", newline="") as fh:
     w = csv.DictWriter(fh, fieldnames=list(out[0])); w.writeheader(); w.writerows(out)
 lab = {"1.0": "1.0", "0.9": "0.9", "<=0.8": "≤0.8"}

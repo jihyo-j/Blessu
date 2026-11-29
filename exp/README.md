@@ -35,30 +35,31 @@ exp/
 
 ## Three levels of reproduction
 
-**1. Verify the numbers (seconds, needs only g++).** `make verify` checks 354 claims transcribed from the manuscript,
+**1. Verify the numbers (seconds, needs only g++).** `make verify` checks 333 claims transcribed from the manuscript (revision v46, see `claims.source`),
 covering Secs 1–6 and Appendix B:
 - numbers printed in the text and tables;
 - ranges, which are checked as the min/max over the rows they summarise;
 - ratios and percentages, which are recomputed from the measured values they reference;
-- corpus-wide counts and medians (e.g. "14 of 16", "median 2.10×"). These are computed by
+- corpus-wide counts and medians (e.g. "14 of 16", "58 of 74"). These are computed by
   `scripts/summarize_full16.py` from the 16-configuration tables.
 
-A claim passes when its value is within one unit of the last printed digit.
+A claim passes when its value is within one unit of the last printed digit; counts ("14 of 16") must match exactly.
 
-Current status: **341 / 354**. Every failure is a place where the manuscript and the data disagree; they are listed
+Current status: **320 / 333**. Every failure is a place where the manuscript and the data disagree; they are listed
 below.
 
 **2. Re-draw the figures (a minute; gnuplot ≥ 5.4, python3 + numpy).** `make plots` runs every `regen.sh`. For Figs 14 and 18 this replaces the as-printed `.dat` with the data version.
 
 | Figures | Result |
 |---|---|
-| Figs 5, 7(b), 9, 10–13, 15–17, 20, 21 | The regenerated `.dat` (and the Fig 9/20/21 panel files) are identical to the ones behind the printed figures. |
+| Figs 5, 7(b), 9, 10–12, 15–17, 20, 21 | The regenerated `.dat` (and the Fig 9/20/21 panel files) are identical to the ones behind the printed figures. |
 | Fig 19 | Rebuilt from the text-embedding-3-small colocation run (`results/msmarco_te3small1536_adcbq_colocation_ef256_t24/`). It replaces the printed figure, which was drawn from an earlier run. |
 | Fig 14 | Only the printed TurboQuant curve of panel (a) is stale (80 pages/query; the data give 120). No stored file holds the 80-page curve; `regen.sh` rebuilds the panel from the data. |
 | Fig 18 | One point is stale: RaBitQ-1bit at 50M is drawn at the earlier RaBitQ-7bit value (0.9852). `regen.sh` rebuilds it from the 1-bit run (0.9878). |
 | Fig 8 | Rebuilt from the graph-construction run. The printed curves have the same Recall@10 at every efSearch; QPS varies between measurements by up to ~20 %. |
 | Fig 7(a) | Rebuilt from the Sec 2-3 harness's per-query ranks (`fig07_adc_lut/remeasure_preserve.sh` re-measures them from the raw vectors). |
-| Fig 11(b) | Rebuilt from the calibration-analysis run (legacy GT); every printed number reproduces. |
+| Fig 11(b) | Rebuilt from the calibration-analysis run, re-scored against the exact GT; every printed number reproduces. |
+| Fig 13 | BBQ and TurboQuant as before; the Faiss PQ curve is drawn from `fig13_bbq_vs_tq_same_calibration/results/faiss_pq/` (same calibration policy). |
 
 **3. Re-run the experiments (days; the paper's hardware and data).** The original testbed:
 - 2 × Intel Xeon Gold 6442Y (AVX-512)
@@ -83,12 +84,12 @@ These are the manuscript's errors, or numbers no result file supports.
 
 | claim | where | paper | data |
 |---|---|---|---|
-| F9.27–28 | Sec 6.2 | RaBitQ-SSD at "9–20× lower throughput" at 0.99 | 3.1–27.5× (median 9.1×, claim S66.5) |
+| F9.27–28 | Sec 6.2 | RaBitQ-SSD at "9–20× lower throughput" at 0.99 | 3.1–27.5× (median 9.1×), on either GT |
 | F18.12 | Fig 18(a) | RaBitQ-1bit at 50M drawn at 0.9852 | 0.9878. 0.9852 is the RaBitQ-7bit value at 50M in `frozen_adcbq_vs_rabitq_c16_comparison.csv`, left over when the series was switched to the 1-bit run. |
-| S66.16–17 | Sec 6.6 / Finding 9 | where BBQ clears the target by ≥ 0.3 pp it is fastest in 40 of 42 cells | 47 of 50 at 0.3 pp. A 0.5 pp headroom gives exactly 40 of 42, with the two Quora E5-4096 1.02× ties the text names; the text's threshold should read 0.5 pp. |
+| ABS.1–2 | Abstract | BBQ is faster "in 58 of 74 equal-code-size settings" | 59 of 75. 58 of 74 is the count on the supplied GT; on the exact GT both BBQ and TurboQuant reach 0.995 on MS MARCO Qwen-1024, which adds one cell (BBQ 612 QPS, fastest). |
 | AB.9 | App B | NQ BGE TurboQuant 416 QPS at 0.995 | 352.8 in the table the figures were drawn from. 416 comes from the later rerun of that curve (see below). |
 | S3.18–19 | Sec 3.1 | η orders p95 R* with Spearman 0.921 over 90 (configuration, quantizer) pairs | 0.957 over 133 pairs, from `src/tables.py` `diagnostics()` on the 18 configurations without ada-002 (0.959 over 153 with them). The ADC-BQ value of the same sentence (0.912) reproduces. The 90-pair set cannot be recovered. |
-| F19.1–5 | Sec 6.5 / Fig 19 | 16 KB @ 50 % DRAM: 112.2 → 170.6 QPS (+52.0 %), graph page hit ratio 57.6 % → 75.1 % | 157.0 → 200.1 QPS (+27.5 %), 57.1 % → 71.9 %. The printed numbers come from an earlier run that is not in this repository. The new run uses the Table 5 text-embedding-3-small set. Its largest gain is +53.7 % at 16 KB @ 25 %; colocation wins in all 12 cells (+11.5 % to +53.7 %). |
+| F19.1–5 | Sec 6.5 / Fig 19 | 16 KB @ 50 % DRAM: 112.2 → 170.6 QPS (+52.0 %), graph page hit ratio 57.6 % → 75.1 % | 157.0 → 200.1 QPS (+27.5 %), 57.1 % → 71.9 %. The printed numbers are the 16 KB @ 50 % cells of the superseded run on the OpenAI ada-002 MS MARCO file (`msmarco_openai1536`, removed in commit 886f301: 112.22 → 170.56 QPS, 0.577 → 0.751). The new run uses the Table 5 text-embedding-3-small set. Its largest gain is +53.7 % at 16 KB @ 25 %; colocation wins in all 12 cells (+11.5 % to +53.7 %). |
 
 ### Mixed sources
 
@@ -99,14 +100,25 @@ These are the manuscript's errors, or numbers no result file supports.
   - DBpedia E5 TurboQuant.
 
   The rerun is `recall_qps_all_latest_t1.csv`. The text uses both versions: Sec 6.2 ("DBpedia E5 TurboQuant 201";
-  "all seven" at 0.995) matches the printed table, while Appendix B (AB.9) matches the rerun. Use one version
+  "all eight" at 0.995) matches the printed table, while Appendix B (AB.9) matches the rerun. Use one version
   throughout.
-- **GT variant of Figs 11-12.** Both figures use the legacy GT of the MS MARCO calibration run. The `ip_aligned` and
-  `exact_cosine_aligned` variants are kept under `fig12_calibration/results/` for reference.
+- **Ground truth.** The supplied GT of MS MARCO Qwen-1024 is wrong at rank 10 for 2.6 % of the test queries. Revision
+  v46 re-scores that configuration against the exact FP32 cosine GT: the `*.gtfix.csv` tables (Figs 9, 11–15, 21 and
+  Sec 6.3) keep every measured QPS, read and page count and replace only Recall@10. Each `regen.sh` draws the exact-GT
+  version by default (`GT=legacy ./regen.sh` restores the supplied-GT figure). The Sec 1 HNSW-vs-IVF sentence was re-measured on the exact GT
+  as plain candidate generation with a full FP32 rerank (`sec1_hnsw_vs_ivf/`, claims I.1–I.5). The text still prints supplied-GT
+  operating points in these places, and the claims check them against the supplied-GT files:
+  - Sec 4 and Fig 5 (S4.*, F5.*): the fixed-R operating points (ADC-BQ R = 120, TurboQuant R = 80 on MS MARCO).
+  - Fig 13, the Faiss PQ curve on MS MARCO: no result IDs were stored, so it stays on the supplied GT next to the
+    exact-GT BBQ and TurboQuant curves.
+  - Figs 17–18 (10M–100M) use their own GT files, which were not checked.
+  - Three other configurations have rank-10 errors in their supplied GT (MS MARCO E5-4096, DBpedia Qwen-1024, DBpedia
+    E5-4096) and were not re-scored; five more (MS MARCO BGE-1024 and the four OpenAI-1536 sets) are exact under inner
+    product but not under cosine, because their stored vectors are not unit-norm.
 
 ### Sieun Kim's evidence bundle
 
-`supplementary/sieun_evidence/` re-derives the Sec 3 and Sec 6.2/6.6 aggregates from the same files (its five transcripts regenerate byte-identically here). Its Sec 6.6 definitions are now in `scripts/summarize_full16.py` (claims S66.7–17). In particular, "12.7–31.6× slower" is DiskANN-PQ's range: DiskANN-RaBitQ spans 11.5–29.9× and PipeANN 8.2–66.4×, so the sentence should name DiskANN-PQ. `NOTES.md` there lists where this repository reads its `CLAIMS.md` differently.
+`supplementary/sieun_evidence/` re-derives the Sec 3 and Sec 6.2/6.6 aggregates from the same files (its five transcripts regenerate byte-identically here). Its definitions of the d/8-byte cell counts are in `scripts/summarize_full16.py` (claims ABS.1–2). `NOTES.md` there lists where this repository reads its `CLAIMS.md` differently.
 
 ### Statements not checkable from any stored result
 
@@ -116,7 +128,6 @@ These are the manuscript's errors, or numbers no result file supports.
 | Sec 3.2 | Haar-rotation sweep (25,123 → 21) |
 | Sec 3.2 | whitening (c_Q 0.74–0.76 on DBpedia) |
 | Sec 6.2 | OPQ "fewer candidates than PQ and still slower in 12 of 16" (the definition is not stated) |
-| Sec 6.6 | "3–5× more memory", "280 B per vector" (analytic, not measured) |
 | Sec 6.5 | BBQ's 31.3 GiB index footprint (RaBitQ-7bit's 105.1 GiB is recorded) |
 
 ### Comparisons that hold but deserve qualification

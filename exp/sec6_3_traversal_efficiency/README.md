@@ -46,6 +46,7 @@ Result files behind the figure (copied verbatim from the original run):
 - `results/time_breakdown_20261124/README.md`
 - `results/time_breakdown_20261124/dbpedia_traversal_only_ef128.csv`
 - `results/time_breakdown_20261124/matched_recall_breakdown.csv`
+- `results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv`
 - `results/time_breakdown_20261124/msmarco_fp_hnsw_ef384_stats.csv`
 - `results/time_breakdown_20261124/msmarco_full_ef512.csv`
 - `results/time_breakdown_20261124/msmarco_traversal_only_ef512.csv`
@@ -56,8 +57,8 @@ Result files behind the figure (copied verbatim from the original run):
 
 | id | claim | paper |
 |---|---|---|
-| S63.1 | BBQ Recall@10 at ef=512 | 0.992575 |
-| S63.2 | FP32 HNSW Recall@10 at ef=384 | 0.992642 |
+| S63.1 | BBQ Recall@10 at ef=512 | 0.99505 |
+| S63.2 | FP32 HNSW Recall@10 at ef=384 | 0.995117 |
 | S63.3 | BBQ neighbours evaluated per query | 9533 |
 | S63.4 | FP32 HNSW neighbours evaluated per query | 7256 |
 | S63.5 | BBQ / FP32 HNSW evaluations (= `S63.3/S63.4`) | 1.31 |
@@ -74,3 +75,4 @@ Result files behind the figure (copied verbatim from the original run):
 ## Notes
 
 - `results/time_breakdown_20261124/` is the matched-recall profile quoted in Sec. 6.3 (9,533 vs 7,256 evaluations, 1.31 ms traversal, 0.24 ms exposed refinement, 29.72 vs 1.22 MB nominal payload). The older full curves (Nov 9 / Nov 10 runs) are kept alongside.
+- `matched_recall_breakdown.gtfix.csv` re-scores the same result IDs against the exact cosine GT: 0.995050 (BBQ, ef=512) vs 0.995117 (FP32 HNSW, ef=384), 0.804097 for traversal only; the supplied GT gives 0.992575 / 0.992642 / 0.803997.

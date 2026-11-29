@@ -1,1 +1,1 @@
-BBQ manuscript 'BBQ: Blessing ANN Search with Binary Quantization on Transformer Embeddings', PVLDB Vol. 20 draft, 17 pages, revision received 2026-11-27 (abstract: 'up to 2.7x faster than in-memory full-precision HNSW')
+BBQ manuscript 'BBQ: Blessing ANN Search with Binary Quantization on Transformer Embeddings', PVLDB Vol. 20 draft, 17 pages, revision v46 received 2026-11-29, with the revised Sec 1 HNSW-vs-IVF sentence (MS MARCO Qwen-1024 re-scored against the exact FP32 cosine GT; abstract: '58 of 74 equal-code-size settings')

@@ -34,7 +34,7 @@ set tics in nomirror scale TICMAJ,0 font ",".sprintf("%g",FT)
 
 D = "recall_ablation.dat"
 # (left) recall axis: x' = -log10(1-x) with the empty 0.83-0.97 range cut out ("//" on the x axes)
-XA = 0.68; XB1 = 0.83; XB2 = 0.97; XZ = 0.996
+XA = 0.68; XB1 = 0.83; XB2 = 0.97; XZ = 0.998
 XLW = 0.20; XGW = 0.05; XRW = 1.0 - XLW - XGW
 ul(x) = -log10(1-x)
 KXL = XLW/(ul(XB1)-ul(XA)); KXG = XGW/(ul(XB2)-ul(XB1)); KXR = XRW/(ul(XZ)-ul(XB2))
@@ -43,7 +43,7 @@ iu(u) = 1-10**(-u)
 gx(p) = p <= XLW ? iu(ul(XA) + p/KXL) : (p <= XLW+XGW ? iu(ul(XB1) + (p-XLW)/KXG) : iu(ul(XB2) + (p-XLW-XGW)/KXR))
 set xrange [XA:XZ]
 set nonlinear x via fx(x) inverse gx(x)
-set xtics ("0.7" 0.7, "0.8" 0.8, "0.98" 0.98, "0.99" 0.99) offset 0,0.45; unset mxtics
+set xtics ("0.7" 0.7, "0.8" 0.8, "0.98" 0.98, "0.99" 0.99, "0.995" 0.995) offset 0,0.45; unset mxtics
 
 XBRK = LM + PW*(XLW + XGW/2)
 OLD_BRKX(n,x,y) = sprintf('set object %d rect from screen sx(%g),sy(%g) to screen sx(%g),sy(%g) fs solid 1.0 noborder fc rgb "white" front; set arrow from screen sx(%g),sy(%g) to screen sx(%g),sy(%g) nohead lw BLW front; set arrow from screen sx(%g),sy(%g) to screen sx(%g),sy(%g) nohead lw BLW front', \

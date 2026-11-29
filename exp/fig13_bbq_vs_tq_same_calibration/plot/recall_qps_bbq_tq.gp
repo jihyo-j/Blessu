@@ -14,6 +14,7 @@ eval SETTERM
 
 set style line 1 lc rgb C_PINK   lw LW pt 4  ps PS             # BBQ
 set style line 4 lc rgb C_PURPLE lw LW pt 12 ps PS*1.25        # TurboQuant 1bit
+set style line 6 lc rgb C_GREEN  lw LW pt 14 ps PS             # Faiss PQ (128 x 8 bit)
 
 set multiplot
 # in-panel legend entry (pt, screen): 9pt sample + marker, 2pt gap, 6pt text
@@ -26,13 +27,13 @@ unset mxtics; unset mytics
 XL(t) = sprintf('set xlabel "%s" font ",7" offset 0,1.0', t)
 TT(t) = sprintf('set title "%s" font ",7" offset 0,-0.75', t)
 
-LEGIN(x0) = sprintf('eval IENT(100, %g, PBOT+3.0+1.5*IROW, 1, "BBQ"); eval IENT(103, %g, PBOT+3.0+0.5*IROW, 4, "TurboQuant 1bit + calibration")', x0, x0)
+LEGIN(x0) = sprintf('eval IENT(100, %g, PBOT+3.0+2.5*IROW, 1, "BBQ"); eval IENT(103, %g, PBOT+3.0+1.5*IROW, 4, "TurboQuant"); eval IENT(106, %g, PBOT+3.0+0.5*IROW, 6, "Faiss PQ")', x0, x0, x0)
 D = "recall_qps_bbq_tq.dat"
 set logscale y
-set yrange [180:3500]   # 180 (was 280): room for the one-line legend under the last markers
+set yrange [110:3500]   # room for the three-line legend under the last markers (PQ reaches 177 QPS)
 set ytics ("300" 300, "500" 500, "1k" 1000, "2k" 2000, "3k" 3000)
 unset mxtics; unset mytics
-PLOTPANEL(t) = sprintf('plot D index "bbq_%s_curve" u 2:3 w l ls 1 notitle, D index "tq_%s_curve" u 2:3 w l ls 4 notitle, D index "bbq_%s_pts" u 2:3 w p ls 1 lw MLW notitle, D index "tq_%s_pts" u 2:3 w p ls 4 lw MLW notitle', t, t, t, t)
+PLOTPANEL(t) = sprintf('plot D index "pq_%s_curve" u 2:3 w l ls 6 notitle, D index "bbq_%s_curve" u 2:3 w l ls 1 notitle, D index "tq_%s_curve" u 2:3 w l ls 4 notitle, D index "pq_%s_pts" u 2:3 w p ls 6 lw MLW notitle, D index "bbq_%s_pts" u 2:3 w p ls 1 lw MLW notitle, D index "tq_%s_pts" u 2:3 w p ls 4 lw MLW notitle', t, t, t, t, t, t)
 
 # NQ / Qwen 1,024
 eval PANEL(LM, PBOT, PW, PHX)
@@ -49,7 +50,7 @@ eval PLOTPANEL("nq")
 # MS MARCO / Qwen 1,024 (y shared)
 eval PANEL(LM+PW+GM, PBOT, PW, PHX)
 unset nonlinear x
-set xrange [0.975:0.9962]
+set xrange [0.975:0.9985]
 set nonlinear x via -log10(1-x) inverse 1-10**(-x)
 set xtics ("0.98" 0.98, "0.99" 0.99, "0.995" 0.995) offset 0,0.45
 set ytics ("" 300, "" 500, "" 1000, "" 2000, "" 3000)

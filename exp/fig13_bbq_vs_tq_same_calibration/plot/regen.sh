@@ -3,5 +3,8 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 R=../results
-python3 make_recall_qps_bbq_tq_dat.py $R/summary_t1.csv > recall_qps_bbq_tq.dat
+# GT=gtfix (default): MS MARCO Qwen-1024 recall re-scored against the corrected exact GT (2026-11-28); QPS unchanged.
+GT=${GT:-gtfix}; S=; [[ $GT == gtfix ]] && S=.gtfix
+# Faiss PQ8-M128 (same calibration; MS MARCO and NQ runs) is scored against the supplied split GT on both corpora.
+python3 make_recall_qps_bbq_tq_dat.py $R/summary_t1$S.csv $R/faiss_pq/summary_t1.csv $R/faiss_pq/summary_t1_nq_rebuilt_graph.csv > recall_qps_bbq_tq.dat
 gnuplot recall_qps_bbq_tq.gp

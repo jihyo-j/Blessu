@@ -33,16 +33,17 @@ Result files behind the figure (copied verbatim from the original run):
 
 | id | claim | paper |
 |---|---|---|
-| F5.1 | ADC-BQ query LUT build, MS MARCO (us) | 4.7 |
-| F5.2 | TurboQuant query preprocessing, MS MARCO (us) | 9.6 |
-| F5.3 | ADC-BQ exact-FP I/O wait, MS MARCO (us) | 517.6 |
-| F5.4 | TurboQuant exact-FP I/O wait, MS MARCO (us) | 280 |
-| S4.1 | ADC-BQ QPS @0.99, MS MARCO | 349 |
-| S4.2 | TurboQuant QPS @0.99, MS MARCO | 362 |
-| S4.3 | ADC-BQ QPS @0.99, NQ | 984 |
-| S4.4 | TurboQuant QPS @0.99, NQ | 1063 |
+| F5.1 | ADC-BQ query LUT build, MS MARCO (us) [operating point on the supplied split GT, as printed] | 4.7 |
+| F5.2 | TurboQuant query preprocessing, MS MARCO (us) [operating point on the supplied split GT, as printed] | 9.6 |
+| F5.3 | ADC-BQ exact-FP I/O wait, MS MARCO (us) [operating point on the supplied split GT, as printed] | 517.6 |
+| F5.4 | TurboQuant exact-FP I/O wait, MS MARCO (us) [operating point on the supplied split GT, as printed] | 280 |
+| S4.1 | ADC-BQ QPS @0.99, MS MARCO [operating point on the supplied split GT, as printed] | 349 |
+| S4.2 | TurboQuant QPS @0.99, MS MARCO [operating point on the supplied split GT, as printed] | 362 |
+| S4.3 | ADC-BQ QPS @0.99, NQ [operating point on the supplied split GT, as printed] | 984 |
+| S4.4 | TurboQuant QPS @0.99, NQ [operating point on the supplied split GT, as printed] | 1063 |
 
 ## Notes
 
 - The ADC-BQ bar uses the *fixed* R=120 (MS MARCO) / R=80 (NQ) operating point at Recall@10 >= 0.99, as in Sec. 4.
+- **Supplied GT.** The MS MARCO operating points (ADC-BQ ef=384 R=120, TurboQuant ef=512 R=80, and the RaBitQ / DiskANN bars) were chosen on the supplied split GT, which v46 still prints (349 vs 362 QPS, 120 vs 80 candidates). No result IDs were stored, so these points have not been re-scored against the exact GT.
 - `plot_qwen1024_diskann_adaptive_compare_t1.py` merges the four timing campaigns into the five-method CSV used by the figure.

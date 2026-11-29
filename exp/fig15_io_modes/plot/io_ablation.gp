@@ -40,7 +40,7 @@ eval RECALLAXIS
 
 # MS MARCO Qwen 1,024
 eval PANEL(LM, PBOT, PW, PHX)
-set xrange [0.97:0.996]
+set xrange [0.97:0.998]
 set xtics ("0.97" 0.97, "0.98" 0.98, "0.99" 0.99, "0.995" 0.995) offset 0,0.45
 eval YT
 set ylabel "QPS" font ",7" offset 0.6,0

@@ -26,8 +26,8 @@ set multiplot
 # ---------------- right: loss decomposition ----------------
 eval PANEL(LM+PW+GM, PBOT, PW, PHX)
 set xrange [-0.6:1.6]
-set yrange [0:0.0125]
-set ytics 0,0.002,0.012 format "%.3f"
+set yrange [0:0.0105]
+set ytics 0,0.002,0.010 format "%.3f"
 set xtics ("{/:Italic L}_{visit}" 0, "{/:Italic L}_{select}" 1) offset 0,0.3
 set boxwidth 0.5
 set style fill solid 1.0 border lc rgb "#1F1F1F"
