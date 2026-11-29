@@ -1,24 +1,25 @@
 #!/usr/bin/env python3
 """Build colocation.dat (Fig 19) from the te3-small colocation run.
 
-Input : ../results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_te3small1536_colocation_summary.csv  (run_msmarco_te3small1536_adcbq_colocation.py;
-        median QPS of 3 fresh measured processes, warm-up process discarded)
+Input : ../results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_openai1536_adcbq_calibrated_4k8k16k_ef256.csv
+        (4K/8K/16K page-size reruns combined; QPS of 3 fresh measured processes, one warm-up process discarded;
+         per-page-size sources: page4k_memory_sweep_ef256_allratios_rerun_adjusted.csv, page{8k,16k}_qps_rerun_summary.csv)
 Output: colocation.dat, gnuplot index blocks k{4,8,16}{co,base}_{a,b}_{curve,pts}
-        (a) x = DRAM ratio, y = median QPS;  (b) x = DRAM ratio, y = graph page hit ratio (%)
+        (a) x = DRAM ratio, y = QPS;  (b) x = DRAM ratio, y = graph page hit ratio (%)
 """
 import csv
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SRC = HERE.parent / "results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_te3small1536_colocation_summary.csv"
+SRC = HERE.parent / "results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_openai1536_adcbq_calibrated_4k8k16k_ef256.csv"
 OUT = HERE / "colocation.dat"
 
 rows = list(csv.DictReader(open(sys.argv[1] if len(sys.argv) > 1 else SRC)))
 series = {}
 for r in rows:
     key = (int(r["page_bytes"]) // 1024, "co" if r["layout"] == "coloc" else "base")
-    series.setdefault(key, []).append((float(r["bq_ram_ratio_target"]), float(r["qps_median"]),
+    series.setdefault(key, []).append((float(r["bq_ram_ratio_target"]), float(r["qps"]),
                                        100.0 * float(r["graph_page_hit_ratio"])))
 
 with open(OUT, "w") as f:
