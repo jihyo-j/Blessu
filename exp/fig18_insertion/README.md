@@ -20,6 +20,7 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 Result files behind the figure (copied verbatim from the original run):
 
 - `results/frozen_adcbq_vs_rabitq_c16_comparison.csv`
+- `results/rabitq_b1_50m_remeasure.csv`
 - `results/rabitq_b1_adaptive_c16_random_independent_t32.csv`
 - `results/tq1plus_r60_random_independent_t32.csv`
 
@@ -38,7 +39,7 @@ Result files behind the figure (copied verbatim from the original run):
 | F18.9 | TurboQuant Recall@10 after 100M | 0.9766 |
 | F18.10 | TurboQuant Recall@10 at 10M | 0.9883 |
 | F18.11 | BBQ min Recall@10 over checkpoints | 0.9849 |
-| F18.12 | RaBitQ-1bit Recall@10 at 50M (as plotted: 0.9852) | 0.9852 |
+| F18.12 | RaBitQ-1bit Recall@10 at 50M (re-measurement) | 0.9850 |
 
 ## Notes
 

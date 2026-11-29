@@ -71,13 +71,12 @@ use their own GT files.
 
 ## Manuscript and stored data
 
-`make verify` reports 323 of 334 claims; the 11 below differ from the stored data.
+`make verify` reports 324 of 334 claims; the 10 below differ from the stored data.
 
 | claim | where | manuscript | stored data |
 |---|---|---|---|
 | S3.18-19 | Sec 3.2 | Spearman 0.921 over 90 (configuration, quantizer) pairs | 0.957 over 133 pairs (`sec2_3_analysis/results/sec3_derived.csv`) |
 | F9.27-28 | Sec 6.2 | RaBitQ-SSD 9-20x lower throughput at 0.99 | 3.1-27.5x, median 9.1x (`fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv`) |
-| F18.12 | Fig 18(a) | RaBitQ-1bit at 50M plotted at 0.9852 | 0.9878 (`fig18_insertion/results/rabitq_b1_adaptive_c16_random_independent_t32.csv`) |
 | F19.1-5 | Sec 6.5, Fig 19 | 16 KB @ 50 % DRAM: 112.2 -> 170.6 QPS (+52.0 %), hit ratio 57.6 % -> 75.1 % | 157.0 -> 200.1 QPS (+27.5 %), 57.1 % -> 71.9 %; largest gain +53.7 % at 16 KB @ 25 % |
 | AB.9 | App B | NQ BGE TurboQuant 416 QPS at 0.995 | 352.8 in the table Fig 20 is drawn from; 416 is in the later rerun table (`recall_qps_all_latest_t1.csv`) |
 
