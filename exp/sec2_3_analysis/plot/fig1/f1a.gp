@@ -1,12 +1,10 @@
 # Figure 1 (Section 1), one PDF per panel.
 #
-# This figure deliberately does NOT follow house.gp: the original
-# Figure 1 design is kept as it was -- thin left/bottom border,
-# unmirrored short ticks, its own type sizes, the grey ramp with a hatched
-# "unresolved" slab and the navy download line.  The only changes are
-# structural: the two panels are separate PDFs so they can be LaTeX
-# subfigures, the in-figure titles are gone (they are subcaptions now), and
-# the key is its own strip shared by the figure.
+# This figure deliberately does NOT follow house.gp: it has its own design --
+# thin left/bottom border, unmirrored short ticks, its own type sizes, the
+# grey ramp with a hatched "unresolved" slab and the navy download line.  The
+# two panels are separate PDFs so they can be LaTeX subfigures, the titles
+# are subcaptions, and the key is its own strip shared by the figure.
 #
 # Panel (b) covers 2022-2025: 193 evaluation groups from 40 papers.  The
 # caption has to carry those two numbers, not the six-year 361/71.
@@ -23,9 +21,8 @@ INK  = "#262626"
 XLO = 2021.45
 XHI = 2025.55
 
-# 0.49\columnwidth printed; the box keeps the original 1.149 x 0.934in shape,
-# narrowed only by the right margin a standalone panel needs for its last
-# tick label, which the shared canvas used to absorb in the gutter.
+# 0.49\columnwidth printed; the box is 1.149 x 0.934in, narrowed only by the
+# right margin a standalone panel needs for its last tick label.
 PW = 1.6384
 ML = 0.540; MR = 0.095; MB = 0.380; MT = 0.060
 BW = PW - ML - MR

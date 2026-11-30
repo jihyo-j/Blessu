@@ -22,7 +22,7 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 
 ## Stored results
 
-Result files behind the figure (copied verbatim from the original run):
+Result files behind the figure:
 
 - `results/qwen1024_five_method_recall099_timing_t1.csv`
 - `results/qwen1024_fixed_rerank_io_timing_t1.summary.csv`

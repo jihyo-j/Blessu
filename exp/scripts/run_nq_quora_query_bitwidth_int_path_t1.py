@@ -6,11 +6,12 @@ files, seed-11 split, 1,000 calibration queries, target 0.99, efSearch 256,
 one thread, original FP32-query ground truth), except that for B in
 {2, 4, 8, 16} the int16 nibble LUT is built from the B-bit integer query codes
 with integer arithmetic only (binary faiss_adcbq_hnsw_intquery, flag
---int-query-bits B).  FP32 (B = 32) runs the unchanged FP32 LUT path.
+--int-query-bits B).  FP32 (B = 32) runs the standard FP32 LUT path.
 
-The FP32 rerank still uses the B-bit query (dequantized), exactly as in the
-original sweep, so the only difference between the two sweeps is how the LUT
-is built.  RaBitQ is not rerun (its query path is unchanged).
+The FP32 rerank uses the B-bit query (dequantized), exactly as in the
+dequantized-LUT sweep, so the only difference between the two sweeps is how
+the LUT is built.  RaBitQ is not measured here: the integer LUT path does not
+affect it.
 """
 
 from __future__ import annotations
@@ -101,7 +102,7 @@ def main() -> None:
         for bits in BITS:
             CURRENT_BITS["bits"] = bits
             print(f"INT-PATH SWEEP {key} {sweep.bit_label(bits)}", flush=True)
-            split = sweep.prepare_split(dataset, bits)          # reuses the original query files
+            split = sweep.prepare_split(dataset, bits)          # reuses the dequantized-LUT sweep's query files
             assert str(split.files.test_query).startswith(str(OLD_ROOT / "queries"))
             summary, recalls = sweep.adcbq_measure(dataset, bits, split, args.cpu, args.force)
             summary["method"] = "calibrated_adcbq_int_query_path" if bits < 32 else "calibrated_adcbq"
@@ -119,7 +120,7 @@ def main() -> None:
                 for qi, v in enumerate(recalls)
             )
 
-    # comparison against the original (dequantize -> FP32 LUT) sweep, same queries
+    # comparison against the dequantize -> FP32 LUT sweep, same queries
     old_rows = sweep.read_csv(OLD_ROOT / "per_query_recall_t1.csv")
     old = {
         (r["dataset"], int(r["query_bits"]), int(r["split_query_id"])): float(r["recall_at_10"])

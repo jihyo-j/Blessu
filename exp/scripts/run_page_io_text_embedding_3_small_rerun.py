@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restartable four-method page-I/O rerun on MS MARCO text-embedding-3-small."""
+"""Restartable four-method page-I/O benchmark on MS MARCO text-embedding-3-small."""
 
 from __future__ import annotations
 

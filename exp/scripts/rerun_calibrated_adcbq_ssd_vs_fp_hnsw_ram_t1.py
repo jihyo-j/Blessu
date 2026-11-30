@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean T=1 rerun of calibrated ADC-BQ/SSD and resident FP32 HNSW."""
+"""T=1 measurement of calibrated ADC-BQ/SSD and resident FP32 HNSW."""
 
 from __future__ import annotations
 

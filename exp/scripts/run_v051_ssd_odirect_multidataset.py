@@ -87,8 +87,8 @@ def generated_index(key: str, kind: str, dim: int) -> Path:
     root = NVME_INDEX_ROOT / key
     suffix = "index" if kind.startswith("rabitq_") else "faiss"
     path = root / f"{key}.{kind}.d{dim}.M24.efC200.{suffix}"
-    # Early runs used a cosmetic .faiss suffix for generated RaBitQ files.
-    # Keep those files reusable while using .index for future builds.
+    # A generated RaBitQ file with a .faiss suffix is used when the .index file
+    # is absent; new builds use .index.
     legacy = root / f"{key}.{kind}.d{dim}.M24.efC200.faiss"
     if suffix == "index" and legacy.exists() and not path.exists():
         return legacy
@@ -131,10 +131,9 @@ def add(dataset: Dataset) -> None:
 def load_extra_datasets_from_manifest() -> None:
     """Register experiment-local datasets without changing the base matrix.
 
-    The manifest is opt-in through an environment variable so normal runs keep
-    the historical registry byte-for-byte.  This is used by queued campaigns
-    whose large converted inputs are created only after earlier experiments
-    have released their temporary SSD space.
+    The manifest is opt-in through an environment variable, so runs without it
+    use the base registry unchanged.  It serves campaigns whose large converted
+    inputs are created separately from the base matrix.
     """
     raw_path = os.environ.get("DISKVECLAB_EXTRA_DATASETS_MANIFEST", "").strip()
     if not raw_path:
@@ -310,7 +309,7 @@ add(
     )
 )
 
-# Sieun's Quora BGE-M3 embeddings.  Both arms contain the same Quora documents
+# Quora BGE-M3 embeddings.  Both arms contain the same Quora documents
 # and queries; the SYN arm applies an adapter trained on MSMARCO.
 for arm, model in (
     ("vanilla", "BGE-M3 vanilla"),
@@ -331,7 +330,7 @@ for arm, model in (
         )
     )
 
-# Sieun's Quora Qwen3 embeddings.
+# Quora Qwen3 embeddings.
 for arm, dim, model in (
     ("vanilla-qw06", 1024, "Qwen3-Embedding-0.6B"),
     ("vanilla-qw4", 2560, "Qwen3-Embedding-4B"),
@@ -352,7 +351,7 @@ for arm, dim, model in (
         )
     )
 
-# Sieun's Jina v2 base-en embeddings.
+# Jina v2 base-en embeddings.
 for key, corpus, stem in (
     ("dbpedia_jina768", "DBpedia", "dbpedia-entity_vanilla-jina"),
     ("msmarco_jina768", "MSMARCO", "msmarco-1m_vanilla-jina"),
@@ -372,7 +371,7 @@ for key, corpus, stem in (
         )
     )
 
-# Sieun's MSMARCO Jina v4 Matryoshka embeddings.  The prepared fbin files
+# MSMARCO Jina v4 Matryoshka embeddings.  The prepared fbin files
 # contain the first k components of the 2048D output; every benchmark path
 # normalizes those prefixes before cosine/IP indexing and search.
 for dim in (512, 1024, 2048):
@@ -392,7 +391,7 @@ for dim in (512, 1024, 2048):
         )
     )
 
-# Sieun's Natural Questions BGE-M3 embeddings.  The SYN arm uses the same
+# Natural Questions BGE-M3 embeddings.  The SYN arm uses the same
 # MSMARCO-trained adapter as the Quora SYN arm.
 for arm, model in (
     ("vanilla", "BGE-M3 vanilla"),
@@ -413,7 +412,7 @@ for arm, model in (
         )
     )
 
-# Sieun's Natural Questions Qwen3 embeddings.  The 4B-1024 arm is the
+# Natural Questions Qwen3 embeddings.  The 4B-1024 arm is the
 # separately materialized Matryoshka-truncated output from the 2560D model.
 for key, arm, dim, model in (
     ("nq_qwen06_1024", "vanilla-qw06", 1024, "Qwen3-Embedding-0.6B"),
@@ -441,7 +440,7 @@ for key, arm, dim, model in (
         )
     )
 
-# Sieun's 4096D modern-encoder panel for NQ and Quora.  ``vanilla-nem8``
+# 4096D modern-encoder panel for NQ and Quora.  ``vanilla-nem8``
 # is NVIDIA llama-embed-nemotron-8b and ``vanilla-e5m7`` is the
 # E5-Mistral-7B arm.  The same registry entries are consumed by the calibrated
 # ADC-BQ, RaBitQ, DiskANN, SPANN/PipeANN, and Elasticsearch runners.
@@ -471,7 +470,7 @@ for corpus, prefix, root in (
             )
         )
 
-# Sieun's MS COCO and FEVER BGE-M3 embeddings.  MS COCO only has a vanilla
+# MS COCO and FEVER BGE-M3 embeddings.  MS COCO only has a vanilla
 # arm; FEVER also has the MSMARCO-trained SYN adapter arm.
 add(
     ds(

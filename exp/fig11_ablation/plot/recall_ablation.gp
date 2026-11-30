@@ -1,17 +1,16 @@
 # recall_ablation — (left) Recall@10 vs QPS ablation, (right) per-query outcomes of calibrated BBQ
 # column width, square panels. MS MARCO Qwen 1,024.  left data: recall_ablation.dat; right: recall_groups.gp (make_recall_groups.py) ; Fixed/Calibrated from equal_pool_qd_fixed75_vs_calibrated.csv
 #   (efSearch 256, calibration target 0.99, 5,980 test queries)
-# previous version (QPS + target-vs-achieved): recall_ablation_v7.gp; target-vs-achieved moved to calibration.gp
 load "../../common/plot/common.gp"
 # style matched to f2: Carlito, ticks 6.5pt / labels 7pt; labelled ticks only, no mirrored ticks;
 # legend on top, one group centred over each panel; page cropped to the content
 FONT = "Carlito"; FT = 6.5; FL = 7.0
-TICMAJ = 0.6                             # shorter ticks (common.gp default 1.0)
+TICMAJ = 0.6                             # shorter ticks
 LM = 24.0; GM = 30.0; RM = 21.0
 PW = (COLW - LM - GM - RM) / 2.0
 PH = PW                                  # square panels
 PBOT = 18.0
-LEGB = 2.5                               # legend now inside the left panel
+LEGB = 2.5                               # legend inside the left panel
 W = COLW; H = PBOT + PH + 2.0 + LEGB; OUT = "recall_ablation"
 eval SETTERM
 
@@ -55,7 +54,7 @@ wx(x0,y) = x0 + WA*sin(2*pi*(y-(PBOT-WOV))/WL)
 
 eval PANEL(LM, PBOT, PW, PH)
 set logscale y
-set yrange [150:6000]   # 150 (was 250): room for the in-panel legend
+set yrange [150:6000]   # room for the in-panel legend
 set ytics ("500" 500, "1,000" 1000, "2,000" 2000, "5,000" 5000) nomirror offset 0.3,0; unset mytics
 set ylabel "QPS" font ",7" offset 1.2,0
 set xlabel "Recall\\@10" font ",7" offset 0,1.0

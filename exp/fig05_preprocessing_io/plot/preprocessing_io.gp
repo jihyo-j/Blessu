@@ -12,22 +12,21 @@ HATCHPT(x0,y0,x1,y1) = sprintf('do for [hk=0:int(((%g)-(%g)+(%g)-(%g))/HSP)+1] {
    x1, x0, y1, y0,  x0, y1, y0,  x0, x0,  y1, y0, x1, y1, y0, x1,  y0, y0)
 NROWS = 1
 XLABB = 25.5
-# legend row now sits at the very top, above the panel titles (10.5pt band)
-LEGBAND = 0.0   # legend now inside both panels (top-left)
+LEGBAND = 0.0   # legend inside both panels (top-left)
 FONT = "Carlito"          # same typeface as f1/f2 (this figure only)
 PHX = PW2 / 1.509          # plot-box aspect of f2a/f2b
 W = COLW; H = 0.5 + XLABB + PHX + TOPM + TTL + LEGBAND; OUT = "preprocessing_io"
 eval SETTERM
 PBB = 0.5 + XLABB
 
-YB1 = 0.6;  YB2 = 1.0;  YTOP = 70.0   # 70 (was 64): headroom for the in-panel legend
+YB1 = 0.6;  YB2 = 1.0;  YTOP = 70.0   # headroom for the in-panel legend
 HLO = 36.0*PHX/77.0; GAPB = 3.0; HUP = PHX - HLO - GAPB
 K1 = HLO/YB1; KG = GAPB/(YB2-YB1); K2 = HUP/(YTOP-YB2)
 fy(y) = y <= YB1 ? y*K1 : (y <= YB2 ? HLO + (y-YB1)*KG : HLO + GAPB + (y-YB2)*K2)
 gy(p) = p <= HLO ? p/K1 : (p <= HLO+GAPB ? YB1 + (p-HLO)/KG : YB2 + (p-HLO-GAPB)/K2)
 
-MBLUE = "#505050"    # monochrome (was C_BLUE #0A0AF0): solid prep, hatch and outlines in dark grey
-array MC[5] = [MBLUE, MBLUE, MBLUE, MBLUE, MBLUE]   # one blue for every method; text stays dark grey
+MBLUE = "#505050"    # monochrome: solid prep, hatch and outlines in dark grey
+array MC[5] = [MBLUE, MBLUE, MBLUE, MBLUE, MBLUE]   # one colour for every method; text stays dark grey
 set style line 9  lc rgb MBLUE lw LW
 set style line 10 lc rgb MBLUE lw LW
 set style textbox opaque noborder margins 0.15,0.1

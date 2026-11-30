@@ -2,8 +2,8 @@
 """Combine validated one-bit-budget T1 disk and Faiss curves.
 
 Only curves whose routing code is exactly d/8 bytes per database vector are
-accepted.  New d/8 Faiss backfill results take precedence over older 1024-D
-M128 results.  Missing curves are recorded in a separate coverage CSV rather
+accepted.  d/8 Faiss backfill results take precedence over 1024-D M128
+results.  Missing curves are recorded in a separate coverage CSV rather
 than being silently substituted with an incompatible result.
 """
 
@@ -326,7 +326,7 @@ def faiss_curves(
             validate_curve(key, rows, specs[key[0]], explicit_code_bytes=True)
             curves[key] = (rows, source_group, path)
 
-    # Highest priority: the corrected non-1024 backfill currently in progress.
+    # Highest priority: the d/8 non-1024 backfill.
     ingest_exact(NEW_D8, "faiss_d8_non1024_backfill")
     # The runner rewrites its consolidated summary in dataset order after a
     # restart.  Read fully durable raw curves as well so live aggregation never
@@ -359,7 +359,7 @@ def faiss_curves(
                     )
                     break
     notes.append(f"Completed raw backfill curves added: {raw_added}")
-    # The newer NQ/Quora OpenAI campaign already used 192-byte d/8 codes.
+    # The NQ/Quora OpenAI campaign uses 192-byte d/8 codes.
     before = set(curves)
     if OPENAI_NQ_QUORA_D8.is_file():
         grouped: dict[tuple[str, str], list[dict[str, str]]] = {}
@@ -372,7 +372,7 @@ def faiss_curves(
             curves[key] = (rows, "openai_nq_quora_d8", OPENAI_NQ_QUORA_D8)
     notes.append(f"OpenAI NQ/Quora exact curves added: {len(set(curves) - before)}")
 
-    # Existing M128 curves are exactly d/8 only for 1024-D datasets.  Use the
+    # M128 curves are exactly d/8 only for 1024-D datasets.  Use the
     # R selected by the joint ef/R calibration, then retain its full 20-point curve.
     selections: dict[tuple[str, str], int] = {}
     legacy_name = {"pq8m128": "pq8d8", "opq8m128": "opq8d8"}
@@ -400,7 +400,7 @@ def faiss_curves(
         key = (dataset, canonical)
         if key in curves:
             continue
-        # Older calibrated sweeps omit ef values below the selected R because
+        # These calibrated sweeps omit ef values below the selected R because
         # those operating points cannot supply R rerank candidates.  Preserve
         # the complete measured suffix (typically 7, 10, or 20 points).
         validate_curve(

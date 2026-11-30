@@ -3,7 +3,7 @@
 
     sec3_derived.py [harness_dir] [results/sec3_derived.csv]
 
-Reads only harness/out/*.json and harness/work/*_perq.npz (Sieun Kim's BBQETA outputs, copied verbatim).
+Reads only harness/out/*.json and harness/work/*_perq.npz.
 Writes rows (source, key, value) in the same schema as sec3_values.csv:
 
 * eta.spearman.*   Spearman(eta, p95 R*) from src/tables.py diagnostics(): eta_agg() over every
@@ -32,7 +32,7 @@ add = lambda src, key, v: rows.append((src, key, repr(float(v))))
 
 # eta diagnostic, exactly as tables.diagnostics() (i) and (iii).
 # Two scopes: "eta.*" over every configuration of the sweep (20, including the two ada-002 ones), and "eta.paper.*" over
-# the 18 configurations without ada-002, the set on which the manuscript's Sec 3 statistics reproduce.
+# the 18 configurations without ada-002, the set the paper's Sec 3 statistics are computed on.
 ADA = ("msmarco_ada2", "dbpedia_ada2")
 
 
@@ -70,7 +70,7 @@ for f in sorted((HARNESS / "work").glob("*_perq.npz")):
         add(f.name, f"perq.{key}.{arm}.n", len(r))
 
 # variance decomposition: levels.py's own design (its 7 settings, one of them ada-002), and the same design without
-# the ada-002 setting, which reproduces the manuscript's shares
+# the ada-002 setting, which gives the paper's shares
 for tag, keys in (("levels.7settings", levels.TAB), ("levels.paper", [k for k in levels.TAB if k not in ADA])):
     d = levels.decompose(keys, levels.DEPLOYABLE)
     for t in ("query", "setting", "arm", "interaction"):

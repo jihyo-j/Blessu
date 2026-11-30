@@ -71,7 +71,7 @@ def target_datasets() -> list[base.Dataset]:
 
 
 def available_datasets(requested: list[str] | None = None) -> list[base.Dataset]:
-    """Keep the old default while accepting explicit shared-registry keys."""
+    """Default to the NQ/Quora targets while accepting explicit shared-registry keys."""
     if requested:
         missing = sorted(set(requested) - set(base.DATASETS))
         if missing:

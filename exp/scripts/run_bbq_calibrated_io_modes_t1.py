@@ -10,9 +10,9 @@ exact FP32 candidate-fetch path changes:
 * async_batch_overlap: the same batch I/O overlapped with the next query's
   resident ADC-BQ graph traversal.
 
-This runner is restartable.  It covers the existing MSMARCO Qwen-1024 data and
-the latest MSMARCO OpenAI text-embedding-3-small (1536-D) data prepared for the
-main OpenAI/BEIR campaign.
+This runner is restartable.  It covers the MSMARCO Qwen-1024 data and the
+MSMARCO OpenAI text-embedding-3-small (1536-D) data prepared for the main
+OpenAI/BEIR campaign.
 """
 
 from __future__ import annotations

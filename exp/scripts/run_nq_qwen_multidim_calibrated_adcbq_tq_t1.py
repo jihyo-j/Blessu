@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Remeasure per-ef calibrated ADC-BQ and TurboQuant on NQ Qwen dimensions.
+"""Measure per-ef calibrated ADC-BQ and TurboQuant on NQ Qwen dimensions.
 
 The three Qwen embedding dimensions use the existing held-out split
 (1,000 calibration queries, seed 11, remaining queries for test).  At every
-efSearch independently, ADC-BQ uses the latest split-conformal protocol to
+efSearch independently, ADC-BQ uses the split-conformal protocol to
 fit a threshold that retains all ten exact-FP nearest candidates inside the
 ADC candidate pool with target probability 0.99.
 
 TurboQuant first sweeps fixed rerank budgets on calibration queries.  For
 each dataset, the selected R is the maximum-QPS point on the joint (ef, R)
 Pareto frontier that reaches Recall@10 >= 0.99.  The selected R is then
-remeasured for three rounds on held-out test queries.  Compressed codes are
+measured for three rounds on held-out test queries.  Compressed codes are
 resident and exact FP32 reranking uses one O_DIRECT io_uring batch per query.
 """
 

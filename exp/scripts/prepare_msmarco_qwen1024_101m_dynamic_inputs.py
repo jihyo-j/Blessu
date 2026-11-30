@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Prepare the calibrated ADC-BQ 1M + {10M,30M,50M,100M} run.
 
-The initial 1M corpus is the existing MS MARCO passage set.  Insertions are
-the fixed-seed shuffled prefixes of the new MS MARCO v2.1 100M corpus.  Both
+The initial 1M corpus is the MS MARCO passage set.  Insertions are the
+fixed-seed shuffled prefixes of the MS MARCO v2.1 100M corpus.  Both
 were encoded by Qwen3-Embedding-0.6B at 1024 dimensions and L2 normalized.
 
 The v2.1 corpus already has exact top-100 results for all 4,552 queries at
-10M/30M/50M/100M.  We compute exact top-100 only for the old 1M base, merge
+10M/30M/50M/100M.  We compute exact top-100 only for the 1M base, merge
 the two exact lists, and write top-10 GT for the combined 11M/31M/51M/101M
 corpora.  The combined aligned fbin is materialized in tmpfs for the dynamic
 runner and exact-FP reranking.

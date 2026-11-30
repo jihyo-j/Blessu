@@ -1,6 +1,6 @@
 # recall_k — QPS vs Recall@k for k = 30 / 50 / 100 on NQ Qwen 1,024 (t=1)
 # data: recall_k.dat (make_recall_k_dat.py <nq_inmemory_fp_hnsw_recall_k30_50_100_t1/nq_recall_k30_50_100_with_inmemory_fp.csv>)
-#   (= previous 3-method rows unchanged + FP32 in-memory HNSW rows from summary_t1.csv of that run)
+#   (BBQ / TurboQuant 1bit / RaBitQ 1bit rows + FP32 in-memory HNSW rows)
 #   BBQ: per-ef pool-top-k split-conformal rerank (target 0.99); TurboQuant 1bit: fixed FP rerank 160/320/512;
 #   RaBitQ 1bit: c16 + native adaptive FP rerank (sync pread). Curves: PCHIP through the markers.
 load "../../common/plot/common.gp"
@@ -10,7 +10,7 @@ FONT = "Carlito"; FT = 6.5; FL = 7.0
 LM3 = 23.0; G3 = 9.0; RM3 = 7.0
 PW3 = (COLW - LM3 - RM3 - 2*G3) / 3.0
 PBOT = 17.5; LEGB = 16.5
-PHK = 55.0                                  # panel height (was PH2 = 77)
+PHK = 55.0                                  # panel height
 W = COLW; H = PBOT + PHK + 1.5 + LEGB; OUT = "recall_k"
 eval SETTERM
 

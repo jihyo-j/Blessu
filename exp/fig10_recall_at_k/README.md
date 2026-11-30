@@ -14,7 +14,7 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 
 ## Stored results
 
-Result files behind the figure (copied verbatim from the original run):
+Result files behind the figure:
 
 - `results/inmemory_fp_hnsw_manifest.json`
 - `results/inmemory_fp_hnsw_summary_t1.csv`

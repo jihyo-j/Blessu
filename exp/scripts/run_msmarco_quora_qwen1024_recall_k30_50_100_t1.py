@@ -254,11 +254,11 @@ def ensure_exact_msmarco_top100(build_threads: int, force: bool) -> Path:
             for qi in range(nq)
         ]
     )
-    # The historical k=10 file differs slightly from a fresh exhaustive
-    # IndexFlatIP run (about 0.26% of neighbours on this host), likely from
-    # numeric/tie-handling differences in its original generator.  The new
-    # k=100 file is itself exhaustive over the current FP32 corpus, so use the
-    # old file as a high-overlap provenance check rather than as ground truth.
+    # The k=10 ground-truth file differs slightly from an exhaustive
+    # IndexFlatIP run (about 0.26% of neighbours), likely from
+    # numeric/tie-handling differences in its generator.  The k=100 file
+    # computed here is exhaustive over the FP32 corpus, so the k=10 file is
+    # used only as a high-overlap consistency check, not as ground truth.
     if overlap < 0.995:
         raise RuntimeError(f"new MS MARCO GT disagrees with existing top-10: {overlap}")
     write_matrix(MSMARCO_TOP100_GT, ids)

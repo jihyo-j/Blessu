@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regenerate this figure from ../results (gnuplot >= 5.4, font "Liberation Sans", python3 + numpy).
-# GT: MS MARCO Qwen-1024 uses the corrected exact-cosine GT (2026-11-28 GT fix). results/exact_cosine_aligned
+# GT: MS MARCO Qwen-1024 uses the exact-cosine GT. results/exact_cosine_aligned
 # has the same top-10 sets as RaBitQ-Library/experiment/gt_exact_fix/msmarco_qwen1024/*.gt_exact_cos.k100.ibin.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"

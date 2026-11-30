@@ -11,7 +11,7 @@ export THIRD_PARTY="${THIRD_PARTY:-${BBQ_ROOT}/third_party}"
 export FAISS_ROOT="${FAISS_ROOT:-${THIRD_PARTY}/faiss}"
 export FAISS_BUILD="${FAISS_BUILD:-${FAISS_ROOT}/build/faiss}"        # holds libfaiss_avx2.{a,so}
 export BLAS_LIB="${BLAS_LIB:-}"                                      # directory of libopenblas, if not on the default path
-export CONDA_LIB="${BLAS_LIB}"                                       # older name of BLAS_LIB used by some runners
+export CONDA_LIB="${BLAS_LIB}"                                       # alias of BLAS_LIB read by some runners
 
 # --- compared systems (exp/baselines/README.md: pinned commit + patch for each) -------------
 export DISKVECLAB_ROOT="${DISKVECLAB_ROOT:-${THIRD_PARTY}/DiskVecLab}"

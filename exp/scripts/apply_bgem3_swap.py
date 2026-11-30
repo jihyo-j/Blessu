@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Swap the two BGE arms of the paper tables for their BGE-M3 re-measurements.
+"""Swap the two BGE arms of the paper tables for their BGE-M3 measurements.
 
 msmarco_bge1024 -> msmarco_bgem3_1024 and sieun_dbpedia_entity_bge_large1024_beir400 -> dbpedia_bgem3_1024, using
 latest_bgem3_swap/rows_t{1,24}.csv (build_bgem3_swap_rows.py).  In each table the new rows take the place of the old
@@ -17,14 +17,14 @@ HERE = Path(__file__).resolve().parent
 SWAP = {"msmarco_bge1024": "msmarco_bgem3_1024",
         "sieun_dbpedia_entity_bge_large1024_beir400": "dbpedia_bgem3_1024"}
 TABLES = {
-    1: ["fig09_20_overall_t1/results/recall_qps_as_printed_t1.csv",
-        "fig09_20_overall_t1/results/recall_qps_as_printed_t1.gtfix.csv",
-        "fig09_20_overall_t1/results/recall_qps_all_latest_t1.csv"],
-    24: ["fig21_overall_t24/results/recall_qps_all_latest_t24.csv",
-         "fig21_overall_t24/results/recall_qps_all_latest_t24.gtfix.csv"],
+    1: ["fig09_21_overall_t1/results/recall_qps_as_printed_t1.csv",
+        "fig09_21_overall_t1/results/recall_qps_as_printed_t1.gtfix.csv",
+        "fig09_21_overall_t1/results/recall_qps_all_latest_t1.csv"],
+    24: ["fig22_overall_t24/results/recall_qps_all_latest_t24.csv",
+         "fig22_overall_t24/results/recall_qps_all_latest_t24.gtfix.csv"],
 }
-COVERAGE = {1: "fig09_20_overall_t1/results/coverage_latest_t1.csv",
-            24: "fig21_overall_t24/results/coverage_latest_t24.csv"}
+COVERAGE = {1: "fig09_21_overall_t1/results/coverage_latest_t1.csv",
+            24: "fig22_overall_t24/results/coverage_latest_t24.csv"}
 
 
 def read(path: Path) -> tuple[list[str], list[dict[str, str]], str]:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rerun the Recall@10>=0.99 ADC-BQ/TQ1+ points with I/O timing.
+"""Measure the Recall@10>=0.99 ADC-BQ/TQ1+ points with I/O timing.
 
 Compressed codes and HNSW stay resident.  Each query's fixed exact-FP set is
 submitted as one io_uring batch.  ``rerank_io_wait_seconds`` accumulates only

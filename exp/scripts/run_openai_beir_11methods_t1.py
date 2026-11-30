@@ -168,7 +168,7 @@ class Campaign:
                 cpu=self.args.cpu,
                 cleanup_indexes=False,
             )
-            # The two RaBitQ RAM indexes are no longer needed by later phases.
+            # The two RaBitQ RAM indexes are not needed by later phases.
             for name in ("b1_index", "b7_index"):
                 path = Path(str(spec[name]))
                 if path.is_file():

@@ -38,7 +38,7 @@ def rfmt(v):
 
 
 def table3(R):
-    """Table 3 replacement: one row per configuration, ADC-BQ as the quantizer."""
+    """Table 3: one row per configuration, ADC-BQ as the quantizer."""
     L = ["| Corpus | Encoder | d | N | nq | kappa | beta | beta(10-100) | eta | eta(10-100) | z10 | p95 R* | CR@30 | CR@80 |",
          "|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|"]
     for k in ORDER:
@@ -140,7 +140,7 @@ if __name__ == "__main__":
 
 
 def tex_table3(R):
-    """Paste-ready replacement for Table 3, grouped by the factor that varies."""
+    """Paste-ready Table 3, grouped by the factor that varies."""
     rows = {"qwen": [], "bge": [], "classic": []}
     for k in ORDER:
         if k not in R or "adc_bq" not in R[k]["arms"]:

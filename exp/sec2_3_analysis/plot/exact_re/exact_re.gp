@@ -1,6 +1,6 @@
 # exact_re — candidate recall vs. reranking budget R (left) and the
 # minimum budget needed to reach a target recall (right).  Sec. 3.
-# data: exact_re.dat (recovered from the original figure)
+# data: exact_re.dat
 load "../../../common/plot/common.gp"
 NROWS = 3                              # legend rows (2 rows would be 265pt wide)
 BOT = 37.0                             # room under the panels: rotated bar labels (> XLAB)

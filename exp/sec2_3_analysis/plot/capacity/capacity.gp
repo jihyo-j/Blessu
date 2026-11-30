@@ -1,5 +1,5 @@
 # capacity — index size vs number of vectors, d = 1024 / 4096 (Sec. 2)
-# data: capacity.dat (recovered from the original figure)
+# data: capacity.dat
 load "../../../common/plot/common.gp"
 NROWS = 1
 W = COLW; H = PB(NROWS) + PH2 + TOPM + TTL; OUT = "capacity"

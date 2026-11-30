@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Per-ef calibrated ADC-BQ at target mean Recall@10=0.99.
 
-This intentionally does not reuse the legacy single-tau calibration.  For
+This intentionally does not reuse the single-tau calibration.  For
 every dataset and every efSearch value, it collects calibration candidates,
 fits a fresh query-adaptive threshold with the randomized-index split-
 conformal mean-recall rule, and evaluates that threshold on the common

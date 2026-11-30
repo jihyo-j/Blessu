@@ -3,7 +3,7 @@
 #   gnuplot f1.gp                 ->  f1.pdf  (both panels on one canvas)
 #   gnuplot -e 'PART="a"' f1.gp   ->  f1a.pdf (panel (a) alone, same size as in f1.pdf)
 #   gnuplot -e 'PART="b"' f1.gp   ->  f1b.pdf (panel (b) alone, same size as in f1.pdf)
-NAVY = "#0A0AF0"; UNRS = "#5A5A5A";   # dark grey: Modern (swapped with Unresolved, which is white)
+NAVY = "#0A0AF0"; UNRS = "#5A5A5A";   # dark grey: Modern; Unresolved is white
  CONV = "#C9C9C9"; HRULE= "#B4B4B4"; INK = "#262626"
 XLO = 2021.45; XHI = 2025.55
 MODP = 4; OTHP = 2
@@ -11,7 +11,7 @@ MODP = 4; OTHP = 2
 W   = 3.3437                     # \columnwidth [in]
 PWA = W/2; PWB = W/2            # equal canvases: f1a and f1b scale identically side by side
 ML = 0.540; MR = 0.095; MB = 0.235; MT = 0.060
-BH = 0.8158                      # plot-box height, as before (1.6384in panel, aspect 1.23)
+BH = 0.8158                      # plot-box height (1.6384in panel, aspect 1.23)
 PH = BH + MB + MT
 H  = PH
 YLXPT = 20.0                     # y-title centre, pt from the panel's left edge

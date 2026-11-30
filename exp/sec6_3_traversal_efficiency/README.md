@@ -16,7 +16,7 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 
 ## Stored results
 
-Result files behind the figure (copied verbatim from the original run):
+Result files behind the figure:
 
 - `results/calibration/msmarco_qwen1024/calibration_target099.json`
 - `results/clean_rerun_20261110_cpu20/dbpedia_qwen1024/adcbq_ssd_per_ef_target099/ef1024.csv`

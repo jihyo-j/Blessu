@@ -70,9 +70,9 @@ DATASETS = (
 )
 PROTOCOL = "per-ef-pool-top10-split-conformal"
 
-# First-stage codec.  TurboQuant keeps the historical result directory; the
-# Faiss PQ/OPQ baselines (both 128 B = d/8 per 1024-d vector) reuse the exact
-# same calibration/test protocol under their own result roots.
+# First-stage codec.  The Faiss PQ/OPQ baselines (both 128 B = d/8 per 1024-d
+# vector) use the same calibration/test protocol as TurboQuant under their own
+# result roots.
 METHODS = {
     "qdranttq1": ("turboquant_tq1_calibrated",
                   "TurboQuant TQ1+ calibrated adaptive rerank",
@@ -91,7 +91,7 @@ def select_method(method: str, tag: str | None = None) -> None:
     """Point every output path at the method's (optionally tagged) result root.
 
     A tag keeps runs on a different HNSW graph (``--graph-override``) apart from
-    the historical results, including the paired ADC-BQ outputs.
+    the untagged results, including the paired ADC-BQ outputs.
     """
     global METHOD, RESULT_ROOT, CALIBRATION_ROOT, RAW_ROOT, SUMMARY, STATUS
     global ADC_RESULT_ROOT, ADC_CALIBRATION_ROOT, ADC_RAW_ROOT, ADC_SUMMARY

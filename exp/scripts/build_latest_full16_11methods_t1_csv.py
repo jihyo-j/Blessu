@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export current matched T1 curves, including FP32 HNSW RAM.
+"""Export matched T1 curves, including FP32 HNSW RAM.
 
 Reuse the source selection for the ten-method export, including the 1M
 DBpedia BGE BEIR-400 backfill. SPANN and Elasticsearch BBQ are excluded.

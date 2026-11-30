@@ -208,8 +208,8 @@ def benchmark_dataset(
                     "fp_vectors_per_query_mean": float(result["adaptive_rerank_count_mean"]),
                     "fp_4k_pages_per_query_mean": submitted_bytes_per_query / PAGE_BYTES,
                     "total_4k_pages_per_query_mean": submitted_bytes_per_query / PAGE_BYTES,
-                    # These legacy columns store selected-vector count
-                    # percentiles, matching the existing summary schema.
+                    # These pages_4k_* columns hold selected-vector count
+                    # percentiles (column names of the summary schema).
                     "pages_4k_p95": float(result["adaptive_rerank_count_p95"]),
                     "pages_4k_p99": float(result["adaptive_rerank_count_p99"]),
                     "pages_4k_max": float(result["adaptive_rerank_count_max"]),

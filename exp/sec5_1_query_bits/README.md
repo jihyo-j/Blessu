@@ -15,7 +15,7 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 
 ## Stored results
 
-Result files behind the figure (copied verbatim from the original run):
+Result files behind the figure:
 
 - `results/fp32_saturation_t1.csv`
 - `results/manifest.json`

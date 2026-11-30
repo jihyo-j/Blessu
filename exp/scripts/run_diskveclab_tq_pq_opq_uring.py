@@ -63,15 +63,15 @@ METHODS = (
     Method("opq8m128", "Faiss OPQ-PQ8-M128 + FP@60", 60),
 )
 
-# These two datasets already have byte-identical resident codecs from the
-# earlier native-code experiment.  Reuse them without copying.
+# These two datasets reuse byte-identical resident codecs of the native-code
+# experiment without copying.
 PREBUILT_DATASET_NAMES = {
     "nq_qwen06_1024": "nq_qwen1024",
     "msmarco_qwen1024": "msmarco_qwen1024",
 }
 
-# The historical Qwen-1024 codecs are M=128, which is also exactly d/8 for
-# 1024-dimensional vectors.  New exact-one-bit names may therefore reuse only
+# The prebuilt Qwen-1024 codecs are M=128, which is also exactly d/8 for
+# 1024-dimensional vectors.  Exact-one-bit names may therefore reuse only
 # those byte-identical files; other dimensions always get their own codec.
 PREBUILT_METHOD_NAMES = {
     "qdranttq1": "qdranttq1",

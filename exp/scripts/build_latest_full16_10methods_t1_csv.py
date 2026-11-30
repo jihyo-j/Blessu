@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Build the latest matched T=1 CSV for 4 corpora x 4 encoders x 10 methods.
+"""Build the matched T=1 CSV for 4 corpora x 4 encoders x 10 methods.
 
-The five retained one-bit-budget baselines are read from the current d/8
-master.  The other five methods are read from the main T1 matrix, except that
-all four OpenAI panels use the newer text-embedding-3-small measurements.
-SPANN and Elasticsearch BBQ are excluded.  The legacy 99K DBpedia-BGE panel
-and all digitized plot points are deliberately excluded.
+The five one-bit-budget baselines are read from the d/8 master.  The other
+five methods are read from the main T1 matrix, except that all four OpenAI
+panels use the text-embedding-3-small measurements.  SPANN and Elasticsearch
+BBQ are excluded.  The 99K DBpedia-BGE panel and all digitized plot points
+are deliberately excluded.
 """
 
 from __future__ import annotations

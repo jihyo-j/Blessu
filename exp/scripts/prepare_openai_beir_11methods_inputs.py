@@ -237,7 +237,7 @@ def bge_large_beir400_spec(output_root: Path) -> dict[str, object]:
         "corpus": "DBpedia",
         "model": "BGE-large-en-v1.5 (BEIR-400)",
         "dim": 1024,
-        # Match the existing main-matrix DBpedia protocol: 200 calibration
+        # Match the main-matrix DBpedia protocol: 200 calibration
         # queries and a disjoint 200-query held-out measurement split.
         "calibration_rows": 200,
         "source_train": str(BGE_ROOT / "dbpedia-entity__vanilla-bgel_docs.npy"),

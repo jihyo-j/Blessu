@@ -10,7 +10,7 @@ the stored vectors; everything downstream should refuse to run below ~0.99.
 Measured gate values: Qwen3-0.6B 0.99992 on MS MARCO and 0.99994 on Quora
 (residual is fp16 storage).  BGE-large on DBpedia FAILS at 0.34 - the released
 query set has 400 rows against BEIR's 467, so the orders do not correspond and
-the mapping is still unknown.
+the mapping is unknown.
 
 Needs torch + transformers (not required by the rest of the harness).
 Model weights are fetched through the Hugging Face cache ($HF_HOME if set).

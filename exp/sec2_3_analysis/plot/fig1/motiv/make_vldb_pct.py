@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Derive the stacked-bar percentages from the group counts.
 
-vldb_pct.dat used to be maintained by hand next to vldb_corpora.dat, which is
-how its slab order drifted away from the legend's.  Regenerate it instead:
+vldb_pct.dat is generated from vldb_corpora.dat, so its slab order follows the
+legend's:
 
     python3 make_vldb_pct.py > vldb_pct.dat        (run from plot/fig1/motiv/)
 
@@ -29,7 +29,7 @@ for line in SRC.read_text().splitlines():
         cum.append(run)
     pct = 100.0 * int(modern) / n
     # No percent sign: the y axis already reads "Dataset share (%)", and at a
-    # 19.4pt bar "19.8%" is 20.6pt wide, so the sign pushed the white glyphs
+    # 19.4pt bar "19.8%" is 20.6pt wide, so the sign would push the white glyphs
     # off the slab and onto the white page.
     label = "" if int(modern) == 0 else (f"{pct:.0f}" if abs(pct - round(pct)) < 0.05
                                          else f"{pct:.1f}")

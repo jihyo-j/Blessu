@@ -158,7 +158,7 @@ def mrl_specs(build_threads: int) -> list[dict[str, object]]:
     run(
         [
             # Use the runner environment here: its FAISS is linked against
-            # the bundled OpenBLAS.  The legacy hnsw environment resolves a
+            # the bundled OpenBLAS.  The hnsw environment resolves a
             # mixed-version system MKL and fails during larger exact searches.
             sys.executable,
             str(MRL_PREPARE),
@@ -220,8 +220,6 @@ def configure_calibrated(
     calibrated.ADC_SUMMARY = (
         result_root / f"adcbq_pool_top10_target99_per_ef_t{search_threads}.csv"
     )
-    # v2 results use FP sidecars built with the source payload offset checked.
-    # Keep any pre-fix CSVs untouched and never consider them reusable.
     calibrated.TQ_RAW_ROOT = result_root / "tq_raw_v2"
     calibrated.TMP_ROOT = external_root / "tq_work"
     calibrated.FIGURE_ROOT = result_root / "figures"
@@ -410,7 +408,7 @@ def run_one(
     adc_rows = calibrated.run_adcbq(args)
     tq_rows, _ = calibrated.run_turboquant(args)
 
-    # TurboQuant no longer needs the ADC graph.  Releasing it before the two
+    # The ADC graph is not needed after TurboQuant.  Releasing it before the two
     # RaBitQ builds materially lowers peak SSD usage for the 100M arm.
     if cleanup_indexes and bool(spec.get("owned_indexes", True)):
         remove_owned(dataset.adcbq_index, external_base)

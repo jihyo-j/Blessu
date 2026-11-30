@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """DBpedia BGE-M3 arm of the main matrix: same methods/arguments as the MS MARCO BGE-M3 campaign.
 
-Replaces the paper's DBpedia BGE arm, which used BAAI/bge-large-en-v1.5 (``vanilla-bgel``),
+Replaces the DBpedia BGE arm, BAAI/bge-large-en-v1.5 (``vanilla-bgel``),
 with BAAI/bge-m3 embeddings of the same 1M DBpedia-entity corpus.  Everything except the
 inputs is inherited from ``run_msmarco_bgem3_campaign.py`` (M=24, efC=200, 20-point ef grid,
 3 rounds, d/8-byte codes, T=1 and T=24, same phase order and cleanup).  The 1M DBpedia-entity
@@ -10,7 +10,7 @@ the qwen1024/e5mistral4096 1M DBpedia arms used 100/300).
 
 The source is located by encoder, not by file name: the first ``*_manifest.json`` under
 SEARCH_ROOTS whose corpus is dbpedia-entity and whose encoder_hf_id is BAAI/bge-m3; failing that,
-sieun's export in SIEUN_EXPORT (adapted to the same manifest fields).
+the export in SIEUN_EXPORT (adapted to the same manifest fields).
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ SEARCH_ROOTS = (
     Path(f"{BBQ_DATA2}/SYN/emb"),
     Path(BBQ_DATA2),
 )
-# sieun's export of 2026-11-29 (BEIR dbpedia-entity test, 400 queries; 1M docs = all 40,724 qrels docs + seed-42
+# BGE-M3 export (BEIR dbpedia-entity test, 400 queries; 1M docs = all 40,724 qrels docs + seed-42
 # random fill; title + ' ' + text, max_len 512, no query instruction; fp16 unit-normalised).  Its rows are NOT in
 # the order of SYN/emb/dbpedia-entity__vanilla-bgel_docs.npy (same 400 queries in the same order); the exact GT
 # is recomputed from these vectors, so the row order does not matter.

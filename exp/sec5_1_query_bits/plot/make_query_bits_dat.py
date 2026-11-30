@@ -1,6 +1,6 @@
 # query_bits data: query-side bit-width sweep (efSearch 256, t=1), NQ / Quora Qwen 1,024.
 # argv[1] = summary_t1.csv, argv[2] = query_improvement_transitions_t1.csv
-# (experiment/nq_quora_qwen1024_query_bitwidth_sweep_t1/). Values copied, not recomputed.
+# (experiment/nq_quora_qwen1024_query_bitwidth_sweep_t1/).
 import csv, sys
 S = list(csv.DictReader(open(sys.argv[1]))); T = list(csv.DictReader(open(sys.argv[2])))
 BITS = [2, 4, 8, 16, 32]

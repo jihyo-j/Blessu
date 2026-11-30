@@ -1,12 +1,10 @@
 # Figure 1 (Section 1), one PDF per panel.
 #
-# This figure deliberately does NOT follow house.gp: the original
-# Figure 1 design is kept as it was -- thin left/bottom border,
-# unmirrored short ticks, its own type sizes, the grey ramp with a hatched
-# "unresolved" slab and the navy download line.  The only changes are
-# structural: the two panels are separate PDFs so they can be LaTeX
-# subfigures, the in-figure titles are gone (they are subcaptions now), and
-# the key is its own strip shared by the figure.
+# This figure deliberately does NOT follow house.gp: it has its own design --
+# thin left/bottom border, unmirrored short ticks, its own type sizes, the
+# grey ramp with a hatched "unresolved" slab and the navy download line.  The
+# two panels are separate PDFs so they can be LaTeX subfigures, the titles
+# are subcaptions, and the key is its own strip shared by the figure.
 #
 # Panel (b) covers 2022-2025: 193 evaluation groups from 40 papers.  The
 # caption has to carry those two numbers, not the six-year 361/71.
@@ -23,9 +21,8 @@ INK  = "#262626"
 XLO = 2021.45
 XHI = 2025.55
 
-# 0.49\columnwidth printed; the box keeps the original 1.149 x 0.934in shape,
-# narrowed only by the right margin a standalone panel needs for its last
-# tick label, which the shared canvas used to absorb in the gutter.
+# 0.49\columnwidth printed; the box is 1.149 x 0.934in, narrowed only by the
+# right margin a standalone panel needs for its last tick label.
 PW = 1.6384
 ML = 0.540; MR = 0.095; MB = 0.380; MT = 0.060
 BW = PW - ML - MR
@@ -69,12 +66,12 @@ do for [i=1:6] {
 set xtics font ",6.5" offset 0,0.4 scale 0
 set style textbox opaque fc rgb "white" noborder margins 0.6,0.1
 # axes, tick labels and the y label are drawn once (in the last pass): drawing
-# them in every pass stacked the anti-aliased text and made it look bold
+# them in every pass stacks the anti-aliased text and makes it look bold
 save set "axes_f1b.tmp"
 set multiplot
 unset border; set format x ""; set format y ""; set tics scale 0; unset ylabel; unset label 90
 set xtics ("" 2022); set ytics ("" 0)
-set style fill pattern MODP border lc rgb HRULE   # Unresolved: black diagonals (pattern swapped with Modern)
+set style fill pattern MODP border lc rgb HRULE   # Unresolved: black diagonals
 plot "motiv/vldb_pct.dat" u 1:5 w boxes lc rgb INK notitle
 set style fill solid 1.0 noborder
 plot "motiv/vldb_pct.dat" u 1:4 w boxes lc rgb CONV notitle, \

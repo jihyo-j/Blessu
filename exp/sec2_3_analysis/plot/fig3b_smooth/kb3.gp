@@ -3,7 +3,7 @@
 # -- holding k answers needs at least k candidates -- and leaves the slack the
 # code has to be given, which is what varies between representations.
 #
-# The axis break is kept, but it now separates a band the Transformer
+# The axis break separates a band the Transformer
 # configurations share (one decade, 1.2 to 8.6) from the two non-learned
 # controls.  GIST falls across the panel because its R* saturates at the
 # corpus size, so dividing by k drives the ratio down; that is a ceiling, not

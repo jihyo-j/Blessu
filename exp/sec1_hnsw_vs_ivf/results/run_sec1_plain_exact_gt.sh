@@ -15,7 +15,7 @@ GTL=$S/$TAG.test.gt.ibin
 TRAIN=${BBQ_DATA}/qwen/msmarco-1m__vanilla-qwen06b_train.fbin
 ALIGNED=${BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/msmarco_qwen1024.fp32.header4096.fbin
 G=${BBQ_DATA}/msmarco_qwen1024_scale_v014/indexes/faiss_adcbq/msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw.n1000000.d1024.M24.efC200.faiss
-IVF=gt_exact_fix/$K/rerun/sec1_ivf/ext/adcbq_ivf/$K/$K.adcbq_int16_fastscan.ivf977.faiss  # rebuilt; reproduces the stored run
+IVF=gt_exact_fix/$K/rerun/sec1_ivf/ext/adcbq_ivf/$K/$K.adcbq_int16_fastscan.ivf977.faiss  # reproduces the stored run
 export OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 N0=(numactl --cpunodebind=0 --membind=0)
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Remeasure only TurboQuant query setup and merge it into the T=1 inputs."""
+"""Measure only TurboQuant query setup and merge it into the T=1 inputs."""
 
 from __future__ import annotations
 

@@ -54,7 +54,7 @@ def grams_c(A, mA, B, mB, ch=CH):
     Centring before the product rather than subtracting N*mA (x) mB afterwards:
     for a degenerate code (GIST, where sign(x) is the same vector for every
     document) the raw product and its correction agree to 10 digits, so the
-    variance came out as pure rounding noise and kappa as a meaningless 0.995.
+    variance comes out as pure rounding noise and kappa as a meaningless 0.995.
     """
     G = np.zeros((A.shape[1], B.shape[1]), dtype=np.float64)
     for lo in range(0, A.shape[0], ch):

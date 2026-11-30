@@ -21,7 +21,7 @@ RESULT_ROOT = Path(
 )
 SEED = 11
 
-# Calibration sizes preserve the already fitted ADC-BQ protocol.  Every other
+# Calibration sizes follow the ADC-BQ calibration protocol.  Every other
 # method is evaluated only on the exact remaining test rows.
 CALIBRATION_ROWS = {
     "nq_bge_m3_vanilla": 1000,

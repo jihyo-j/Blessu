@@ -42,14 +42,13 @@
 
 #include <fcntl.h>
 
-// ---------------------------------------------------------------------------
 // Integer query path (query bit-width sweep).  When g_int_query_bits = B > 0,
 // the int16 nibble LUT is built from the B-bit integer query codes with integer
 // arithmetic only (no FP32 LUT, no per-entry float rounding).  The input query
 // file holds the B-bit query (per-query symmetric uniform endpoints, stored as
 // dequantized + L2-normalised floats); the integer codes are recovered exactly
 // by re-applying the same quantizer (verified per element), so the LUT sees
-// only the B-bit integers.  Off (0) = the original FP32 LUT path, unchanged.
+// only the B-bit integers.  Off (0) = the default FP32 LUT path.
 static int g_int_query_bits = 0;
 // --direct-int16-query: the no-LUT (fp32-direct) scorer with the query quantized to int16
 // (per-query symmetric, max |q| -> 32767) and exact int32 accumulation over the 1-bit code.
@@ -406,7 +405,7 @@ struct Args {
     std::vector<int> efs;
     int rerank_n = 50;
     // Number of approximate candidates returned by HNSW before exact-FP
-    // refinement.  Zero preserves the historical behavior (pool == rerank_n).
+    // refinement.  Zero means pool == rerank_n.
     int candidate_pool_size = 0;
     int adaptive_rerank_min = 0;
     int k = 10;
@@ -7002,10 +7001,8 @@ struct PagedAsymBQDistanceComputer : faiss::DistanceComputer {
         uint64_t ready_before_wait = 0;
         double wait_seconds = 0.0;
         if (miss_count > 0) {
-            // Treat --index-page-qd as an actual per-query in-flight cap.
-            // The previous implementation sized the ring with
-            // max(QD, miss_count) and submitted every miss at once, so values
-            // below the expansion width did not change the I/O concurrency.
+            // Treat --index-page-qd as an actual per-query in-flight cap, also
+            // when it is below the number of misses in this expansion.
             const size_t inflight_limit = std::min<size_t>(
                     miss_count,
                     std::max<size_t>(1, async_queue_depth));
@@ -8667,7 +8664,7 @@ struct FpRerankReader {
         // Candidate IDs arrive sorted by physical row. For a colocated store,
         // merge overlapping or adjacent aligned ranges, but cap each merged read
         // so io_uring retains enough queue depth. Without colocation (or with a
-        // zero cap), preserve the original one-request-per-row baseline.
+        // zero cap), issue one request per row.
         for (int mi = 0; mi < miss_count; ++mi) {
             const int original_i = miss_positions[static_cast<size_t>(mi)];
             const off_t off = row_offset(static_cast<size_t>(ids[original_i]));

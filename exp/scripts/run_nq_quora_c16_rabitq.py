@@ -58,7 +58,7 @@ def now() -> str:
 
 
 def selected_datasets(keys: list[str] | None) -> list[base.Dataset]:
-    # Preserve the historical NQ/Quora default, but allow the runner to be
+    # Default to the NQ/Quora sets, but allow the runner to be
     # reused for explicitly requested datasets from the shared registry.
     datasets = previous.target_datasets() if not keys else list(base.DATASETS.values())
     if not keys:

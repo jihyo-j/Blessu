@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """BBQ (ADC-BQ) with a FIXED rerank budget R instead of the calibrated tau, swept over (efSearch, R).
 
-Requested 2026-11-29 for the Fig 9 MS MARCO / DBpedia panels: a "BBQ fixed-R" curve = the joint
+For the Fig 9 MS MARCO / DBpedia panels: a "BBQ fixed-R" curve = the joint
 (efSearch, R) Recall@10-QPS Pareto frontier, drawn next to calibrated BBQ.
 
 Same binary, graph, FP32 sidecar, held-out test split and I/O path as the calibrated BBQ curve of the
 figure (O_DIRECT io_uring, inter-query overlap, T=1 pinned to one CPU).  Fixed policy follows the
-existing `fixed80` convention of run_adcbq_calibrated_threshold_overlap.py: candidate pool = efSearch,
+`fixed80` convention of run_adcbq_calibrated_threshold_overlap.py: candidate pool = efSearch,
 FP32 rerank of the top-R ADC candidates, io_uring QD = R.
 
-Every efSearch of the calibrated curve is also re-measured with its stored per-ef tau (`calib`), in the
+Every efSearch of the calibrated curve is also measured with its stored per-ef tau (`calib`), in the
 same session, so fixed vs calibrated can be compared without binary / host drift.
 
 Raw CSVs: OUT/raw/<key>/{fixed.ef<ef>.R<R>,calib.ef<ef>}.csv; summary: OUT/summary_t1.csv.
@@ -30,7 +30,7 @@ from bbq_env import ANN_BENCH_DATA, BBQ_DATA
 
 EXP = Path(__file__).resolve().parent
 REPO = EXP.parent
-BIN = EXP / "adcbq_optimized/faiss_adcbq_hnsw_calibrated"     # used as-is (never rebuilt here)
+BIN = EXP / "adcbq_optimized/faiss_adcbq_hnsw_calibrated"
 OUT = EXP / "adcbq_fixed_r_pareto_t1"
 SIDECAR_TMP = Path(BBQ_DATA) / "adcbq_fixed_r_pareto_t1/sidecars"
 NV = Path(BBQ_DATA)
@@ -71,9 +71,9 @@ DATASETS = {
         "seed11.cal100.test300"),
 }
 
-# The original ADC-BQ graphs of these five configurations were deleted (disk).  REBUILT graphs (same code,
-# M=24, efC=200, FP-built) -- the `calib` re-measurement with the stored per-ef tau on the rebuilt graph
-# against the figure's calibrated curve quantifies the rebuild drift.  rebuilt=True marks them in the summary.
+# These five configurations use graphs built here (same code, M=24, efC=200, FP-built), not the figure's graphs;
+# the `calib` measurement with the stored per-ef tau against the figure's calibrated curve quantifies the drift
+# between the two builds.  rebuilt=True marks them in the summary.
 REBUILT_IDX = NV / "adcbq_fixed_r_pareto_t1/indexes"
 _DVL_TRAIN = {
     "msmarco_bge1024": (f"{ANN_BENCH_DATA}/msmarco/1m/bge_1m/msmarco-bge-1024-train.fbin", "seed11.cal1000.test9000"),
@@ -93,7 +93,7 @@ def _beir():
     key = "sieun_dbpedia_entity_bge_large1024_beir400"; root = EXP / "dbpedia_bge_beir_existing5_t1/four_methods" / key
     q = next((root / "adcbq_pool_top10_target99_per_ef_raw/splits" / key).glob("*.test.query.fbin"))
     d = NV / "openai_beir_11methods_t1"
-    # graph rebuilt by the 2x2 experiment (quant_x_rerank_2x2_t1); the figure's original graph is gone
+    # graph built by the 2x2 experiment (quant_x_rerank_2x2_t1)
     return dict(train=d / f"data/{key}/{key}.train.fbin", query=q, gt=Path(str(q).replace(".query.fbin", ".gt.ibin")),
                 index=NV / f"quant_x_rerank_2x2_t1/indexes/{key}/{key}.adcbq.M24.efC200.faiss",
                 sidecar=d / f"data/{key}/{key}.train.row_aligned4k.fbin", transient=False, rebuilt=True,
@@ -209,7 +209,7 @@ def main():
     if args.summarize_only:
         return summarize()
     import numpy as np
-    printed = Path(__file__).resolve().parents[1] / "fig09_20_overall_t1/results/recall_qps_as_printed_t1.csv"
+    printed = Path(__file__).resolve().parents[1] / "fig09_21_overall_t1/results/recall_qps_as_printed_t1.csv"
     efs = {}
     for r in csv.DictReader(open(printed)):
         if r["method"] == "BBQ (calibrated ADC-BQ)":

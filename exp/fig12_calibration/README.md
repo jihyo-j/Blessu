@@ -14,7 +14,7 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 
 ## Stored results
 
-Result files behind the figure (copied verbatim from the original run):
+Result files behind the figure:
 
 - `results/exact_cosine_aligned/calibration_size_sensitivity.csv`
 - `results/exact_cosine_aligned/error_decomposition_target099.csv`

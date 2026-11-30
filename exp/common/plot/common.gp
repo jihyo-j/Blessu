@@ -29,8 +29,8 @@ PS  = 0.55                 # default marker size
 HATCH = 5                  # fill pattern for hatched bars (cairo: 5 = ///)
 
 # ---- tick geometry -----------------------------------------------------
-TICMAJ = 0.6               # major tick scale (was 1.0)
-TICMIN = 0.3               # minor tick scale (was 0.5)
+TICMAJ = 0.6               # major tick scale
+TICMIN = 0.3               # minor tick scale
 
 # ---- palette (method families) ---------------------------------------
 C_PINK   = "#E8336D"   # BBQ / BBQ / SymBQ / 1-bit codes
@@ -89,7 +89,7 @@ LEGPAD = 2.0               # canvas bottom -> legend bottom
 LEGTOP(n) = LEGPAD + ROW*n # top of an n-row legend
 PB(n) = LEGTOP(n) + XLAB   # panel bottom above an n-row legend
 
-# nonlinear "recall" axis used by matplotlib originals: x' = -sqrt(1-x)
+# nonlinear "recall" axis: x' = -sqrt(1-x)
 RECALLAXIS = 'set nonlinear x via -sqrt(1-x) inverse 1-x*x'
 
 # Empty full-canvas plot used to render screen-space decorations (legend)

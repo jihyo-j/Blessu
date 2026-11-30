@@ -4,7 +4,7 @@
 The ADC-BQ policy uses the existing single-tau calibration fitted on 1,000
 queries at efSearch=256.  Both ADC-BQ and RaBitQ are measured on the same
 5,980-query held-out split.  Existing graph indexes and paged layouts are
-reused; only the search matrix is rerun.
+reused; only the search matrix is run.
 """
 
 from __future__ import annotations

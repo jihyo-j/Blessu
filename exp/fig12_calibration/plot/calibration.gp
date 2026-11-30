@@ -1,7 +1,7 @@
-# calibration — Sec 6.5 fig:cali, MS MARCO Qwen-1024, efSearch 256, legacy GT (same as Fig 11)
+# calibration — Sec 6.5 fig:cali, MS MARCO Qwen-1024, efSearch 256, exact-cosine GT
 #   left : calibration-target sweep: pool top-10 preserved, Recall@10, FP32 reads/query (numbers)
 #   right: Recall@10 loss at target 0.99 split into L_visit / L_select
-# data: calibration.dat (make_calibration_dat.py ../results/legacy_gt)
+# data: calibration.dat (make_calibration_dat.py ../results/exact_cosine_aligned)
 load "../../common/plot/common.gp"
 FONT = "Carlito"; FT = 6.5; FL = 7.0; FA = 6.0
 LM = 27.0; GM = 33.0; RM = 4.0

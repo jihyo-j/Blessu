@@ -63,7 +63,7 @@ The runners read every location from the environment through `scripts/bbq_env.py
 ## Ground truth
 
 The supplied ground truth of MS MARCO Qwen-1024 is wrong at rank 10 for 2.6 % of the test queries. That configuration
-is scored against the exact FP32 cosine ground truth: the `*.gtfix.csv` tables (Figs 9, 11-15, 21 and Sec 6.3) keep
+is scored against the exact FP32 cosine ground truth: the `*.gtfix.csv` tables (Figs 9, 11-15, 21, 22 and Sec 6.3) keep
 every measured QPS, read and page count and replace only Recall@10. Each `regen.sh` draws the exact-GT version
 (`GT=legacy ./regen.sh` uses the supplied GT). Three places are on the supplied GT because their result IDs were not
 stored: Sec 4 / Fig 5 (the fixed-R operating points), the Faiss PQ curve of Fig 13 on MS MARCO, and Figs 17-18, which
@@ -73,11 +73,7 @@ use their own GT files.
 
 `make verify` reports 334 of 334 claims.
 
-The MS MARCO and DBpedia BGE configurations are BGE-M3 (exp/DATA.md); they replaced the earlier BGE-1024 / BGE-large sets
-after revision v47. The claims that depend on them (F9.2, F9.10-11, F9.25, F9.27-28, F9.31-40, F9.51-53, ABS.1, F21.3,
-F21.15-16) carry the re-measured values; `claims.source` names the revision. The same revision corrects Sec 3.2
-(Spearman 0.957 over 133 pairs, previously 0.921 over 90) and App B (NQ BGE TurboQuant 353 QPS at 0.995, the value
-Fig 20 is drawn from; the 416 printed before came from the later rerun table `recall_qps_all_latest_t1.csv`).
+The MS MARCO and DBpedia BGE configurations are BGE-M3 (exp/DATA.md).
 
 Statements that `verify` does not check because no stored result holds them: the text-embedding-3-large width sweep
 (Sec 3.2, 3072D p95 R* 17-31), the Haar-rotation sweep (Sec 3.2, 25,123 -> 21), the whitening result (Sec 3.2, c_Q
@@ -89,6 +85,8 @@ Statements that `verify` does not check because no stored result holds them: the
 - **BBQ.** `bbq/src/bbq_hnsw.cpp` is the source of every BBQ binary of the paper runs; `make workspace` builds it under
   the binary names the runners call. `ADCBQ_FORCE_FP32_DIRECT_SCALAR` (compile time) is used only by the LUT ablation
   of Fig 7(b); the query bit-width variant of Sec 5.1 is `scripts/faiss_fpgraph_packed_asym_bq_hnsw_intquery.cpp`.
+  The equal-memory layouts of Fig 20 (paged adjacency with prefetch, pinned codes) are
+  `scripts/faiss_fpgraph_packed_asym_bq_hnsw_equal_memory.cpp`, the same search code with those paging modes added.
   Online insertion (Fig 18) is `bbq/src/bbq_dynamic_insert.cpp`.
 - **FAISS.** "FAISS 1.14.1" in Sec 6.1 is upstream commit `46def469` (version string 1.14.1); no patch is needed
   (`baselines/patches/faiss/README.md`).

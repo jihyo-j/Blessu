@@ -5,7 +5,7 @@ in the artifact: tag `v0.5.1` (`44f8a607`) plus `rabitq_v051_adaptive_odirect.cu
 
 | Use | How |
 |---|---|
-| **RaBitQ baselines.** Every HNSW-RaBitQ-1bit (adaptive lower-bound FP32 rerank from SSD) and RaBitQ-7bit number in the paper (Figs 5, 9/20/21, 10, 16–17, 18; `supplementary/ram_bbq_rbq7`) | `pip install .` → Python module `_rabitqlib` |
+| **RaBitQ baselines.** Every HNSW-RaBitQ-1bit (adaptive lower-bound FP32 rerank from SSD) and RaBitQ-7bit number in the paper (Figs 5, 9/21/22, 10, 16–17, 18; `supplementary/ram_bbq_rbq7`) | `pip install .` → Python module `_rabitqlib` |
 | **Headers for the FAISS drivers** in `exp/scripts` (`faiss_hnsw_lowbit_compare.cpp`, `faiss_hnsw_bq_budget_paged_codes.cpp`), which run TurboQuant-1bit, PQ, OPQ and Sym-BQ | `-I<tree>/include`; `exp/tools/setup_workspace.sh` links it as `exp/include` |
 
 ```bash
@@ -40,6 +40,5 @@ paper runs, as a single diff against v0.5.1. It touches `include/rabitqlib/index
 - **What was checked.** Both drivers compile without errors against v0.5.1 plus the patch (full `-c` build, g++,
   upstream FAISS `46def469`).
 
-`rabitq_paged_adaptive_benchmark.cpp` (paged RaBitQ HNSW) needs paging methods that are in neither tree. Only
-earlier colocation runs, which the current Fig 19 replaces, used it; it is kept because the Fig 19 runner imports the
-module that references it.
+`rabitq_paged_adaptive_benchmark.cpp` (paged RaBitQ HNSW) needs paging methods that are in neither tree. No stored
+result uses it; it is kept because the Fig 19 runner imports the module that references it.

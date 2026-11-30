@@ -9,7 +9,7 @@ topology is copied into IndexHNSWFlat and all normalized FP32 vectors are kept
 in process-owned RAM.  Each k is measured separately with one search thread
 and three rounds.
 
-To coexist with another experiment, graph construction is pinned to four
+Graph construction is pinned to four
 physical cores on NUMA node 1 and all measured searches are pinned to one of
 those cores.  The lane is intentionally disjoint from the default unpinned
 runner and is recorded in the manifest.
@@ -243,10 +243,10 @@ def combine() -> None:
                     "graph_topology": "same FP-built M24 efC200 topology as ADC-BQ",
                     "resident_vector_bytes": int(raw["resident_vector_bytes"]),
                     "process_rss_bytes": int(raw["process_rss_bytes"]),
-                    # Older builds of the FP-HNSW runner did not export the
-                    # optional HNSW statistics columns.  Recall/QPS and all
-                    # protocol fields are unchanged, so leave this blank when
-                    # the loaded binary predates that instrumentation.
+                    # The optional HNSW statistics columns are exported only
+                    # by FP-HNSW runner builds with that instrumentation.
+                    # Recall/QPS and all protocol fields do not depend on
+                    # them, so leave this blank when the column is absent.
                     "distance_evaluations_mean": (
                         float(raw["distance_evaluations_mean"])
                         if raw.get("distance_evaluations_mean")

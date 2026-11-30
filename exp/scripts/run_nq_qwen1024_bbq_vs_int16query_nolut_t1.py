@@ -6,7 +6,7 @@
                             scored directly by exact int32 accumulation (AVX-512 sign-bit masks,
                             same kernel structure as the FP32-direct no-LUT ablation)
 
-Everything else is identical and taken from run_nq_quora_qwen1024_adcbq_lut_ablation_t1.py:
+Everything else is identical to run_nq_quora_qwen1024_adcbq_lut_ablation_t1.py:
 same FP-built M24/efC200 graph and 1-bit codes, same seed-11 split (1,000 calibration /
 2,452 test queries), same per-ef pool-top10 split-conformal calibration (target 0.99),
 same FP32 RAM rerank, one search thread, 3 rounds (QPS = median).  The two modes are run

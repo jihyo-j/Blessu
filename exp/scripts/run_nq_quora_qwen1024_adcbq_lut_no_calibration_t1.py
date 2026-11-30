@@ -3,7 +3,7 @@
 
 The two scorer implementations search the same FP-built HNSW graph.  The
 FP32-direct arm accumulates coordinate contributions without a query LUT;
-the optimized arm uses the current int16 4-dim/16-entry nibble LUT.  Search
+the optimized arm uses the int16 4-dim/16-entry nibble LUT.  Search
 returns the ADC-BQ top-k directly: no calibration and no FP reranking.
 """
 

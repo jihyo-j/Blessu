@@ -3,7 +3,7 @@
 
 One shared FP32-node disk graph is built per dataset.  PQ and RaBitQ-1bit are
 alternative in-memory routing representations over that same graph.  PQ can
-use the historical fixed 64-byte code or a one-bit-equivalent code budget of
+use a fixed 64-byte code or a one-bit-equivalent code budget of
 ``dimension / 8`` bytes per vector.  The instrumented DiskVecLab searcher
 reports submitted graph requests, actual 4 KiB sectors, and therefore the FP
 vectors fetched while expanding SSD nodes.
@@ -390,9 +390,8 @@ def reusable_round(
 ) -> list[dict[str, object]] | None:
     """Return a previously completed round only when it is provably current.
 
-    A supervisor retry used to repeat every round of an incomplete method.  In
-    particular, stopping a live search poisoned only its current wall-clock
-    sample but unnecessarily discarded earlier clean rounds.  A round log is
+    Stopping a live search poisons only its current wall-clock sample, so a
+    supervisor retry reuses the earlier clean rounds.  A round log is
     safe to reuse when it is newer than the index manifest and held-out inputs,
     and the normal strict parser accepts all expected L values and statistics.
     The parser also rejects suspension-sized latency outliers.

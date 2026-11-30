@@ -18,7 +18,7 @@ exp/   every experiment of Secs 1-6 and Appendix B: results, runners, figures, a
 git clone https://github.com/jihyo-j/BBQ.git && cd BBQ
 
 make verify    # check the paper's numbers against the stored results (seconds; needs only g++)
-make plots     # re-draw Figs 5 and 7-21 from the stored results (gnuplot >= 5.4, python3 + numpy)
+make plots     # re-draw Figs 5 and 7-22 from the stored results (gnuplot >= 5.4, python3 + numpy)
 
 make faiss     # fetch and build upstream FAISS 46def469 (AVX2) into third_party/faiss (a few minutes)
 make test      # AVX-512 sign-packing unit test

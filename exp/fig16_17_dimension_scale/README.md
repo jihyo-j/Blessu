@@ -17,7 +17,7 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 
 ## Stored results
 
-Result files behind the figure (copied verbatim from the original run):
+Result files behind the figure:
 
 - `results/alt_qdrant_native_tq1/fixed_r_summary_t1.csv`
 - `results/alt_qdrant_native_tq1/selected_r_by_dimension.csv`

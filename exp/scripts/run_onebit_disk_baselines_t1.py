@@ -8,7 +8,7 @@ embedding families (OpenAI text-embedding-3-small 1536D, BGE 1024D, Qwen
 native one-bit database codes; their per-vector metadata is reported
 separately.
 
-The runner is restartable and imports old measurements only when the dataset,
+The runner is restartable and reuses existing measurements only when the dataset,
 held-out query count, code budget, search grid, thread count, and round count
 are identical.  Large indexes are built one dataset at a time and deleted by
 the delegated runners after durable result CSVs have been written.

@@ -8,7 +8,6 @@ production RaBitQ 7-bit c16 HNSW index (M24, efC200, no FP rerank) on exactly th
 3 rounds (QPS = median), pinned with taskset by the caller.
 
   build : run_nq_quora_c16_rabitq.build_dataset(only_bits=(7,), build_threads=24)
-          (same recipe as the October index, which is no longer on disk)
   search: --search (separate, pinned process)
 """
 

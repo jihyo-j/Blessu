@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenerate this figure from ../results (gnuplot >= 5.4, font "Liberation Sans", python3 + numpy).
-# GT=gtfix (default): MS MARCO Qwen-1024 recall re-scored against the corrected exact GT (2026-11-28);
-#                     QPS / reads / latency are the original measurements. GT=legacy reproduces the old figure.
+# GT=gtfix (default): MS MARCO Qwen-1024 recall against the exact FP32 cosine GT (*.gtfix.csv);
+#                     QPS / reads / latency are the same for both GTs. GT=legacy: recall against the supplied split GT.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 R=../results

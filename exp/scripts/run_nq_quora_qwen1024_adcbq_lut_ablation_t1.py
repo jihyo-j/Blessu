@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """NQ/Quora Qwen-1024 calibrated ADC-BQ LUT ablation.
 
-Compare the source tree's no-LUT FP32-direct ADC scorer with the current
+Compare the source tree's no-LUT FP32-direct ADC scorer with the
 optimized int16 4-bit/nibble LUT scorer.  Both modes use the same FP-built
 M=24, efConstruction=200 HNSW topology and a seed-11 1000-query calibration
 split.  A separate per-ef split-conformal threshold is fitted for each mode

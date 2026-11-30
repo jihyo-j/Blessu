@@ -1,5 +1,5 @@
-# house_paper.gp -- panel furniture copied from the figures already in the
-# paper, so a new panel drops into Figure 3 or 4 without looking foreign.
+# house_paper.gp -- panel furniture matching the printed Figures 3 and 4, so a
+# panel drawn with it fits into either figure.
 #
 # Measured off the printed Figure 3(a) (f3a.pdf):
 #   canvas 124 x 82 pt, plot box 94.5 x 62.2 pt (aspect 1.518),

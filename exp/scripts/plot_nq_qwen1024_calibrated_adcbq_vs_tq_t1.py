@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot latest per-ef target-0.99 ADC-BQ vs calibrated TurboQuant on NQ."""
+"""Plot per-ef target-0.99 ADC-BQ vs calibrated TurboQuant on NQ."""
 
 from __future__ import annotations
 

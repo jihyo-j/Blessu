@@ -134,11 +134,10 @@ def find_larger_rows_not_in_base_multiset(
 ) -> tuple[np.ndarray, np.ndarray, float]:
     """Match every base row to exactly one larger row and return the complement.
 
-    The old set-membership helper intentionally removed every copy of a vector
-    occurring in the base corpus.  That makes a nominal 1M -> 5M experiment a
-    few rows short when the corpus contains duplicate embeddings.  Here the
-    base fingerprints are treated as a multiset: only as many larger rows as
-    occur in the base are consumed.  The selected dimensions use exact float
+    The base fingerprints are treated as a multiset: only as many larger rows
+    as occur in the base are consumed.  Plain set membership would remove every
+    copy of a vector occurring in the base corpus and leave a nominal 1M -> 5M
+    experiment a few rows short when the corpus contains duplicate embeddings.  The selected dimensions use exact float
     bits.  Callers should use enough dimensions (the 5M driver uses 16) to make
     accidental collisions negligible.
     """

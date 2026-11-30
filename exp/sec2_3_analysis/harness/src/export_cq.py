@@ -1,12 +1,12 @@
 """Write panel (d) of Figure 3 as the score distortion itself.
 
-The panel used to be normalised to ADC-BQ, which hides the level: a reader
-could not tell whether a 0.55 on the OPQ tick meant a small error or a large
-one.  This writes c_Q = nu/kappa as measured, per (configuration, quantizer).
-The quantizer order is the panel's x axis.
+Normalising to ADC-BQ would hide the level: a reader could not tell whether a
+0.55 on the OPQ tick meant a small error or a large one.  This writes
+c_Q = nu/kappa as measured, per (configuration, quantizer).  The quantizer
+order is the panel's x axis.
 
-This is the earlier form of panel (d); the printed panel is drawn from
-p_dimperq.dat (export_dimperq.py).  Writes p_cq_abs.dat.
+The printed panel (d) is drawn from p_dimperq.dat (export_dimperq.py).
+Writes p_cq_abs.dat.
 """
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

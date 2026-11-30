@@ -17,7 +17,7 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 
 ## Stored results
 
-Result files behind the figure (copied verbatim from the original run):
+Result files behind the figure:
 
 - `results/page_io/normalized_page_io.csv`
 - `results/page_io/normalized_page_io.gtfix.csv`

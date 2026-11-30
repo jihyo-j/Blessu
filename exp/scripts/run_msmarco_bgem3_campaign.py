@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""MS MARCO BGE-M3 arm of the main matrix (Figs 9/20 at T=1, Fig 21 at T=24).
+"""MS MARCO BGE-M3 arm of the main matrix (Figs 9/21 at T=1, Fig 22 at T=24).
 
-Replaces the earlier ``msmarco_bge1024`` arm (an ann-benchmarks BGE set with 10,000
-queries) by BAAI/bge-m3 embeddings of the MS MARCO 1M corpus with its 6,980 dev
+Uses BAAI/bge-m3 embeddings of the MS MARCO 1M corpus with its 6,980 dev
 queries -- the same vectors as the Sec 2-3 analysis (``SYN/emb/msmarco-1m__vanilla``).
 
 Every method runs through the same sub-runners and arguments as the full16

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Restartable 24-search-thread campaign for the 16 main dataset arms.
 
-The campaign uses the latest local OpenAI text-embedding-3-small 1536-D
+The campaign uses local OpenAI text-embedding-3-small 1536-D
 inputs, the BEIR DBpedia BGE arm, Qwen-1024, and E5-Mistral-4096 across
 MS MARCO, DBpedia, Quora, and NQ.  Faiss PQ/OPQ, DiskANN-PQ, and SPANN-PQ use
 exactly d/8 bytes per vector.  Every large index/cache created by this campaign is owned
 under its external root and is removed after its durable result CSV exists.
 
-SPANN and Elasticsearch BBQ are intentionally excluded from the retained
-comparison; PipeANN remains enabled.
+SPANN and Elasticsearch BBQ are intentionally excluded from this
+comparison; PipeANN is included.
 """
 
 from __future__ import annotations

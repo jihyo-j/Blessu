@@ -29,11 +29,11 @@ NOTES = {
   "measurements behind them, and `fresh_build_timing/` the build-time runs of Table 4.",
   "Single-thread QPS varies between repeated measurements (up to about 20 % on this testbed); Recall@10 at each efSearch does not.",
  ],
- "fig09_20_overall_t1": [
-  "Figs 9 and 20 are drawn from `results/recall_qps_as_printed_t1.csv` (3,477 rows); `regen.sh` rebuilds both figures from it. "
-  "`results/recall_qps_all_latest_t1.csv` is a later table in which four curves were re-measured with 20 points (NQ BGE TurboQuant "
+ "fig09_21_overall_t1": [
+  "Figs 9 and 21 are drawn from `results/recall_qps_as_printed_t1.csv` (3,477 rows); `regen.sh` rebuilds both figures from it. "
+  "`results/recall_qps_all_latest_t1.csv` is a second table in which four curves have 20 measured points (NQ BGE TurboQuant "
   "and PQ, MS MARCO Qwen OPQ, DBpedia E5 TurboQuant); draw it with `CSV=../results/recall_qps_all_latest_t1.csv ./regen.sh`.",
-  "`results/full16_summary_t1.csv` (and `full16_summary_rerun_t1.csv` for the later table) are written by "
+  "`results/full16_summary_t1.csv` (and `full16_summary_rerun_t1.csv` for the second table) are written by "
   "`exp/scripts/summarize_full16.py`: best QPS per (configuration, method, recall target), maximum recall, and the corpus-wide "
   "counts / medians / ranges quoted in the text. SPANN and MRQ, which the figures omit, are in `results/with_spann_es/` and "
   "`results/mrq_rabitq_ssd_summary_t1.csv`.",
@@ -43,12 +43,12 @@ NOTES = {
   "MS MARCO Qwen-1024 is scored against the exact FP32 cosine GT (`*.gtfix.csv`, same QPS and reads; see exp/README.md). "
   "`regen.sh` uses these by default; `GT=legacy ./regen.sh` uses the supplied GT.",
   "`plot_fixedR/` draws Fig 9 with an extra BBQ fixed-R curve: the Pareto frontier of a fixed rerank depth R swept with "
-  "efSearch (`results/bbq_fixed_r_pareto_t1.csv`, from `run_adcbq_fixed_r_pareto_t1.py`; graphs rebuilt with the same code, "
+  "efSearch (`results/bbq_fixed_r_pareto_t1.csv`, from `run_adcbq_fixed_r_pareto_t1.py`; graphs built with the same code, "
   "M=24, efC=200). `FIXED_R_SUMMARY=<summary_t1.csv> ./regen.sh` rebuilds that CSV from a new sweep.",
   "MS MARCO BGE and DBpedia BGE are BGE-M3 (`msmarco_bgem3_1024`, `dbpedia_bgem3_1024`, exp/DATA.md). Every method was "
   "measured on them at T=1 and T=24 by `run_msmarco_bgem3_campaign.py` / `run_dbpedia_bgem3_campaign.py`; "
   "`build_bgem3_swap_rows.py` turns those outputs into table rows and `apply_bgem3_swap.py` puts them in place of the "
-  "earlier BGE rows (`msmarco_bge1024`, `sieun_dbpedia_entity_bge_large1024_beir400`) of every table here.",
+  "BGE rows (`msmarco_bge1024`, `sieun_dbpedia_entity_bge_large1024_beir400`) of every table here.",
  ],
  "fig10_recall_at_k": [
   "`results/nq_recall_k30_50_100_with_inmemory_fp.csv` adds the in-memory FP32 HNSW curves to the BBQ / TurboQuant / RaBitQ runs.",
@@ -70,7 +70,7 @@ NOTES = {
  ],
  "fig13_bbq_vs_tq_same_calibration": [
   "MS MARCO BBQ and TurboQuant are scored against the exact GT (`results/summary_t1.gtfix.csv`). The Faiss PQ8-M128 curves "
-  "(`results/faiss_pq/`, `run_turboquant_calibrated_target099_main4_t1.py --method pq8m128`; NQ on the rebuilt graph, "
+  "(`results/faiss_pq/`, `run_turboquant_calibrated_target099_main4_t1.py --method pq8m128`; NQ on a separately built graph, "
   "`--graph-override`) are on the supplied split GT, which is exact for NQ. The PQ ratios compare equal efSearch (MS MARCO "
   "ef=320, 972.4 vs 561.1 QPS) or the quoted recall (NQ: BBQ ef=128 vs PQ ef=144, 1.76x; BBQ ef=512 vs PQ ef=1024, 3.40x).",
   "NQ '2.01x' compares BBQ at ef=512 (651 QPS, Recall@10 0.9976) with TurboQuant at ef=1024 (324 QPS, 0.9973). The reads and the "
@@ -94,9 +94,28 @@ NOTES = {
   "`plot/make_insertion_scale_dat.py` builds `insertion_scale.dat`; the RaBitQ series is the 1-bit run "
   "(`rabitq_b1_adaptive_c16_random_independent_t32.csv`).",
  ],
+ "fig20_equal_memory": [
+  "Budgets are fractions of BBQ's in-RAM index (1-bit codes + HNSW graph, 336,166,998 B = 320.6 MiB; "
+  "`results/budget_plan.msmarco_qwen1024.json`): 25 % = 80.1 MiB, 50 % = 160.3 MiB. `results/index_sizes.csv` lists what each "
+  "method keeps in DRAM (DiskANN PQ128 codes 123.1 MiB, SPANN head index 62.5 MiB at head ratio 0.4).",
+  "BBQ (`run_qwen1024_equal_dram_t1.py --methods adcbq_eqmem`, binary built from "
+  "`scripts/faiss_fpgraph_packed_asym_bq_hnsw_equal_memory.cpp`): LDG-colocated adjacency pages on SSD with the adjacency pages "
+  "of the next 8 candidates prefetched. At 50 % all 1-bit codes are in DRAM with a 30 MiB adjacency cache. At 25 % the codes "
+  "of 572,131 nodes (highest HNSW level, then level-0 in-degree) are pinned next to a 2 MiB adjacency cache and 128 code-page "
+  "slots; the other codes are read from a flat code file with code-page lookahead. Raw outputs are in "
+  "`results/bbq_eqmem/msmarco_qwen1024/{p025,p050}/ef<N>.{csv,log}`; `scripts/summarize_equal_memory_bbq.py` writes "
+  "`results/bbq_eqmem_summary.csv` (the code-access hit rate comes from the `pinned_hit_ratio` lines of the logs).",
+  "DiskANN (classic, PQ128 in DRAM, FP32 graph nodes on SSD, the rest of the budget as node cache; microsoft/DiskANN with "
+  "`baselines/patches/diskann/DiskANN.patch`) and SPANN (PQ128 head index in DRAM, postings on SSD, FP32 rerank of 80) come from "
+  "`results/summary.csv`, which also holds the other budgets (25-200 %), layouts and NQ rows of the same runner. DiskANN does "
+  "not run at 25 %: its PQ codes alone exceed the budget. SPANN's head index fits both budgets, so its curve is the same in "
+  "both panels.",
+  "Every search is single-threaded with 3 rounds over the 5,980 test queries (calibration split of Sec 6.1); QPS is the mean "
+  "over rounds.",
+ ],
  "fig19_colocation": [
   "Data: `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_openai1536_adcbq_calibrated_4k8k16k_ef256.csv`, "
-  "which combines the per-page-size reruns `page4k_memory_sweep_ef256_allratios_rerun_adjusted.csv` (4K), "
+  "which combines the per-page-size runs `page4k_memory_sweep_ef256_allratios_rerun_adjusted.csv` (4K), "
   "`page8k_qps_rerun_summary.csv` (8K) and `page16k_qps_rerun_summary.csv` (16K) (ADC-BQ calibrated rows; ef=256, 24 threads, "
   "tau_256 = 0.9291 for all 24 configurations; Recall@10 0.9853 everywhere). QPS is from 3 fresh processes after one discarded "
   "warm-up process (`measurement_protocol` column). `plot/make_colocation_dat.py` builds `colocation.dat` from the combined CSV.",
@@ -105,14 +124,14 @@ NOTES = {
   "Colocation is `build_colocation_physical_rows()` in `bbq/src/bbq_hnsw.cpp` (LDG partitioning + page-aware reorder), ported from "
   "the pgvector implementation of Shim et al.",
  ],
- "fig21_overall_t24": [
+ "fig22_overall_t24": [
   "`regen.sh` rebuilds the figure from `results/recall_qps_all_latest_t24.csv`. `results/full16_summary_t24.csv` carries the "
   "Appendix B numbers, including the median thread speedups against the single-thread table. MS MARCO Qwen-1024 is scored "
   "against the exact GT in the `*.gtfix.csv` copies.",
   "MS MARCO BGE and DBpedia BGE are BGE-M3 (`msmarco_bgem3_1024`, `dbpedia_bgem3_1024`, exp/DATA.md). Every method was "
   "measured on them at T=1 and T=24 by `run_msmarco_bgem3_campaign.py` / `run_dbpedia_bgem3_campaign.py`; "
   "`build_bgem3_swap_rows.py` turns those outputs into table rows and `apply_bgem3_swap.py` puts them in place of the "
-  "earlier BGE rows (`msmarco_bge1024`, `sieun_dbpedia_entity_bge_large1024_beir400`) of every table here.",
+  "BGE rows (`msmarco_bge1024`, `sieun_dbpedia_entity_bge_large1024_beir400`) of every table here.",
  ],
  "sec1_hnsw_vs_ivf": [
   "Plain candidate generation with 1-bit ADC and an FP32 rerank of the whole candidate list (HNSW: the ef-sized pool; IVF: the "
@@ -181,7 +200,7 @@ for d in sorted([p for p in EXP.glob("fig*") if p.is_dir()] + [p for p in EXP.gl
            "(see \"Re-run the experiments\" in the top-level README). Runners:", ""]
     md += [f"- `{s}`" if s.startswith("exp/") else f"- `exp/scripts/{s}`" if "/" not in s else f"- `exp/{d.relative_to(EXP)}/{s}`"
            for s in run] + [""]
-    md += ["## Stored results", "", "Result files behind the figure (copied verbatim from the original run):", ""]
+    md += ["## Stored results", "", "Result files behind the figure:", ""]
     md += [f"- `{p}`" for p in res if len(res) <= 40] or [f"- {len(res)} files under `results/`"]
     md += [""]
     if cl:

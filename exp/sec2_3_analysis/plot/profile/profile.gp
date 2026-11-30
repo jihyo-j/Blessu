@@ -1,5 +1,5 @@
 # profile — (a) exact-ranking margin z(r), (b) 1-bit cost p95 R*(r)/r, per dataset
-# data: profile.dat (recovered from the original figure)
+# data: profile.dat
 load "../../../common/plot/common.gp"
 NROWS = 2
 W = COLW; H = PB(NROWS) + PH2 + TOPM + TTL; OUT = "profile"
@@ -7,7 +7,7 @@ eval SETTERM
 # panel (b) has its own y label -> wider gap than G2
 GP = G2 + 9; PWP = (COLW - L2 - GP - R2) / 2.0
 
-# dataset colours (original mapping, snapped to the palette)
+# dataset colours (snapped to the palette)
 set style line 1 lc rgb C_PINK   lw LW pt 6  ps PS        # Quora
 set style line 2 lc rgb C_BLUE   lw LW pt 4  ps PS        # DBpedia
 set style line 3 lc rgb C_ORANGE lw LW pt 12 ps PS*1.25   # MS MARCO

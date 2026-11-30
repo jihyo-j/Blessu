@@ -2,7 +2,7 @@
 # data: preserve.dat (make_preserve_dat.py, from sec2_3_analysis/harness/work/msmarco_bgem3_perq.npz)
 load "../../common/plot/common.gp"
 NROWS = 0                       # legend sits inside panel (a)
-LP = L2 + 3.0                   # a little more room: y title moved away from the tick labels
+LP = L2 + 3.0                   # room between the y title and the tick labels
 GP = G2 + 9; PWP = (COLW - LP - GP - R2) / 2.0
 PHP = PWP / 1.509               # plot-box aspect of f2a (1.231in x 0.816in)
 PBOT = PB(NROWS) - 5.0          # x title pulled up towards the axis

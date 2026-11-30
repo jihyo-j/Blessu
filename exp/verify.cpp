@@ -28,7 +28,7 @@ int main(int argc, char** argv) {
     std::string err;
     if (!bbq::verify::load_claims(claims_path, claims, err)) { std::cerr << err << "\n"; return 2; }
 
-    // Which manuscript the "paper" column was transcribed from (one line, optional).
+    // Optional one-line label of the paper version the expected values refer to.
     std::ifstream src(root + "/claims.source");
     std::string manuscript;
     if (src) std::getline(src, manuscript);

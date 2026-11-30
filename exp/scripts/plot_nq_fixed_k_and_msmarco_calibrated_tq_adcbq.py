@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot the NQ fixed-k and paired MS MARCO calibrated follow-up runs."""
+"""Plot the NQ fixed-k and paired MS MARCO calibrated runs."""
 
 from __future__ import annotations
 

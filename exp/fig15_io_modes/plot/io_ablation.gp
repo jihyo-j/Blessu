@@ -9,7 +9,7 @@ LM = 24.0; GM = 9.0; RM = 8.0
 PW = (COLW - LM - GM - RM) / 2.0
 PHX = PW / 1.509
 PBOT = 17.5
-LEGB = 0.0   # legend now inside the panels (bottom left)
+LEGB = 0.0   # legend inside the panels (bottom left)
 W = COLW; H = PBOT + PHX + 1.0 + TTL + LEGB; OUT = "io_ablation"
 eval SETTERM
 
@@ -32,7 +32,7 @@ D = "io_ablation.dat"
 N = "seq async overlap"
 PLOTPANEL(t) = sprintf('plot for [i=1:3] D index word(N,i)."_%s_curve" u 2:3 w l ls i notitle, for [i=1:3] D index word(N,i)."_%s_pts" u 2:3 w p ls i lw MLW notitle', t, t)
 set logscale y
-set yrange [30:4500]   # 30 (was 100): room for the in-panel legend under the Sequential curve
+set yrange [30:4500]   # room for the in-panel legend under the Sequential curve
 unset mxtics; unset mytics
 YT  = 'set ytics ("100" 100, "200" 200, "500" 500, "1k" 1000, "2k" 2000)'
 YT0 = 'set ytics ("" 100, "" 200, "" 500, "" 1000, "" 2000)'

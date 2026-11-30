@@ -1,6 +1,6 @@
 # Figure 3 (Section 3), one PDF per panel.
 #
-# The panel letter and its caption are no longer drawn here: they are LaTeX
+# The panel letter and its caption are not drawn here: they are LaTeX
 # subcaptions, so the panels carry axes and data only.  The legend is its own
 # strip, sized to span panels (a)-(c), which are the three it describes --
 # panel (d) plots quantizers, not configurations, and keys itself.
@@ -13,7 +13,7 @@ LW  = 1.2                        # thinner curves (0.6pt; house default 1.8 = 0.
 load "house.gp"
 
 # panel (d) plots quantizers, not configurations, so it gets its own styles
-set style line 31 lc rgb "#909090" lw LW pt 15 ps 0.70*PSC   # Sym-BQ   filled pentagon (a star looked like GloVe's cross)
+set style line 31 lc rgb "#909090" lw LW pt 15 ps 0.70*PSC   # Sym-BQ   filled pentagon (a star would look like GloVe's cross)
 set style line 32 lc rgb "#E8336D" lw LW pt 5  ps 0.62*PSC   # ADC-BQ   filled square
 set style line 33 lc rgb "#9933E6" lw LW pt 11 ps 0.70*PSC   # TQ-1bit  filled v-tri
 set style line 34 lc rgb "#0A0AF0" lw LW pt 9  ps 0.70*PSC   # RaBitQ   filled ^-tri

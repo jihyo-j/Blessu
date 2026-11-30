@@ -58,7 +58,7 @@ BBQ_WITH_TQ=1 OUT_DIR="${W}" "${ROOT}/bbq/build.sh" dynamic && mv -f "${W}/bbq_d
 SH
 chmod +x "${W}/build_adcbq_fpgraph_dynamic_101m.sh"
 
-# The paper runs used these binary names; all are built from bbq/src/bbq_hnsw.cpp.
+# The runners call these binary names; all are built from bbq/src/bbq_hnsw.cpp.
 for name in faiss_adcbq_hnsw faiss_adcbq_hnsw_calibrated faiss_adcbq_hnsw_same_pool_calibration faiss_adcbq_hnsw_equal_pool_qd; do
   OUT="${W}/adcbq_optimized/${name}" "${ROOT}/bbq/build.sh" search
 done
@@ -75,5 +75,11 @@ cat > "${W}/adcbq_optimized/build_intquery.sh" <<SH
 SRC="${EXP}/scripts/faiss_fpgraph_packed_asym_bq_hnsw_intquery.cpp" OUT="\${OUT:-${W}/adcbq_optimized/faiss_adcbq_hnsw_intquery}" exec "${ROOT}/bbq/build.sh" search
 SH
 chmod +x "${W}/adcbq_optimized/build_intquery.sh"
+# Equal-memory builds (Fig 20; run_qwen1024_equal_dram_t1.py): graph+codes paged, codes resident with paged
+# adjacency, and the Fig 20 layouts with adjacency prefetch and pinned codes.
+for name in faiss_adcbq_hnsw_4k_graph_slab_calibrated faiss_adcbq_hnsw_4k_graphonly_calibrated faiss_adcbq_hnsw_4k_equal_memory; do
+  SRC="${EXP}/scripts/faiss_fpgraph_packed_asym_bq_hnsw_equal_memory.cpp" PAGE_BYTES=4096 OUT="${W}/adcbq_optimized/${name}" \
+    "${ROOT}/bbq/build.sh" search
+done
 cp -f "${W}/adcbq_optimized/faiss_adcbq_hnsw" "${W}/faiss_fpgraph_packed_asym_bq_hnsw"
 echo "workspace ready: ${W}"

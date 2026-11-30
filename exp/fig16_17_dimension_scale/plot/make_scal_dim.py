@@ -132,5 +132,5 @@ LEG_S = dict(fs=5, smp=7.5, gst=1.5, row=5.7)
 build('mrl_dimension', DIMS, 506.30, 24.0, 8.0, 6.0, 77.0, lambda l: f'NQ Qwen {l}', yhi_mul=2.5,
       inleg=dict(LEG_S, panel='all', anchor='trr', w=59.89,  # top right of every panel, text right-aligned
                  rows=[(1, 'BBQ'), (2, 'TurboQuant 1bit'), (3, 'RaBitQ 1bit + adaptive rerank'), (4, 'RaBitQ 7bit (RAM)')]))
-build('scalability_100m', SCAL, 241.15, 19.5, 8.0, 6.0, 55.0, None,   # PH 77 -> 55 as in the paper figure   # no panel titles (subcaptions); one-row legend on top
+build('scalability_100m', SCAL, 241.15, 19.5, 8.0, 6.0, 55.0, None,   # PH 55; no panel titles (subcaptions); one-row legend on top
       LFS=6.0, SMP=9.0, GST=2.0, GC=5.0)

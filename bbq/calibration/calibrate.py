@@ -13,8 +13,8 @@ Serving then reranks C_tau(q) = { x in L(q) : s(q,x) >= s_k(q) - tau_hat }, i.e.
 Pr{ H(q) is fully retained } >= 1 - rho (marginal guarantee; see Appendix A.5 for scope).
 
 The binary reports ADC *distances* d = -s, so "s >= s_k - tau" is "d <= d_k + tau * scale_q".
-This is a standalone port of ``fit_pool_top10_conformal`` in
-exp/scripts/run_adcbq_vs_fp_hnsw_fullvec_ram.py, which produced the paper's thresholds.
+It implements the same procedure as ``fit_pool_top10_conformal`` in
+exp/scripts/run_adcbq_vs_fp_hnsw_fullvec_ram.py, the paper's experiment driver.
 """
 from __future__ import annotations
 

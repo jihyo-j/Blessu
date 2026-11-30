@@ -2,9 +2,8 @@
 
 Panels (a) and (b) draw from the same eight settings, so they are generated from
 one list.  FEVER and ada-002 are out of scope for the paper; the eighth slot
-that FEVER used to occupy is now MS MARCO E5-Mistral, which is also the
-embedding Section 4.3 needs in the figure because it is the one place where a
-rotation clearly pays.
+is MS MARCO E5-Mistral, which is also the embedding Section 4.3 needs in the
+figure because it is the one place where a rotation clearly pays.
 
   p_z6.dat   rank r, then z(r) for each setting over ranks 1..100
   p_rk6.dat  k,      then p95 R*(k) for each setting over k = 1..10

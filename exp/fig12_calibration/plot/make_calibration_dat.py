@@ -3,7 +3,7 @@
 #   index "decomp": recall@10 loss split at target 0.99 -> L_visit, L_select
 #   index "sweep" : target, pool top-10 preserved, final recall@10, mean FP reads
 # usage: make_calibration_dat.py <results/legacy_gt | results/exact_cosine_aligned> > calibration.dat
-# The paper uses results/legacy_gt so that Recall@10 matches Fig 11 (0.9897) and the rest of the paper.
+# regen.sh passes results/exact_cosine_aligned; results/legacy_gt gives the same tables on the supplied GT.
 #   L_visit  = 1 - Recall@10 after exact FP32 rerank of the *entire* pool (loss refinement cannot recover)
 #   L_select = loss added by calibrated selection within the pool
 # Under legacy GT, L_visit also absorbs GT queries whose 10th neighbor is in the pool but not

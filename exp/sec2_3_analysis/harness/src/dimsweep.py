@@ -3,8 +3,8 @@
 Qwen3-Embedding-8B is trained with Matryoshka loss and its documented way to
 produce a d-dimensional vector is to truncate the 4096-d output to the first d
 coordinates and renormalise, so the whole ladder comes from vectors we already
-have -- no re-encoding.  This replaces the 1024/2560/4096 block of the old
-Table 3 with a power-of-two ladder measured against per-d ground truth.
+have -- no re-encoding.  The ladder is powers of two, measured against per-d
+ground truth.
 
 At every d the ground truth is that d's OWN full-precision top-10, so the
 quantization loss is not mixed with the truncation loss.  The truncation loss

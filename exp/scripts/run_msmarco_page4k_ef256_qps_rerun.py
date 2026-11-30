@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Interleaved hybrid-I/O QPS rerun for MSMARCO efSearch=256.
+"""Interleaved hybrid-I/O QPS measurement for MSMARCO efSearch=256.
 
-The original sweep ran complete ADC-BQ and RaBitQ blocks sequentially.  This
-targeted rerun launches one fresh process per observation and alternates the
-two methods in an ABBA order.  One warmup observation is discarded and five
+Instead of running complete ADC-BQ and RaBitQ blocks sequentially, this runner
+launches one fresh process per observation and alternates the two methods in
+an ABBA order.  One warmup observation is discarded and five
 independent observations are retained for every layout/RAM setting.
 """
 

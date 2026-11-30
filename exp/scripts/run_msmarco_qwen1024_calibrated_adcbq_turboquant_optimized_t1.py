@@ -20,8 +20,8 @@ benchmark.DATASETS = ("msmarco_qwen1024",)
 
 benchmark.RESULT_ROOT = TQ_ROOT
 # Candidate order is bit-exact between the generic and optimized inline TQ
-# traversal, so reuse the already completed target-.99 fit and only remeasure
-# the optimized search/QPS path under the paired server load.
+# traversal, so the target-.99 fit of the main4 runner is reused and only the
+# optimized search/QPS path is measured under the paired server load.
 benchmark.CALIBRATION_ROOT = (
     REPO / "experiment/turboquant_calibrated_target099_main4_t1/calibration"
 )

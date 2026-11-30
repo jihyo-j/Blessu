@@ -8,7 +8,7 @@ LM = 24.0; GM = 9.0; RM = 8.0
 PW = (COLW - LM - GM - RM) / 2.0
 PHX = PW / 1.509
 PBOT = 17.5
-LEGB = 0.0   # legend now inside the panels
+LEGB = 0.0   # legend inside the panels
 W = COLW; H = PBOT + PHX + 1.0 + TTL + LEGB; OUT = "recall_qps_bbq_tq"
 eval SETTERM
 

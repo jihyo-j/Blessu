@@ -24,9 +24,9 @@ All four default to `data/` in the repository (`$BBQ_DATA_ROOT`); point them at 
 | `.ibin` | `int32 n, int32 k`, then `n*k` int32 neighbour ids (exact cosine top-k; ties broken by id). |
 | splits | `seed<S>.cal<C>.test<T>.{cal,test}.{query.fbin,gt.ibin}`, a random permutation of the query set, made by `make_split` in `scripts/run_adcbq_calibrated_threshold_overlap.py` (seed 11 for all paper runs). |
 
-## The 16 configurations of Figs 9, 20, 21 (Table 5)
+## The 16 configurations of Figs 9, 21, 22 (Table 5)
 
-The list comes from `fig09_20_overall_t1/results/recall_qps_as_printed_t1.csv` (the `PANEL` map in
+The list comes from `fig09_21_overall_t1/results/recall_qps_as_printed_t1.csv` (the `PANEL` map in
 `plot/update_recall-qps_full16.py`). The OpenAI rows are BEIR sets encoded by
 `data_prep/beir_embeddings/embed_all.py` and prepared for the runners by `scripts/prepare_openai_beir_11methods_inputs.py`
 (manifest `$BBQ_DATA/openai_beir_11methods_t1/dataset_manifest.json`). The other rows are listed in the table further
@@ -39,11 +39,12 @@ below.
 | MS MARCO (1M, 6,980 q) | `sieun_msmarco_openai1536` | `msmarco_bgem3_1024` (BGE-M3) | `msmarco_qwen1024` | `msmarco_e5mistral4096` |
 | DBpedia (1M, 400 q) | `sieun_dbpedia_entity_openai1536` | `dbpedia_bgem3_1024` (BGE-M3) | `dbpedia_qwen1024` | `dbpedia_e5mistral4096` |
 
-Each set holds out 1,000 queries for calibration (DBpedia: 200 calibration + 200 test).
+Each set holds out 1,000 queries for calibration (DBpedia: 200 calibration + 200 test for BGE-M3 and OpenAI, 100 + 300 for
+Qwen and E5).
 
 Every BGE column is BAAI/bge-m3 (dense, CLS pooling, no query instruction). The two M3 sets of MS MARCO and DBpedia
 were prepared by `scripts/run_msmarco_bgem3_campaign.py` / `scripts/run_dbpedia_bgem3_campaign.py`, which also run
-every method of Figs 9/20/21 on them:
+every method of Figs 9/21/22 on them:
 - `msmarco_bgem3_1024`: `$BBQ_DATA2/SYN/emb/msmarco-1m__vanilla_{docs,queries}.npy` (bge-m3 revision
   `5617a9f6`, max_len 256; the same 1M passages and 6,980 queries as the other MS MARCO rows).
 - `dbpedia_bgem3_1024`: `$BBQ_DATA2/dbpedia_bgem3/{corpus_emb,query_emb}.npy` (BEIR dbpedia-entity test: every qrels

@@ -8,7 +8,7 @@ FONT = "Carlito"; FT = 6.5; FL = 7.0
 LM = 25.0; GM = 27.0; RM = 4.0
 PW = (COLW - LM - GM - RM) / 2.0
 PHX = PW / 1.509
-PBOT = 17.5; LEGB = 0.0   # legend now inside both panels
+PBOT = 17.5; LEGB = 0.0   # legend inside both panels
 W = COLW; H = PBOT + PHX + 3.0 + LEGB; OUT = "insertion_scale"   # no title row
 eval SETTERM
 
@@ -38,7 +38,7 @@ set xtics ("0" 0, "25" 25, "50" 50, "75" 75, "100" 100) offset 0,0.45; unset mxt
 
 # (a) Recall@10
 eval PANEL(LM, PBOT, PW, PHX)
-set yrange [0.9745:0.9985]   # top 0.9985 (was 0.996): headroom for the in-panel legend
+set yrange [0.9745:0.9985]   # headroom for the in-panel legend
 set ytics ("0.975" 0.975, "0.98" 0.98, "0.985" 0.985, "0.99" 0.99, "0.995" 0.995); unset mytics
 set ylabel "Recall\\@10" font ",7" offset 1.0,0
 set xlabel "Inserted vectors (M)" font ",7" offset 0,1.0

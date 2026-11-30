@@ -32,7 +32,7 @@ if (!exists("FSC")) FSC = 0.75  # real point sizes (same type as f1/f2)
 if (exists("PNG")) { eval sprintf('set terminal pngcairo enhanced font "Carlito,8" fontscale FSC*4 linewidth 4 pointscale 4 size %d,%d', int(PW*288), int(PH*288)) } else { eval sprintf('set terminal pdfcairo enhanced font "Carlito,8" fontscale FSC linewidth 1 size %.4fin,%.4fin', PW, PH) }
 
 INK = "#262626"
-if (!exists("FA")) FA = ",7"    # axis label, as in the figures we did not touch
+if (!exists("FA")) FA = ",7"    # axis label, as in the other figures
 if (!exists("FT")) FT = ",6.5"  # tick label, likewise
 FN  = ",6"           # in-panel annotation
 

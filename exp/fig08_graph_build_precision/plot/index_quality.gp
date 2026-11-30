@@ -9,7 +9,7 @@ LM = 27.0; GM = 21.0; RM = 7.0
 PW = (COLW - LM - GM - RM) / 2.0
 PHX = PW / 1.509
 PBOT = 17.5                            # x tick labels + x title, pulled up to the axis
-LEGB = 0.0                             # legend is inside each panel now
+LEGB = 0.0                             # legend is inside each panel
 W = COLW; H = PBOT + PHX + 1.5 + TTL + LEGB; OUT = "index_quality"
 eval SETTERM
 

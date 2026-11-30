@@ -26,7 +26,7 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 
 ## Stored results
 
-Result files behind the figure (copied verbatim from the original run):
+Result files behind the figure:
 
 - `results/sec3_derived.csv`
 - `results/sec3_values.csv`
@@ -70,8 +70,8 @@ Result files behind the figure (copied verbatim from the original run):
 | T3.14 | p95 R*, MS MARCO BGE-M3, pq | 81 |
 | T3.15 | p95 R*, MS MARCO BGE-M3, opq | 44 |
 | T3.16 | p95 R*, MS MARCO BGE-M3, sq4 | 15 |
-| S3.18 | Spearman(eta, p95 R*), pooled (configuration, quantizer) | 0.921 |
-| S3.19 | number of (configuration, quantizer) pairs | 90 |
+| S3.18 | Spearman(eta, p95 R*), pooled (configuration, quantizer) | 0.957 |
+| S3.19 | number of (configuration, quantizer) pairs | 133 |
 | S3.20 | Spearman(eta, p95 R*), ADC-BQ only | 0.912 |
 | S3.40 | p95 R*, MS MARCO BGE-M3 (per-query array) | 99 |
 | S3.41 | p99 R*, MS MARCO BGE-M3 | 195 |

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Plot MS MARCO page I/O with the original FAISS-HNSW TurboQuant path.
+"""Plot MS MARCO page I/O with the FAISS-HNSW TurboQuant path.
 
 TurboQuant uses resident TQ1+ codes while traversing the same FAISS HNSW
 graph family used by the compressed in-memory baselines, followed by one
 fixed-R O_DIRECT io_uring batch against the FP32 sidecar.  This is distinct
-from the later native-Qdrant HNSW experiment.
+from the native-Qdrant HNSW experiment.
 """
 
 from __future__ import annotations
@@ -132,8 +132,8 @@ def collect(campaign: Path, reuse_existing: bool = False) -> list[dict[str, obje
             }
         )
 
-    # Use the established FAISS-HNSW + TurboQuant scorer experiment, not the
-    # later native-Qdrant graph.  R was selected once per dataset from the
+    # Use the FAISS-HNSW + TurboQuant scorer experiment, not the
+    # native-Qdrant graph.  R was selected once per dataset from the
     # joint (efSearch, R) calibration Pareto sweep and is fixed on the test set.
     for output_dataset, tq, rerank_n in (
         ("sieun_msmarco_openai1536", FAISS_TQ_OPENAI, 60),

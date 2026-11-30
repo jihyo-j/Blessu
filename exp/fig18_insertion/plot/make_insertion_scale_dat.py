@@ -18,10 +18,10 @@ for name, mode, p, tcol in S:
     pts += sorted((int(r['insert_size']) / 1e6, float(r[f'{p}_recall_at_10']), float(r[tcol]) / 3600)
                   for r in rows if r['mode'] == mode)
     out += ['', '', f'# {name}'] + [f'{x:g} {y:.4f} {t:.4f}' for x, y, t in pts]
-# RaBitQ: replaced by the 1-bit + adaptive-rerank run (rabitq_b1_adaptive_c16_random_independent_t32.csv), argv[3]
+# RaBitQ: the 1-bit + adaptive-rerank run (rabitq_b1_adaptive_c16_random_independent_t32.csv), argv[3]
 if len(sys.argv) > 3:
     rb = [r for r in csv.DictReader(open(sys.argv[3])) if int(r['efSearch']) == EF]
-    # argv[5]: re-measured Recall@10 for individual RaBitQ checkpoints (rabitq_b1_50m_remeasure.csv)
+    # argv[5]: Recall@10 overrides for individual RaBitQ checkpoints (rabitq_b1_50m_remeasure.csv)
     if len(sys.argv) > 5:
         fix = {(r['mode'], r['insert_size']): r['recall_current_at_k']
                for r in csv.DictReader(open(sys.argv[5])) if int(r['efSearch']) == EF}
@@ -40,7 +40,7 @@ if len(sys.argv) > 3:
         if skip and (line == '' or line.startswith('#')): skip = False
         if not skip: o2.append(line)
     out = o2
-# TurboQuant 1bit (TQ1+, fixed R=60) online insert, argv[4]: tq1plus_r60_random_independent_t32.csv (partial: up to 30M so far)
+# TurboQuant 1bit (TQ1+, fixed R=60) online insert, argv[4]: tq1plus_r60_random_independent_t32.csv
 if len(sys.argv) > 4:
     tq = [r for r in csv.DictReader(open(sys.argv[4])) if int(r['efSearch']) == EF]
     b0 = [r for r in tq if r['mode'] == 'base_only'][0]

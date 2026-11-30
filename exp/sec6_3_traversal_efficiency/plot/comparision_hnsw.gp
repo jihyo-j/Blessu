@@ -8,7 +8,7 @@ LM = 26.0; GM = 20.0; RM = 8.0
 PW = (COLW - LM - GM - RM) / 2.0
 PHX = PW / 1.509
 PBOT = 17.5
-LEGB = 0.0   # legend now inside the panels
+LEGB = 0.0   # legend inside the panels
 W = COLW; H = PBOT + PHX + 1.5 + TTL + LEGB; OUT = "comparision_hnsw"
 eval SETTERM
 
@@ -28,7 +28,7 @@ N = "adcbq hnsw"
 PLOTPANEL(t) = sprintf('plot for [i=1:2] D index word(N,i)."_%s_curve" u 1:2 w l ls i notitle, for [i=1:2] D index word(N,i)."_%s_pts" u 1:2 w p ls i lw MLW notitle', t, t)
 set logscale y
 unset mxtics; unset mytics
-YLO = 22.0; YHI = 4500.0   # YLO 22 (was 90): room for the in-panel legend
+YLO = 22.0; YHI = 4500.0   # YLO: room for the in-panel legend
 YT = 'set ytics ("100" 100, "200" 200, "500" 500, "1,000" 1000, "2,000" 2000) offset 0.3,0'
 eval RECALLAXIS
 XL = 'set xlabel "Recall\\@10" font ",7" offset 0,1.0'

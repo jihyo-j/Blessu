@@ -15,7 +15,7 @@
 
 # Callers may set any of these before loading, to depart from the default.
 if (!exists("AR"))  AR  = 1.30   # plot box width / height
-if (!exists("LW"))  LW  = 1.8    # curve width (0.9pt, as the untouched figures)
+if (!exists("LW"))  LW  = 1.8    # curve width (0.9pt, as the other figures)
 if (!exists("MLW")) MLW = 0.8    # marker outline width (0.4pt)
 if (!exists("BLW")) BLW = 1.2    # border width (0.6pt, likewise)
 if (!exists("PSC")) PSC = 0.80   # marker size scale
@@ -33,7 +33,7 @@ PH = BH + MB + MT
 if (exists("PNG")) { eval sprintf('set terminal pngcairo enhanced font "Carlito,8" fontscale 3 linewidth 4 pointscale 4 size %d,%d', int(PW*288), int(PH*288)) } else { eval sprintf('set terminal pdfcairo enhanced font "Carlito,8" fontscale 0.75 linewidth 1 size %.4fin,%.4fin', PW, PH) }
 
 INK = "#262626"
-if (!exists("FA")) FA = ",7"    # axis label, as in the figures we did not touch
+if (!exists("FA")) FA = ",7"    # axis label, as in the other figures
 if (!exists("FT")) FT = ",6.5"  # tick label, likewise
 FN  = ",6"           # in-panel annotation
 
