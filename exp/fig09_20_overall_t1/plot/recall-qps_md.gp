@@ -27,7 +27,7 @@ LWB = LW*0.8                                # baseline curves
 B_RAM = C_BLUE;  B_SSD = "#00A0D8"          # RaBitQ in memory  /  RaBitQ on SSD
 G_LIME = "#7CB518";  G_FAISS = C_ORANGE     # DiskANN (PQ, RaBitQ)  /  Faiss PQ, OPQ
 DT2 = "(4,2.5)"; DT3 = "(5,2,1.2,2)"
-set style line 1  lc rgb C_PINK   lw LW*1.45 pt 4  ps PS*1.05        # BBQ          square
+set style line 1  lc rgb C_PINK   lw LW*1.1 pt 4  ps PS*1.05        # BBQ          square
 set style line 2  lc rgb C_PINK   lw LWB pt 6  ps PS         # ES-BBQ       circle
 set style line 3  lc rgb C_PURPLE lw LWB pt 6  ps PS                 # TurboQuant1  circle
 set style line 5  lc rgb B_RAM    lw LWB pt 8  ps PS*1.1     # RaBitQ-7bit (RAM)  up-triangle      deep blue
