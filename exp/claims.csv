@@ -46,8 +46,8 @@ T3.13,Table 3,"p95 R*, MS MARCO BGE-M3, rabitq1",sec2_3_analysis/results/sec3_va
 T3.14,Table 3,"p95 R*, MS MARCO BGE-M3, pq",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.pq.Rstar_p95,value,,,81,1
 T3.15,Table 3,"p95 R*, MS MARCO BGE-M3, opq",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.opq.Rstar_p95,value,,,44,1
 T3.16,Table 3,"p95 R*, MS MARCO BGE-M3, sq4",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.sq4.Rstar_p95,value,,,15,1
-S3.18,Sec 3.1,"Spearman(eta, p95 R*), pooled (configuration, quantizer)",sec2_3_analysis/results/sec3_derived.csv,source=tables.py;key=eta.paper.spearman.pooled,value,,,0.921,0.001
-S3.19,Sec 3.1,"number of (configuration, quantizer) pairs",sec2_3_analysis/results/sec3_derived.csv,source=tables.py;key=eta.paper.n.pooled,value,,,90,0
+S3.18,Sec 3.1,"Spearman(eta, p95 R*), pooled (configuration, quantizer)",sec2_3_analysis/results/sec3_derived.csv,source=tables.py;key=eta.paper.spearman.pooled,value,,,0.957,0.001
+S3.19,Sec 3.1,"number of (configuration, quantizer) pairs",sec2_3_analysis/results/sec3_derived.csv,source=tables.py;key=eta.paper.n.pooled,value,,,133,0
 S3.20,Sec 3.1,"Spearman(eta, p95 R*), ADC-BQ only",sec2_3_analysis/results/sec3_derived.csv,source=tables.py;key=eta.paper.spearman.adc_bq,value,,,0.912,0.001
 S3.40,Sec 3.3,"p95 R*, MS MARCO BGE-M3 (per-query array)",sec2_3_analysis/results/sec3_derived.csv,source=msmarco_bgem3_perq.npz;key=perq.msmarco_bgem3.adc_bq.p95,value,,,99,1
 S3.41,Sec 3.3,"p99 R*, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_derived.csv,source=msmarco_bgem3_perq.npz;key=perq.msmarco_bgem3.adc_bq.p99,value,,,195,1
@@ -347,7 +347,7 @@ AB.5,App B,"TurboQuant @0.99, Quora Qwen",fig09_20_overall_t1/results/full16_sum
 AB.6,App B,"FP32 HNSW @0.99, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=quora_qwen1024;method=FP32 HNSW RAM;threshold=0.99,value,,,2309,1
 AB.7,App B,"FP32 HNSW @0.995, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=FP32 HNSW RAM;threshold=0.995,value,,,669,1
 AB.8,App B,"BBQ @0.995, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=quora_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.995,value,,,2386,1
-AB.9,App B,"TurboQuant @0.995, NQ BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_bge_m3_vanilla;method=TurboQuant TQ1+;threshold=0.995,value,,,416,1
+AB.9,App B,"TurboQuant @0.995, NQ BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_bge_m3_vanilla;method=TurboQuant TQ1+;threshold=0.995,value,,,353,1
 AB.10,App B,"BBQ @0.995, NQ BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_bge_m3_vanilla;method=BBQ (calibrated ADC-BQ);threshold=0.995,value,,,376,1
 F21.1,App B,"BBQ beats TurboQuant @0.99, 24 threads",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=agg;metric=bbq_faster_than_tq_at_0.99,value,,,14,0
 F21.2,App B,"configurations where both reach 0.99, 24 threads",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=agg;metric=both_reach_0.99_bbq_tq,value,,,15,0

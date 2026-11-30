@@ -71,16 +71,13 @@ use their own GT files.
 
 ## Manuscript and stored data
 
-`make verify` reports 331 of 334 claims; the 3 below differ from the stored data.
+`make verify` reports 334 of 334 claims.
 
 The MS MARCO and DBpedia BGE configurations are BGE-M3 (exp/DATA.md); they replaced the earlier BGE-1024 / BGE-large sets
 after revision v47. The claims that depend on them (F9.2, F9.10-11, F9.25, F9.27-28, F9.31-40, F9.51-53, ABS.1, F21.3,
-F21.15-16) carry the re-measured values; `claims.source` names the revision.
-
-| claim | where | manuscript | stored data |
-|---|---|---|---|
-| S3.18-19 | Sec 3.2 | Spearman 0.921 over 90 (configuration, quantizer) pairs | 0.957 over 133 pairs (`sec2_3_analysis/results/sec3_derived.csv`) |
-| AB.9 | App B | NQ BGE TurboQuant 416 QPS at 0.995 | 352.8 in the table Fig 20 is drawn from; 416 is in the later rerun table (`recall_qps_all_latest_t1.csv`) |
+F21.15-16) carry the re-measured values; `claims.source` names the revision. The same revision corrects Sec 3.2
+(Spearman 0.957 over 133 pairs, previously 0.921 over 90) and App B (NQ BGE TurboQuant 353 QPS at 0.995, the value
+Fig 20 is drawn from; the 416 printed before came from the later rerun table `recall_qps_all_latest_t1.csv`).
 
 Statements that `verify` does not check because no stored result holds them: the text-embedding-3-large width sweep
 (Sec 3.2, 3072D p95 R* 17-31), the Haar-rotation sweep (Sec 3.2, 25,123 -> 21), the whitening result (Sec 3.2, c_Q
