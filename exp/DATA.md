@@ -27,7 +27,7 @@ All four default to `data/` in the repository (`$BBQ_DATA_ROOT`); point them at 
 ## The 16 configurations of Figs 9, 20, 21 (Table 5)
 
 The list comes from `fig09_20_overall_t1/results/recall_qps_as_printed_t1.csv` (the `PANEL` map in
-`plot/update_recall-qps_full16.py`). The OpenAI rows and the DBpedia BGE row are BEIR sets encoded by
+`plot/update_recall-qps_full16.py`). The OpenAI rows are BEIR sets encoded by
 `data_prep/beir_embeddings/embed_all.py` and prepared for the runners by `scripts/prepare_openai_beir_11methods_inputs.py`
 (manifest `$BBQ_DATA/openai_beir_11methods_t1/dataset_manifest.json`). The other rows are listed in the table further
 below.
@@ -36,12 +36,19 @@ below.
 |---|---|---|---|---|
 | NQ (1M, 3,452 q) | `sieun_nq_openai1536` | `nq_bge_m3_vanilla` (BGE-M3) | `nq_qwen06_1024` | `nq_e5mistral4096` |
 | Quora (522,931, 10,000 q) | `sieun_quora_openai1536` | `quora_bge_m3_vanilla` (BGE-M3) | `quora_qwen1024` | `quora_e5mistral4096` |
-| MS MARCO (1M, 6,980 q) | `sieun_msmarco_openai1536` | `msmarco_bge1024` | `msmarco_qwen1024` | `msmarco_e5mistral4096` |
-| DBpedia (1M, 400 q) | `sieun_dbpedia_entity_openai1536` | `sieun_dbpedia_entity_bge_large1024_beir400` (BGE-large-en-v1.5) | `dbpedia_qwen1024` | `dbpedia_e5mistral4096` |
+| MS MARCO (1M, 6,980 q) | `sieun_msmarco_openai1536` | `msmarco_bgem3_1024` (BGE-M3) | `msmarco_qwen1024` | `msmarco_e5mistral4096` |
+| DBpedia (1M, 400 q) | `sieun_dbpedia_entity_openai1536` | `dbpedia_bgem3_1024` (BGE-M3) | `dbpedia_qwen1024` | `dbpedia_e5mistral4096` |
 
-Each set holds out 1,000 queries for calibration (DBpedia: 200 calibration + 200 test). One exception is
-`msmarco_bge1024`: it was encoded from a 10,000-query set (1,000 calibration + 9,000 test), whereas Table 5 lists
-6,980 queries for MS MARCO.
+Each set holds out 1,000 queries for calibration (DBpedia: 200 calibration + 200 test).
+
+Every BGE column is BAAI/bge-m3 (dense, CLS pooling, no query instruction). The two M3 sets of MS MARCO and DBpedia
+were prepared by `scripts/run_msmarco_bgem3_campaign.py` / `scripts/run_dbpedia_bgem3_campaign.py`, which also run
+every method of Figs 9/20/21 on them:
+- `msmarco_bgem3_1024`: `$BBQ_DATA2/SYN/emb/msmarco-1m__vanilla_{docs,queries}.npy` (bge-m3 revision
+  `5617a9f6`, max_len 256; the same 1M passages and 6,980 queries as the other MS MARCO rows).
+- `dbpedia_bgem3_1024`: `$BBQ_DATA2/dbpedia_bgem3/{corpus_emb,query_emb}.npy` (BEIR dbpedia-entity test: every qrels
+  document plus random documents, seed 42, up to 1M; title + " " + text, max_len 512; `SHA256SUMS` beside the files).
+- Both are stored as fp16; the campaign re-normalises them to fp32 and computes the exact inner-product top-100 GT.
 
 ## Embedding generation (`data_prep/beir_embeddings/`)
 
@@ -57,8 +64,9 @@ same script.
 
 ## Files of the non-BEIR rows (registry: `scripts/run_v051_ssd_odirect_multidataset.py`)
 
-Earlier campaigns also used the rows below. The rows `dbpedia_openai1536` (text-embedding-3-large, 999k) and
-`dbpedia_bge1024` (99k) are **not** in the paper's figures. The OpenAI rows of the paper are the text-embedding-3-small
+Earlier campaigns also used the rows below. The rows `msmarco_bge1024` (a 10,000-query set, replaced in the paper by
+`msmarco_bgem3_1024`), `dbpedia_openai1536` (text-embedding-3-large, 999k) and `dbpedia_bge1024` (99k) are **not** in
+the paper's figures. The OpenAI rows of the paper are the text-embedding-3-small
 sets above.
 
 Counts are taken from the runner's split manifest.
@@ -84,8 +92,7 @@ Counts are taken from the runner's split manifest.
 Query and ground-truth files sit next to each base file, with the same stem and a `_query.fbin` / `_neighbors*.ibin`
 (or `.ibin`) suffix.
 
-Table 5 describes the BEIR sets above for the OpenAI rows and DBpedia BGE. One row of this matrix still differs from
-Table 5: MS MARCO BGE-1024 (`msmarco-bge-1024`) has 10,000 queries; Table 5 gives 6,980 for MS MARCO.
+Table 5 describes the BEIR sets above for the OpenAI rows and DBpedia BGE.
 
 ## Other sets
 

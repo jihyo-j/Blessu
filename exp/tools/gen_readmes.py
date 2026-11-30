@@ -42,6 +42,13 @@ NOTES = {
   "'RaBitQ-SSD attains the highest maximum recall in 15 of 16' compares it with BBQ (claim F9.26).",
   "MS MARCO Qwen-1024 is scored against the exact FP32 cosine GT (`*.gtfix.csv`, same QPS and reads; see exp/README.md). "
   "`regen.sh` uses these by default; `GT=legacy ./regen.sh` uses the supplied GT.",
+  "`plot_fixedR/` draws Fig 9 with an extra BBQ fixed-R curve: the Pareto frontier of a fixed rerank depth R swept with "
+  "efSearch (`results/bbq_fixed_r_pareto_t1.csv`, from `run_adcbq_fixed_r_pareto_t1.py`; graphs rebuilt with the same code, "
+  "M=24, efC=200). `FIXED_R_SUMMARY=<summary_t1.csv> ./regen.sh` rebuilds that CSV from a new sweep.",
+  "MS MARCO BGE and DBpedia BGE are BGE-M3 (`msmarco_bgem3_1024`, `dbpedia_bgem3_1024`, exp/DATA.md). Every method was "
+  "measured on them at T=1 and T=24 by `run_msmarco_bgem3_campaign.py` / `run_dbpedia_bgem3_campaign.py`; "
+  "`build_bgem3_swap_rows.py` turns those outputs into table rows and `apply_bgem3_swap.py` puts them in place of the "
+  "earlier BGE rows (`msmarco_bge1024`, `sieun_dbpedia_entity_bge_large1024_beir400`) of every table here.",
  ],
  "fig10_recall_at_k": [
   "`results/nq_recall_k30_50_100_with_inmemory_fp.csv` adds the in-memory FP32 HNSW curves to the BBQ / TurboQuant / RaBitQ runs.",
@@ -102,6 +109,10 @@ NOTES = {
   "`regen.sh` rebuilds the figure from `results/recall_qps_all_latest_t24.csv`. `results/full16_summary_t24.csv` carries the "
   "Appendix B numbers, including the median thread speedups against the single-thread table. MS MARCO Qwen-1024 is scored "
   "against the exact GT in the `*.gtfix.csv` copies.",
+  "MS MARCO BGE and DBpedia BGE are BGE-M3 (`msmarco_bgem3_1024`, `dbpedia_bgem3_1024`, exp/DATA.md). Every method was "
+  "measured on them at T=1 and T=24 by `run_msmarco_bgem3_campaign.py` / `run_dbpedia_bgem3_campaign.py`; "
+  "`build_bgem3_swap_rows.py` turns those outputs into table rows and `apply_bgem3_swap.py` puts them in place of the "
+  "earlier BGE rows (`msmarco_bge1024`, `sieun_dbpedia_entity_bge_large1024_beir400`) of every table here.",
  ],
  "sec1_hnsw_vs_ivf": [
   "Plain candidate generation with 1-bit ADC and an FP32 rerank of the whole candidate list (HNSW: the ef-sized pool; IVF: the "

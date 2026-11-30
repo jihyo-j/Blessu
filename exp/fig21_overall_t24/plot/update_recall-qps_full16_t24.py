@@ -14,8 +14,8 @@ SMOOTH = 0.10
 PANEL = OrderedDict(zip('abcdefghijklmnop', [
     'sieun_nq_openai1536', 'nq_bge_m3_vanilla', 'nq_qwen06_1024', 'nq_e5mistral4096',
     'sieun_quora_openai1536', 'quora_bge_m3_vanilla', 'quora_qwen1024', 'quora_e5mistral4096',
-    'sieun_msmarco_openai1536', 'msmarco_bge1024', 'msmarco_qwen1024', 'msmarco_e5mistral4096',
-    'sieun_dbpedia_entity_openai1536', 'sieun_dbpedia_entity_bge_large1024_beir400', 'dbpedia_qwen1024', 'dbpedia_e5mistral4096']))
+    'sieun_msmarco_openai1536', 'msmarco_bgem3_1024', 'msmarco_qwen1024', 'msmarco_e5mistral4096',
+    'sieun_dbpedia_entity_openai1536', 'dbpedia_bgem3_1024', 'dbpedia_qwen1024', 'dbpedia_e5mistral4096']))
 MAP = {'BBQ (calibrated ADC-BQ)': 'adcbq', 'Elasticsearch BBQ': 'esbbq', 'TurboQuant TQ1+': 'tq', 'RaBitQ 7-bit (RAM)': 'rbq7',
        'RaBitQ-SSD B9': 'rbqssd', 'HNSW RaBitQ 1-bit + adaptive FP': 'hnswrbq', 'DiskANN-RaBitQ 1-bit': 'dannrbq',
        'PipeANN-RaBitQ 1-bit': 'pipeann', 'SPANN-PQ d/8': 'spann', 'DiskANN-PQ d/8': 'dannpq', 'Faiss PQ d/8': 'fpq',

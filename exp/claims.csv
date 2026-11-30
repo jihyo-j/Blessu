@@ -10,7 +10,7 @@ I.8,Sec 1,"calibration reads fewer than fixed R=75, low end (%)",fig11_ablation/
 I.9,Sec 1,"calibration reads fewer than fixed R=75, high end (%)",fig11_ablation/results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.gtfix.csv,dataset=msmarco_qwen1024,read_reduction_pct,max,,40.5,0.1
 I.10,Sec 1,"page-read reduction vs DiskANN-RaBitQ, Qwen-1024 @0.99",,,,,F14.10/F14.9,14.7,0.1
 I.11,Sec 1,"page-read reduction vs DiskANN, Qwen-1024 @0.99",,,,,F14.11/F14.9,14.7,0.1
-I.12,Sec 1,"IVF / HNSW distance evaluations at comparable recall ('approximately 96x')",,,,,I.3/I.1,96,1
+I.12,Sec 1,IVF / HNSW distance evaluations at comparable recall ('approximately 96x'),,,,,I.3/I.1,96,1
 S3.1,Sec 3.1,"sym-BQ CandidateRecall@30, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.sym_bq.candrec.30,value,,,0.848,0.001
 S3.2,Sec 3.1,"ADC-BQ CandidateRecall@30, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.adc_bq.candrec.30,value,,,0.947,0.001
 S3.3,Sec 3.1,"sym-BQ p95 R*, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_values.csv,source=msmarco_bgem3.json;key=arms.sym_bq.Rstar_p95,value,,,416,1
@@ -94,7 +94,7 @@ D8.2,Sec 5.2,"1-bit build speedup, Quora",,,,,T4.11/T4.12,5.3,0.1
 D8.3,Sec 5.2,"extra distance evals of 1-bit graph, MS MARCO (%)",,,,,(T4.2/T4.1-1)*100,17,1
 D8.4,Sec 5.2,"extra distance evals of 1-bit graph, Quora (%)",,,,,(T4.6/T4.5-1)*100,20,1
 F9.1,Sec 6.2,BBQ beats TurboQuant @0.99 (configurations),fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_faster_than_tq_at_0.99,value,,,14,0
-F9.2,Sec 6.2,configurations where both reach 0.995,fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=both_reach_0.995_bbq_tq,value,,,8,0
+F9.2,Sec 6.2,configurations where both reach 0.995,fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=both_reach_0.995_bbq_tq,value,,,9,0
 F9.3,Sec 6.2,...of which BBQ is faster ('all eight'),fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_faster_than_tq_at_0.995,value,,,8,0
 F9.4,Sec 6.2,"BBQ QPS @0.995, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.995,value,,,1275,1
 F9.5,Sec 6.2,"TurboQuant QPS @0.995, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=TurboQuant TQ1+;threshold=0.995,value,,,636,1
@@ -102,8 +102,8 @@ F9.6,Sec 6.2,"BBQ / TurboQuant @0.995, NQ Qwen",,,,,F9.4/F9.5,2,0.01
 F9.7,Sec 6.2,"BBQ QPS @0.99, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1419,1
 F9.8,Sec 6.2,"TurboQuant QPS @0.99, MS MARCO Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=TurboQuant TQ1+;threshold=0.99,value,,,867,1
 F9.9,Sec 6.2,"BBQ / TurboQuant @0.99, MS MARCO Qwen",,,,,F9.7/F9.8,1.64,0.01
-F9.10,Sec 6.2,"mean FP32 reads, BBQ (where recorded)",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=mean_fp_reads_bbq_at_0.99,value,,,41.8,0.1
-F9.11,Sec 6.2,"mean FP32 reads, TurboQuant",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=mean_fp_reads_tq_at_0.99,value,,,76,0.1
+F9.10,Sec 6.2,"mean FP32 reads, BBQ (where recorded)",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=mean_fp_reads_bbq_at_0.99,value,,,56.4,0.1
+F9.11,Sec 6.2,"mean FP32 reads, TurboQuant",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=mean_fp_reads_tq_at_0.99,value,,,70,0.1
 F9.12,Sec 6.2,"OPQ FP32 reads, Quora Qwen ef=80",fig09_20_overall_t1/results/recall_qps_as_printed_t1.gtfix.csv,dataset=quora_qwen1024;method=Faiss OPQ-PQ d/8;search_parameter_value=80,fp_vectors_per_query,,,30,1
 F9.13,Sec 6.2,"PQ FP32 reads, Quora Qwen ef=80",fig09_20_overall_t1/results/recall_qps_as_printed_t1.gtfix.csv,dataset=quora_qwen1024;method=Faiss PQ d/8;search_parameter_value=80,fp_vectors_per_query,,,80,1
 F9.14,Sec 6.2,"OPQ QPS, Quora Qwen ef=80",fig09_20_overall_t1/results/recall_qps_as_printed_t1.gtfix.csv,dataset=quora_qwen1024;method=Faiss OPQ-PQ d/8;search_parameter_value=80,qps,,,980,1
@@ -117,25 +117,25 @@ F9.21,Sec 6.2,"RaBitQ-7bit QPS @0.99, Quora Qwen",fig09_20_overall_t1/results/fu
 F9.22,Sec 6.2,"BBQ QPS @0.99, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=quora_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,2803,1
 F9.23,Sec 6.2,"RaBitQ-7bit max Recall@10, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=max_recall;dataset=quora_qwen1024;method=RaBitQ 7-bit (RAM),value,,,0.9948,0.0001
 F9.24,Sec 6.2,"BBQ max Recall@10, Quora Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=max_recall;dataset=quora_qwen1024;method=BBQ (calibrated ADC-BQ),value,,,0.9981,0.0001
-F9.25,Sec 6.2,configurations where RaBitQ-7bit never reaches 0.99,fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=rabitq7_never_reaches_0.99,value,,,3,0
+F9.25,Sec 6.2,configurations where RaBitQ-7bit never reaches 0.99,fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=rabitq7_never_reaches_0.99,value,,,4,0
 F9.26,Sec 6.2,RaBitQ-SSD max recall higher than BBQ's (configurations),fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=rabitq_ssd_higher_max_recall_than_bbq,value,,,15,0
-F9.27,Sec 6.2,"BBQ over RaBitQ-SSD @0.99, low end of '9-20x'",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_over_rabitq_ssd_min_at_0.99,value,,,9,1
-F9.28,Sec 6.2,"BBQ over RaBitQ-SSD @0.99, high end of '9-20x'",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_over_rabitq_ssd_max_at_0.99,value,,,20,1
+F9.27,Sec 6.2,"BBQ over RaBitQ-SSD @0.99, low end of '2.3-27.5x'",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_over_rabitq_ssd_min_at_0.99,value,,,2.3,0.1
+F9.28,Sec 6.2,"BBQ over RaBitQ-SSD @0.99, high end of '2.3-27.5x'",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_over_rabitq_ssd_max_at_0.99,value,,,27.5,0.1
 R9.1,Sec 6.2,"BBQ QPS @0.95, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.95,value,,,,
 R9.2,Sec 6.2,"MRQ best QPS @0.95, NQ Qwen",fig09_20_overall_t1/results/mrq_rabitq_ssd_summary_t1.csv,dataset=nq_qwen06_1024;method_key=mrq_ssd_bd;search_parameter_value=256,qps,,,,
 R9.3,Sec 6.2,"SPANN-PQ best QPS @0.95, NQ Qwen",fig09_20_overall_t1/results/with_spann_es/full16_summary_t1.csv,kind=best;dataset=nq_qwen06_1024;method=SPANN-PQ d/8;threshold=0.95,value,,,,
 F9.29,Sec 6.2,"BBQ over MRQ @0.95, NQ Qwen",,,,,R9.1/R9.2,11.8,0.1
 F9.30,Sec 6.2,"BBQ over SPANN-PQ @0.95, NQ Qwen",,,,,R9.1/R9.3,3.3,0.1
-F9.31,Sec 6.2,"TurboQuant QPS @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=TurboQuant TQ1+;threshold=0.99,value,,,250,1
-F9.32,Sec 6.2,"BBQ QPS @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,181,1
+F9.31,Sec 6.2,"TurboQuant QPS @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=dbpedia_bgem3_1024;method=TurboQuant TQ1+;threshold=0.99,value,,,586,1
+F9.32,Sec 6.2,"BBQ QPS @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=dbpedia_bgem3_1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,272,1
 F9.33,Sec 6.2,"TurboQuant QPS @0.99, DBpedia E5",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=dbpedia_e5mistral4096;method=TurboQuant TQ1+;threshold=0.99,value,,,201,1
 F9.34,Sec 6.2,"BBQ QPS @0.99, DBpedia E5",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=dbpedia_e5mistral4096;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,182,1
-F9.35,Sec 6.2,"BBQ FP32 reads @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=BBQ (calibrated ADC-BQ);threshold=0.99,fp_vectors_per_query,,,77.5,0.1
-F9.36,Sec 6.2,"TurboQuant FP32 reads @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=TurboQuant TQ1+;threshold=0.99,fp_vectors_per_query,,,200,1
-F9.37,Sec 6.2,"BBQ efSearch @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=BBQ (calibrated ADC-BQ);threshold=0.99,search_parameter_value,,,1024,1
-F9.38,Sec 6.2,"TurboQuant efSearch @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=TurboQuant TQ1+;threshold=0.99,search_parameter_value,,,512,1
-F9.39,Sec 6.2,BBQ beats in-memory FP32 HNSW @0.99 (configurations),fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_faster_than_fp_hnsw_at_0.99,value,,,15,0
-F9.40,Sec 6.2,"speedup over FP32 HNSW, low end",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_over_fp_hnsw_min_speedup_at_0.99,value,,,1.21,0.01
+F9.35,Sec 6.2,"BBQ FP32 reads @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=dbpedia_bgem3_1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,fp_vectors_per_query,,,105.0,0.1
+F9.36,Sec 6.2,"TurboQuant FP32 reads @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=dbpedia_bgem3_1024;method=TurboQuant TQ1+;threshold=0.99,fp_vectors_per_query,,,120,1
+F9.37,Sec 6.2,"BBQ efSearch @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=dbpedia_bgem3_1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,search_parameter_value,,,1024,1
+F9.38,Sec 6.2,"TurboQuant efSearch @0.99, DBpedia BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=dbpedia_bgem3_1024;method=TurboQuant TQ1+;threshold=0.99,search_parameter_value,,,320,1
+F9.39,Sec 6.2,BBQ beats in-memory FP32 HNSW @0.99 (configurations),fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_faster_than_fp_hnsw_at_0.99,value,,,16,0
+F9.40,Sec 6.2,"speedup over FP32 HNSW, low end",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_over_fp_hnsw_min_speedup_at_0.99,value,,,1.12,0.01
 F9.41,Sec 6.2,"speedup over FP32 HNSW, high end",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=bbq_over_fp_hnsw_max_speedup_at_0.99,value,,,2.7,0.01
 F9.42,Sec 6.2,"BBQ QPS @0.99, msmarco_qwen1024",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1419,1
 F9.43,Sec 6.2,"FP32 HNSW QPS @0.99, msmarco_qwen1024",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=FP32 HNSW RAM;threshold=0.99,value,,,758,1
@@ -146,10 +146,10 @@ F9.47,Sec 6.2,"BBQ / FP32 HNSW, dbpedia_qwen1024",,,,,F9.45/F9.46,1.78,0.01
 F9.48,Sec 6.2,"BBQ QPS @0.99, sieun_dbpedia_entity_openai1536",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_openai1536;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1639,1
 F9.49,Sec 6.2,"FP32 HNSW QPS @0.99, sieun_dbpedia_entity_openai1536",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_openai1536;method=FP32 HNSW RAM;threshold=0.99,value,,,608,1
 F9.50,Sec 6.2,"BBQ / FP32 HNSW, sieun_dbpedia_entity_openai1536",,,,,F9.48/F9.49,2.7,0.01
-F9.51,Sec 6.2,"max-recall gap to FP32 HNSW, largest (pp)",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=max_recall_gap_fp_minus_bbq_max_pp,value,,,0.2,0.01
-F9.52,Sec 6.2,"max-recall gap to FP32 HNSW, mean (pp, 'below 0.10')",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=max_recall_gap_fp_minus_bbq_mean_pp,value,,,0.1,0.01
-R9.4,Sec 6.2,"FP32 HNSW QPS @0.99, DBpedia BGE (for 0.92x)",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=FP32 HNSW RAM;threshold=0.99,value,,,,
-F9.53,Sec 6.2,"BBQ / FP32 HNSW, DBpedia BGE",,,,,F9.32/R9.4,0.92,0.01
+F9.51,Sec 6.2,"max-recall gap to FP32 HNSW, largest (pp)",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=max_recall_gap_fp_minus_bbq_max_pp,value,,,0.3,0.01
+F9.52,Sec 6.2,"max-recall gap to FP32 HNSW, mean (pp, 'about 0.12')",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=max_recall_gap_fp_minus_bbq_mean_pp,value,,,0.12,0.01
+R9.4,Sec 6.2,"FP32 HNSW QPS @0.99, DBpedia BGE (for 0.92x)",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=dbpedia_bgem3_1024;method=FP32 HNSW RAM;threshold=0.99,value,,,,
+F9.53,Sec 6.2,"BBQ / FP32 HNSW, DBpedia BGE",,,,,F9.32/R9.4,1.12,0.01
 F10.1,Fig 10,BBQ QPS @Recall@30>=0.99,fig10_recall_at_k/results/nq_recall_k30_50_100_with_inmemory_fp.csv,method_key=adc_bq_calibrated;k=30;efSearch=248,qps,,,933,1
 F10.2,Fig 10,TurboQuant QPS @Recall@30>=0.99,fig10_recall_at_k/results/nq_recall_k30_50_100_with_inmemory_fp.csv,method_key=turboquant_tq1_fp;k=30;efSearch=320,qps,,,841,1
 R10.1,Fig 10,FP32 HNSW QPS @Recall@30>=0.99,fig10_recall_at_k/results/nq_recall_k30_50_100_with_inmemory_fp.csv,method_key=fp32_hnsw_ram;k=30;efSearch=200,qps,,,,
@@ -337,7 +337,7 @@ F19.2,Fig 19,16KB colocated QPS @50% DRAM,fig19_colocation/results/msmarco_te3sm
 F19.3,Fig 19,16KB baseline graph page hit ratio @50%,fig19_colocation/results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_openai1536_adcbq_calibrated_4k8k16k_ef256.csv,layout=baseline;page_bytes=16384;bq_ram_ratio_target=0.5,graph_page_hit_ratio,,,0.576,0.001
 F19.4,Fig 19,16KB colocated graph page hit ratio @50%,fig19_colocation/results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_openai1536_adcbq_calibrated_4k8k16k_ef256.csv,layout=coloc;page_bytes=16384;bq_ram_ratio_target=0.5,graph_page_hit_ratio,,,0.751,0.001
 F19.5,Sec 6.5,colocation QPS gain (%),,,,,(F19.2/F19.1-1)*100,52,0.1
-ABS.1,Abstract,"Abstract: (configuration, recall-target) cells at the d/8-byte budget ('75')",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=dbudget_cells,value,,,75,0
+ABS.1,Abstract,"Abstract: (configuration, recall-target) cells at the d/8-byte budget ('75')",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=dbudget_cells,value,,,74,0
 ABS.2,Abstract,Abstract: cells where BBQ is fastest ('59'),fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=agg;metric=dbudget_bbq_fastest_cells,value,,,59,0
 AB.1,App B,"BBQ QPS @0.99, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1753,1
 AB.2,App B,"TurboQuant @0.99, NQ Qwen",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=TurboQuant TQ1+;threshold=0.99,value,,,1253,1
@@ -351,7 +351,7 @@ AB.9,App B,"TurboQuant @0.995, NQ BGE",fig09_20_overall_t1/results/full16_summar
 AB.10,App B,"BBQ @0.995, NQ BGE",fig09_20_overall_t1/results/full16_summary_t1.gtfix.csv,kind=best;dataset=nq_bge_m3_vanilla;method=BBQ (calibrated ADC-BQ);threshold=0.995,value,,,376,1
 F21.1,App B,"BBQ beats TurboQuant @0.99, 24 threads",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=agg;metric=bbq_faster_than_tq_at_0.99,value,,,14,0
 F21.2,App B,"configurations where both reach 0.99, 24 threads",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=agg;metric=both_reach_0.99_bbq_tq,value,,,15,0
-F21.3,App B,"BBQ thread speedup, median",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=agg;metric=bbq_thread_speedup_median_at_0.99,value,,,13.8,0.1
+F21.3,App B,"BBQ thread speedup, median",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=agg;metric=bbq_thread_speedup_median_at_0.99,value,,,13.2,0.1
 F21.4,App B,"FP32 HNSW thread speedup, median",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=agg;metric=fp_hnsw_thread_speedup_median_at_0.99,value,,,9.2,0.1
 F21.5,App B,"BBQ QPS, NQ Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,23062,1
 F21.6,App B,"TurboQuant, NQ Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=nq_qwen06_1024;method=TurboQuant TQ1+;threshold=0.99,value,,,18193,1
@@ -363,5 +363,5 @@ F21.11,App B,"BBQ, MS MARCO Qwen",fig21_overall_t24/results/full16_summary_t24.g
 F21.12,App B,"DiskANN-PQ, MS MARCO Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=DiskANN-PQ d/8;threshold=0.99,value,,,899,1
 F21.13,App B,"DiskANN-RaBitQ, MS MARCO Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=DiskANN-RaBitQ 1-bit;threshold=0.99,value,,,857,1
 F21.14,App B,"PipeANN, MS MARCO Qwen",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=msmarco_qwen1024;method=PipeANN-RaBitQ 1-bit;threshold=0.99,value,,,1124,1
-F21.15,App B,"TurboQuant, DBpedia BGE",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=TurboQuant TQ1+;threshold=0.99,value,,,6470,1
-F21.16,App B,"BBQ, DBpedia BGE",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=sieun_dbpedia_entity_bge_large1024_beir400;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,2742,1
+F21.15,App B,"TurboQuant, DBpedia BGE",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=dbpedia_bgem3_1024;method=TurboQuant TQ1+;threshold=0.99,value,,,4834,1
+F21.16,App B,"BBQ, DBpedia BGE",fig21_overall_t24/results/full16_summary_t24.gtfix.csv,kind=best;dataset=dbpedia_bgem3_1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,2772,1

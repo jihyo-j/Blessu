@@ -19,11 +19,13 @@ open("recall-qps_main_panels.gp", "w").write(m.rstrip("\\n") + "\\n\\n" + "".joi
 PY
 # The paper figure was drawn from recall_qps_as_printed_t1.csv; recall_qps_all_latest_t1.csv is the later table in
 # which 4 curves were re-measured with 20 points (see README). Pass that file instead to draw the rerun.
-# BBQ fixed-R: every (efSearch, R) point of the fixed-R sweep; the builder keeps their Pareto frontier
+# BBQ fixed-R: every (efSearch, R) point of the fixed-R sweep; the builder keeps their Pareto frontier.
+# $FIX is stored; FIXED_R_SUMMARY=<experiment>/adcbq_fixed_r_pareto_t1/summary_t1.csv (run_adcbq_fixed_r_pareto_t1.py)
+# rebuilds it from a new sweep first.
 FIX=$R/bbq_fixed_r_pareto_t1.csv
-python3 - "$FIX" <<'PY2'
+[[ -n "${FIXED_R_SUMMARY:-}" ]] && python3 - "$FIX" "$FIXED_R_SUMMARY" <<'PY2'
 import csv, sys
-src = "/home/jihyo/workspace/RaBitQ-Library/experiment/adcbq_fixed_r_pareto_t1/summary_t1.csv"
+src = sys.argv[2]
 rows = [r for r in csv.DictReader(open(src)) if r["policy"] == "fixed"]
 with open(sys.argv[1], "w", newline="") as f:
     w = csv.DictWriter(f, fieldnames=["dataset", "method", "search_threads", "search_parameter", "search_parameter_value",
