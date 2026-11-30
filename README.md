@@ -51,7 +51,8 @@ The graph is built with 8 threads, so recall and mean R(q) can differ slightly b
 [`exp/MATRIX.md`](exp/MATRIX.md) maps each figure, table and text result to a directory under `exp/`. Each
 directory's README names the runner scripts, the stored result files and the claims checked against them.
 [`exp/README.md`](exp/README.md) describes the three levels of reproduction (check numbers, re-draw figures, re-run),
-and [`exp/DATA.md`](exp/DATA.md) the datasets, which are not part of the repository.
+and [`exp/DATA.md`](exp/DATA.md) the datasets, which are not part of the repository, with the
+[references](exp/DATA.md#references) for every corpus and encoder.
 
 ## Requirements
 

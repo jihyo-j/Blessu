@@ -65,9 +65,8 @@ same script.
 
 ## Files of the non-BEIR rows (registry: `scripts/run_v051_ssd_odirect_multidataset.py`)
 
-Earlier campaigns also used the rows below. The rows `msmarco_bge1024` (a 10,000-query set, replaced in the paper by
-`msmarco_bgem3_1024`), `dbpedia_openai1536` (text-embedding-3-large, 999k) and `dbpedia_bge1024` (99k) are **not** in
-the paper's figures. The OpenAI rows of the paper are the text-embedding-3-small
+The rows `msmarco_bge1024` (a 10,000-query set), `dbpedia_openai1536` (text-embedding-3-large, 999k) and
+`dbpedia_bge1024` (99k) are **not** in the paper's figures. The OpenAI rows of the paper are the text-embedding-3-small
 sets above.
 
 Counts are taken from the runner's split manifest.
@@ -116,3 +115,35 @@ Two of them are OpenAI ada-002 sets (`msmarco_ada2`: ann-benchmarks `msmarco-v1-
   `.fbin` / `.ibin` files and the SHA256SUMS), or the scripts above plus API access.
 - **Encoders other than OpenAI.** The encoding of the BGE, Qwen3 and E5 vectors (model revisions, query instructions)
   was done outside these scripts. Their `.fbin` files are the runners' starting point.
+
+## References
+
+Cite the corpora and encoders below when you use these vectors. Corpus sizes, query counts and splits are given above.
+
+**Corpora and benchmarks**
+
+| Data | Used in | Reference |
+|---|---|---|
+| BEIR (NQ, Quora, MS MARCO, DBpedia-Entity, FEVER as retrieval sets) | all text workloads | N. Thakur, N. Reimers, A. Rücklé, A. Srivastava, I. Gurevych. *BEIR: A Heterogeneous Benchmark for Zero-shot Evaluation of Information Retrieval Models.* NeurIPS Datasets and Benchmarks, 2021. [arXiv:2104.08663](https://arxiv.org/abs/2104.08663) |
+| MS MARCO passages | MS MARCO rows, Figs 17-18 (up to 101M passages) | T. Nguyen, M. Rosenberg, X. Song, J. Gao, S. Tiwary, R. Majumder, L. Deng. *MS MARCO: A Human Generated MAchine Reading COmprehension Dataset.* CoCo@NeurIPS, 2016. [arXiv:1611.09268](https://arxiv.org/abs/1611.09268) |
+| Natural Questions | NQ rows, Fig 16 | T. Kwiatkowski et al. *Natural Questions: A Benchmark for Question Answering Research.* TACL 7:452-466, 2019. [doi:10.1162/tacl_a_00276](https://doi.org/10.1162/tacl_a_00276) |
+| Quora (BEIR's duplicate-question retrieval set) | Quora rows | S. Iyer, N. Dandekar, K. Csernai. *First Quora Dataset Release: Question Pairs.* Quora, 2017 |
+| DBpedia-Entity v2 | DBpedia rows | F. Hasibi, F. Nikolaev, C. Xiong, K. Balog, S. E. Bratsberg, A. Kotov, J. Callan. *DBpedia-Entity v2: A Test Collection for Entity Search.* SIGIR, 2017. [doi:10.1145/3077136.3080751](https://doi.org/10.1145/3077136.3080751) |
+| FEVER | Secs 2-3 | J. Thorne, A. Vlachos, C. Christodoulopoulos, A. Mittal. *FEVER: a Large-scale Dataset for Fact Extraction and VERification.* NAACL, 2018. [doi:10.18653/v1/N18-1074](https://doi.org/10.18653/v1/N18-1074) |
+| SIFT1M, GIST1M | Secs 2-3 (control workloads) | H. Jégou, M. Douze, C. Schmid. *Product Quantization for Nearest Neighbor Search.* IEEE TPAMI 33(1), 2011. [doi:10.1109/TPAMI.2010.57](https://doi.org/10.1109/TPAMI.2010.57) |
+| GloVe-100 (`glove-100-angular`) | Secs 2-3 (control workload) | J. Pennington, R. Socher, C. D. Manning. *GloVe: Global Vectors for Word Representation.* EMNLP, 2014. [doi:10.3115/v1/D14-1162](https://doi.org/10.3115/v1/D14-1162); file from ANN-Benchmarks: M. Aumüller, E. Bernhardsson, A. Faithfull. *ANN-Benchmarks: A Benchmarking Tool for Approximate Nearest Neighbor Algorithms.* Information Systems 87, 2020. [doi:10.1016/j.is.2019.02.006](https://doi.org/10.1016/j.is.2019.02.006) |
+
+**Encoders**
+
+| Encoder (checkpoint) | Used in | Reference |
+|---|---|---|
+| BGE-M3 (`BAAI/bge-m3`) | BGE rows, Secs 2-3 | J. Chen, S. Xiao, P. Zhang, K. Luo, D. Lian, Z. Liu. *M3-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation.* Findings of ACL, 2024. [arXiv:2402.03216](https://arxiv.org/abs/2402.03216) |
+| BGE-large / BGE-base v1.5 (`BAAI/bge-large-en-v1.5`, `BAAI/bge-base-en-v1.5`) | Secs 2-3 (DBpedia) | S. Xiao, Z. Liu, P. Zhang, N. Muennighoff, et al. *C-Pack: Packed Resources For General Chinese Embeddings.* SIGIR, 2024. [arXiv:2309.07597](https://arxiv.org/abs/2309.07597) |
+| Qwen3-Embedding-0.6B / -8B (`Qwen/Qwen3-Embedding-0.6B`, `Qwen/Qwen3-Embedding-8B`) | Qwen rows; 8B MRL ladder (Figs 2-3, 16) | Y. Zhang et al. *Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models.* 2025. [arXiv:2506.05176](https://arxiv.org/abs/2506.05176) |
+| E5-Mistral-7B (`intfloat/e5-mistral-7b-instruct`) | E5 rows | L. Wang, N. Yang, X. Huang, L. Yang, R. Majumder, F. Wei. *Improving Text Embeddings with Large Language Models.* ACL, 2024. [arXiv:2401.00368](https://arxiv.org/abs/2401.00368) |
+| Llama-Embed-Nemotron-8B (`nvidia/llama-embed-nemotron-8b`) | Secs 2-3 (NQ, Quora) | Y. Babakhin et al. *Llama-Embed-Nemotron-8B: A Universal Text Embedding Model for Multilingual and Cross-Lingual Tasks.* 2025. [arXiv:2511.07025](https://arxiv.org/abs/2511.07025) |
+| OpenAI text-embedding-3-small / -large | OpenAI rows; Sec 3.2 width sweep | OpenAI. *New embedding models and API updates.* January 25, 2024. <https://openai.com/index/new-embedding-models-and-api-updates/> |
+| OpenAI text-embedding-ada-002 | Secs 2-3 (`msmarco_ada2`, `dbpedia_ada2`) | OpenAI. *New and improved embedding model.* December 15, 2022. <https://openai.com/index/new-and-improved-embedding-model/> |
+
+The truncated widths of the Qwen3-Embedding-8B ladder rely on Matryoshka representation learning: A. Kusupati et al.
+*Matryoshka Representation Learning.* NeurIPS, 2022. [arXiv:2205.13147](https://arxiv.org/abs/2205.13147)
