@@ -5,7 +5,8 @@ Given, for m calibration queries, the ADC candidate pool L(q) returned by the fr
 (``bbq_hnsw --candidate-only --no-rerank --candidates-out pool.csv``), this script
 
   1. finds H(q), the exact FP32 top-k *within the pool* (ties broken by document id),
-  2. computes T(q) = max_{x in H(q)} [ s_k(q) - s(q,x) ]_+ in units of the query's int16 LUT scale,
+  2. computes T(q) = max_{x in H(q)} [ s_k(q) - s(q,x) ]_+ in units of the query's int16 LUT scale
+     (computed from the query as stored, as the binary does),
   3. returns tau_hat = T_(l), the l-th order statistic with l = ceil((m+1)(1-rho)).
 
 Serving then reranks C_tau(q) = { x in L(q) : s(q,x) >= s_k(q) - tau_hat }, i.e. the binary is run with
@@ -100,8 +101,10 @@ def main() -> None:
     a = ap.parse_args()
 
     queries = read_fbin(a.queries)
-    queries /= np.maximum(np.linalg.norm(queries, axis=1, keepdims=True), 1e-30)
+    # The binary computes the int16 LUT scale from the query as stored (it does not normalise queries), so tau
+    # must be expressed in that scale; normalising first would rescale tau by ||q|| for non-unit queries.
     scales = int16_query_scales(queries)
+    queries /= np.maximum(np.linalg.norm(queries, axis=1, keepdims=True), 1e-30)
     ids, dist = load_pool(a.pool, len(queries), a.ef)
     base = read_fbin(a.base, mmap=True)
 
