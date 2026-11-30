@@ -5,7 +5,7 @@ Markers = 5 evenly spaced measured points inside the panel's recall range (searc
 curve = PCHIP through the markers in plot coordinates (-sqrt(1-recall), log QPS). Values copied, never altered.
 A (panel, method) absent from the CSV keeps its previous block (reported).
 y range widened only if a marker would fall outside it (reported). In place; back up first."""
-import csv, re, sys
+import csv, os, re, sys
 from collections import OrderedDict
 import numpy as np
 SRC = sys.argv[1]
@@ -24,7 +24,9 @@ ORDER = ['adcbq', 'adcbqfix', 'tq', 'rbq7', 'rbqssd', 'hnswrbq', 'dannrbq', 'pip
 LS = {'adcbq': 1, 'adcbqfix': 14, 'esbbq': 2, 'tq': 3, 'pipeann': 4, 'rbq7': 5, 'rbqssd': 6, 'hnswrbq': 7, 'dannrbq': 8,
       'spann': 9, 'dannpq': 10, 'fpq': 11, 'fopq': 12, 'fphnsw': 13}
 CHAR = {'rbqssd': 'CH_RTRI', 'fopq': 'CH_HEX'}
-EXACT = {'adcbq', 'adcbqfix'}   # drawn through the measured frontier (see below)
+# BBQ calibrated / fixed-R curves use the same smoothed monotone trend as every other method (as in the paper figure).
+# BBQ_EXACT=1 instead draws both through the measured Pareto frontier (monotone PCHIP, markers = measured points).
+EXACT = {'adcbq', 'adcbqfix'} if os.environ.get('BBQ_EXACT') == '1' else set()
 
 def pchip(x, y, xq):
     h = np.diff(x); d = np.diff(y) / h; n = len(x); m = np.zeros(n)
