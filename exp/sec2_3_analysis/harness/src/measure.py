@@ -220,6 +220,10 @@ def _spearman(a, b):
 
 
 if __name__ == "__main__":
-    keys = sys.argv[1:] or ORDER
-    for k in keys:
-        run(k)
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("keys", nargs="*", help="configurations of common.CONFIGS (default: ORDER)")
+    ap.add_argument("--arms", nargs="+", default=None, help="quantizer arms (default: every arm of quantizers.ARMS)")
+    a = ap.parse_args()
+    for k in a.keys or ORDER:
+        run(k, arms=a.arms)

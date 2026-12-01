@@ -18,7 +18,7 @@ python3 exp/data_prep/prepare.py msmarco_qwen1024 sieun_msmarco_openai1536
 "$PY" $X/run_bbq_calibrated_io_modes_t1.py --rounds 3 --cpu 39 --result-root $R
 
 # 3. stored results and the figure
-cp $R/msmarco_qwen1024/summary_t1.csv $OUT/qwen1024_summary_t1.csv
+cp $R/summary_t1.csv $OUT/qwen1024_summary_t1.csv          # both datasets (the table the claims read)
 cp $R/sieun_msmarco_openai1536/summary_t1.csv $OUT/openai1536_summary_t1.csv
 exp/fig15_io_modes/plot/regen.sh
 echo "Fig 15 done: $OUT, exp/fig15_io_modes/plot/"

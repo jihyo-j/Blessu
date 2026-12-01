@@ -16,6 +16,6 @@
 | [`fig20_equal_memory`](fig20_equal_memory/README.md) | Fig 20 / Sec 6.5: BBQ vs DiskANN and SPANN under equal index-memory budgets (25% / 50% of BBQ's 320.6 MiB index; MS MARCO Qwen-1024; T=1) | 24 |
 | [`fig22_overall_t24`](fig22_overall_t24/README.md) | Fig 22: Recall@10-QPS, 16 dataset-embedding configurations x 11 methods, 24 search threads | 16 |
 | [`sec1_hnsw_vs_ivf`](sec1_hnsw_vs_ivf/README.md) | Sec 1: HNSW vs IVF candidate generation at Recall@10 >= 0.99 (MS MARCO Qwen-1024, 1-bit ADC, T=1) | 6 |
-| [`sec2_3_analysis`](sec2_3_analysis/README.md) | Secs 2-3: memory/score geometry (Fig 2), candidate preservation and score geometry (Fig 3, Tables 2-3), long-tailed demand (Fig 4) | 40 |
+| [`sec2_3_analysis`](sec2_3_analysis/README.md) | Secs 2-3: memory/score geometry (Fig 2), candidate preservation and score geometry (Fig 3, Tables 2-3), long-tailed demand (Fig 4) | 44 |
 | [`sec5_1_query_bits`](sec5_1_query_bits/README.md) | Sec 5.1: query-side bit-width sweep with 1-bit database codes (NQ / Quora Qwen-1024, ef=256, T=1) | 2 |
 | [`sec6_3_traversal_efficiency`](sec6_3_traversal_efficiency/README.md) | Sec 6.2-6.3: BBQ vs in-memory FP32 HNSW at matched recall; traversal-efficiency profile (MS MARCO / DBpedia Qwen-1024; T=1) | 14 |

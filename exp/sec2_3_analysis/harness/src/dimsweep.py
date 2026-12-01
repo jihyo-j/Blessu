@@ -27,6 +27,9 @@ ARMS = ["sym_bq", "adc_bq", "pq"]   # OPQ omitted: ~30 min of the ladder, and PQ
                                    # already gives a same-byte learned reference
 
 
+TRANSFORM_SEED = 20261116
+
+
 def prep(X0, Q0, d):
     X = np.ascontiguousarray(X0[:, :d])
     Q = np.ascontiguousarray(Q0[:, :d])
@@ -35,20 +38,51 @@ def prep(X0, Q0, d):
     return X, Q
 
 
-def run(key="msmarco_qw8", nq=1000):
+def haar(d, seed=TRANSFORM_SEED):
+    """A Haar-distributed random orthogonal matrix (QR of a Gaussian matrix with the sign of R's diagonal fixed)."""
+    g = np.random.default_rng(seed + d).standard_normal((d, d))
+    q, r = np.linalg.qr(g)
+    return (q * np.sign(np.diag(r))).astype(np.float32)
+
+
+def transform(X, Q, d, kind):
+    """Sec 3.2 controls. haar: rotate base and queries by one Haar orthogonal matrix (exact rankings unchanged).
+    whiten: ZCA-whiten with the base covariance (mean removed), then renormalise rows; exact scores are those of
+    the whitened vectors."""
+    if kind == "haar":
+        R = haar(d)
+        return np.ascontiguousarray(X @ R), np.ascontiguousarray(Q @ R)
+    if kind == "whiten":
+        mu = X.mean(0, dtype=np.float64)
+        sub = X[:: max(1, X.shape[0] // 200_000)].astype(np.float64) - mu
+        lam, U = np.linalg.eigh(sub.T @ sub / sub.shape[0])
+        W = (U / np.sqrt(np.maximum(lam, lam.max() * 1e-12))) @ U.T
+        X = ((X - mu.astype(np.float32)) @ W.astype(np.float32)).astype(np.float32)
+        Q = ((Q - mu.astype(np.float32)) @ W.astype(np.float32)).astype(np.float32)
+        X /= np.linalg.norm(X, axis=1, keepdims=True).clip(1e-30)
+        Q /= np.linalg.norm(Q, axis=1, keepdims=True).clip(1e-30)
+        return np.ascontiguousarray(X), np.ascontiguousarray(Q)
+    return X, Q
+
+
+def run(key="msmarco_qw8", nq=1000, kind="none", arms=None):
+    global ARMS
+    ARMS = arms or ARMS
     c = CONFIGS[key]
     X0 = c["base"]().astype(np.float32)
     Q0 = c["query"]().astype(np.float32)[:nq]
     N = X0.shape[0]
     nq = Q0.shape[0]
-    res = {"key": key, "N": int(N), "nq": int(nq), "dims": DIMS, "rows": []}
+    D = X0.shape[1]
+    dims = [d for d in DIMS if d < D] + [D]          # powers of two up to the full width (3072 for te3-large)
+    res = {"key": key, "N": int(N), "nq": int(nq), "dims": dims, "transform": kind, "rows": []}
     gt_full = None
-    for d in DIMS:
+    for d in dims:
         t0 = time.time()
-        X, Q = prep(X0, Q0, d)
+        X, Q = transform(*prep(X0, Q0, d), d, kind)
         ex = MS.exact_side(X, Q, nq, N, d)
         gt = ex["gt_id"][:, :K]
-        if d == DIMS[-1]:
+        if d == dims[-1]:
             gt_full = gt.copy()
         # f = <x, sign(x)>/(sqrt(d)||x||): the sign code's own cosine
         sub = X[:200_000]
@@ -78,12 +112,13 @@ def run(key="msmarco_qw8", nq=1000):
               f"ADC-BQ kappa={a['kappa']:.4f} c_Q={a['c_Q']:.3f} p95R*={a['Rstar_p95']:.0f} "
               f"CR@30={a['candrec30']:.4f}  [{time.time()-t0:.0f}s]", flush=True)
         del X, Q
-    # truncation loss, measured against the 1024-d neighbours
+    # truncation loss, measured against the full-width neighbours
     for row in res["rows"]:
         ov = np.mean([len(set(a.tolist()) & set(b.tolist())) / K
                       for a, b in zip(row.pop("gt"), gt_full)])
         row["overlap_with_1024"] = float(ov)
-    json.dump(res, open(f"{OUT}/dimsweep_{key}.json", "w"), indent=1)
+    suffix = "" if kind == "none" else f"_{kind}"
+    json.dump(res, open(f"{OUT}/dimsweep_{key}{suffix}.json", "w"), indent=1)
     print("\nd      beta   f      c_Q(ADC)  p95R*  CR@30   overlap with 1024-d top-10")
     for r in res["rows"]:
         a = r["arms"]["adc_bq"]
@@ -92,4 +127,11 @@ def run(key="msmarco_qw8", nq=1000):
 
 
 if __name__ == "__main__":
-    run(*(sys.argv[1:] or []))
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("key", nargs="?", default="msmarco_qw8")
+    ap.add_argument("nq", nargs="?", type=int, default=1000)
+    ap.add_argument("--transform", choices=["none", "haar", "whiten"], default="none")
+    ap.add_argument("--arms", nargs="+", default=None, help=f"quantizer arms (default {ARMS})")
+    a = ap.parse_args()
+    run(a.key, a.nq, a.transform, a.arms)

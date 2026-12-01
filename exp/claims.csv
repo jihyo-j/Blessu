@@ -53,6 +53,10 @@ S3.40,Sec 3.3,"p95 R*, MS MARCO BGE-M3 (per-query array)",sec2_3_analysis/result
 S3.41,Sec 3.3,"p99 R*, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_derived.csv,source=msmarco_bgem3_perq.npz;key=perq.msmarco_bgem3.adc_bq.p99,value,,,195,1
 S3R.1,Sec 3.3,"query share of var(log R*), levels.py",sec2_3_analysis/results/sec3_derived.csv,source=levels.py;key=levels.paper.query,value,,,,
 S3.42,Sec 3.3,query share of var(log R*) (%),,,,,S3R.1*100,89.4,0.1
+S3.43,Sec 3.3,"query-level Spearman(eta, R*), ADC-BQ, ten Transformer configurations, low end",sec2_3_analysis/results/sec3_derived.csv,source=perq_corr;key=perq_corr.ten.eta_vs_Rstar.min,value,,,0.48,0.01
+S3.44,Sec 3.3,"query-level Spearman(eta, R*), high end",sec2_3_analysis/results/sec3_derived.csv,source=perq_corr;key=perq_corr.ten.eta_vs_Rstar.max,value,,,0.63,0.01
+S3.45,Sec 3.3,"query-level Spearman(kappa, R*), low end",sec2_3_analysis/results/sec3_derived.csv,source=perq_corr;key=perq_corr.ten.kappa_vs_Rstar.min,value,,,-0.13,0.01
+S3.46,Sec 3.3,"query-level Spearman(kappa, R*), high end",sec2_3_analysis/results/sec3_derived.csv,source=perq_corr;key=perq_corr.ten.kappa_vs_Rstar.max,value,,,0.10,0.01
 F5.1,Fig 5,"ADC-BQ query LUT build, MS MARCO (us)",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,query_preprocess_us,,,4.7,0.1
 F5.2,Fig 5,"TurboQuant query preprocessing, MS MARCO (us)",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=qdranttq1,query_preprocess_us,,,9.6,0.1
 F5.3,Fig 5,"ADC-BQ exact-FP I/O wait, MS MARCO (us)",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,exact_fp_io_wait_us,,,517.6,0.1

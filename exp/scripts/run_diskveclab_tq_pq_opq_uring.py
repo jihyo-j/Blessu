@@ -84,7 +84,8 @@ def disk_state() -> dict[str, float]:
     root = external_root()
     return {
         "external_free_gib": free_gib(root.parent if EXTERNAL_ROOT is not None else root),
-        "root_free_gib": free_gib(Path("/")),
+        # the filesystem of the runner outputs ($BBQ_WORK), not necessarily /
+        "root_free_gib": free_gib(bbq_data.WORK if bbq_data.WORK.exists() else bbq_data.EXP),
     }
 
 
@@ -93,7 +94,7 @@ def check_disk(stage: str, additional_external_bytes: int = 0) -> None:
     projected = state["external_free_gib"] - gib(additional_external_bytes)
     if state["root_free_gib"] < ROOT_FLOOR_GIB:
         raise StorageRisk(
-            f"root free space below floor at {stage}: "
+            f"free space of the work directory below floor at {stage}: "
             f"{state['root_free_gib']:.2f} GiB < {ROOT_FLOOR_GIB:.2f} GiB"
         )
     if projected < EXTERNAL_FLOOR_GIB:

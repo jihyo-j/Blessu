@@ -26,6 +26,15 @@ if [[ ! -d "${EXP}/include/rabitqlib" ]]; then
   ln -sfn "${dep}/include" "${EXP}/include"
 fi
 
+# rabitq_core: the compiled SIMD-dispatch part of RaBitQ-Library v0.5.1, linked by the FAISS drivers that include its
+# headers (faiss_hnsw_bq_budget_paged_codes.cpp, faiss_exact_matched_budget_compare.cpp, query_preprocess_overhead_qwen1024.cpp).
+RQS="$(readlink -f "${EXP}/include")/.."
+if [[ ! -f "${W}/lib/librabitq_core.a" ]]; then
+  cmake -S "${RQS}" -B "${RQS}/build-core" -DCMAKE_BUILD_TYPE=Release > /dev/null
+  cmake --build "${RQS}/build-core" -j "${JOBS:-$(nproc)}" --target rabitq_core > /dev/null
+  mkdir -p "${W}/lib" && ln -sfn "${RQS}/build-core/librabitq_core.a" "${W}/lib/librabitq_core.a"
+fi
+
 # Python binding _rabitqlib of the same patched tree, for the RaBitQ baselines. The runners add one of these directories
 # to sys.path; they all hold the one build (baselines/patches/rabitq-library/README.md).
 RQPY="${RABITQ_PYTHON:-${CONDA_ROOT:-}/envs/rabitq-cfr/bin/python}"; [[ -x "${RQPY}" ]] || RQPY=python3
@@ -54,6 +63,8 @@ if [[ ! -e "${Q}" ]]; then
     ln -sfn "${W}/_deps/qdrant" "${Q}"
   fi
 fi
+# The Cargo path dependencies of qdrant_tq_ffi are ../qdrant relative to the copy the runners build (experiment/qdrant_tq_ffi).
+ln -sfn "$(readlink -f "${Q}")" "${W}/qdrant"
 
 # experiment/adcbq_optimized/build.sh (called by runners with OUT=<binary>)
 cat > "${W}/adcbq_optimized/build.sh" <<SH

@@ -42,7 +42,7 @@ EXTERNAL_MOUNT = bbq_data.DATA
 WORK_ROOT = bbq_data.DATA
 MRQ_TAG = "mrq_ssd"
 RABITQ_TAG = "rabitq_ssd"
-ROOT_MOUNT = Path("/")
+ROOT_MOUNT = bbq_data.WORK if bbq_data.WORK.exists() else bbq_data.EXP   # filesystem of the runner outputs
 DEFAULT_EXTERNAL_FLOOR_GIB = 25.0
 DEFAULT_ROOT_FLOOR_GIB = 3.0
 

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Verify | `make build/verify && ./build/verify --root exp --only S3.`  (40 claims here) |
+| Verify | `make build/verify && ./build/verify --root exp --only S3.`  (44 claims here) |
 | Re-plot | see `plot/` |
 
 ## Re-run the experiment
@@ -79,6 +79,10 @@ Result files behind the figure:
 | S3.20 | Spearman(eta, p95 R*), ADC-BQ only | 0.912 |
 | S3.40 | p95 R*, MS MARCO BGE-M3 (per-query array) | 99 |
 | S3.41 | p99 R*, MS MARCO BGE-M3 | 195 |
+| S3.43 | query-level Spearman(eta, R*), ADC-BQ, ten Transformer configurations, low end | 0.48 |
+| S3.44 | query-level Spearman(eta, R*), high end | 0.63 |
+| S3.45 | query-level Spearman(kappa, R*), low end | -0.13 |
+| S3.46 | query-level Spearman(kappa, R*), high end | 0.10 |
 
 ## Notes
 

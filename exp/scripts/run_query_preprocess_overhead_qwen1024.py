@@ -145,6 +145,7 @@ def compile_binary() -> None:
         f"-I{REPO / 'include'}",
         f"-I{TQ_FFI}",
         str(SOURCE),
+        str(REPO / "experiment/lib/librabitq_core.a"),   # RaBitQ-Library v0.5.1 SIMD dispatch (make workspace)
         f"-L{FAISS_BUILD}",
         f"-L{CONDA_LIB}",
         f"-L{TQ_FFI / 'target/release'}",

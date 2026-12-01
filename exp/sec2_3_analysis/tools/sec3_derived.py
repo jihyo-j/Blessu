@@ -69,6 +69,30 @@ for f in sorted((HARNESS / "work").glob("*_perq.npz")):
             add(f.name, f"perq.{key}.{arm}.{tag}", np.percentile(r, q))
         add(f.name, f"perq.{key}.{arm}.n", len(r))
 
+# Sec 3.3: query-level association with R* (ADC-BQ), Spearman over the 2,000 queries of each of the ten Transformer
+# configurations (Qwen3-0.6B and BGE-M3 on the four corpora, BGE-M3 on FEVER, BGE-large/base on DBpedia)
+TEN = ("msmarco_qw06", "nq_qw06", "quora_qw06", "dbpedia_qw06", "msmarco_bgem3", "nq_bgem3", "quora_bgem3",
+       "fever_bgem3", "dbpedia_bgel", "dbpedia_bgeb")
+
+
+def perq_corr(work):
+    out = []
+    for key in TEN:
+        z = np.load(Path(work) / f"{key}_perq.npz")
+        e, k, r = z["eta_adc_bq"], z["kappa_adc_bq"], z["Rstar_adc_bq"].astype(float)
+        m = np.isfinite(e) & np.isfinite(k) & np.isfinite(r)
+        out.append((key, spearmanr(e[m], r[m]).statistic, spearmanr(k[m], r[m]).statistic))
+    return out
+
+
+_pc = perq_corr(HARNESS / "work")
+for key, se, sk in _pc:
+    add(f"{key}_perq.npz", f"perq_corr.{key}.eta_vs_Rstar", se)
+    add(f"{key}_perq.npz", f"perq_corr.{key}.kappa_vs_Rstar", sk)
+for name, i in (("eta", 1), ("kappa", 2)):
+    add("perq_corr", f"perq_corr.ten.{name}_vs_Rstar.min", min(x[i] for x in _pc))
+    add("perq_corr", f"perq_corr.ten.{name}_vs_Rstar.max", max(x[i] for x in _pc))
+
 # variance decomposition: levels.py's own design (its 7 settings, one of them ada-002), and the same design without
 # the ada-002 setting, which gives the paper's shares
 for tag, keys in (("levels.7settings", levels.TAB), ("levels.paper", [k for k in levels.TAB if k not in ADA])):

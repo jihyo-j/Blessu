@@ -17,7 +17,10 @@ H=exp/sec2_3_analysis/harness/src
 
 # 2. kappa, nu, beta, eta, CandidateRecall and R* for every configuration x quantizer -> harness/out/<key>.json
 "$PY" $H/measure.py
-"$PY" $H/measure.py msmarco_te3l nq_te3l quora_te3l dbpedia_te3l      # Sec 3.2: text-embedding-3-large at 3072D
+"$PY" $H/measure.py msmarco_te3l nq_te3l quora_te3l dbpedia_te3l --arms adc_bq   # Sec 3.2: te3-large, 3072D p95 R*
+# Sec 3.2 controls on text-embedding-3-large: Haar-rotated MRL ladder (MS MARCO) and the whitened ladder (DBpedia)
+"$PY" $H/dimsweep.py msmarco_te3l 1000 --transform haar --arms adc_bq
+"$PY" $H/dimsweep.py dbpedia_te3l 400 --transform whiten --arms adc_bq
 "$PY" $H/add_arms.py
 
 # 3. R*(k) curves, the MRL ladder (Fig 3c/d), Table 2, the variance decomposition of Sec 3.3
