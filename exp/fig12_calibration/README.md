@@ -18,10 +18,8 @@ Result files behind the figure:
 
 - `results/exact_cosine_aligned/calibration_size_sensitivity.csv`
 - `results/exact_cosine_aligned/error_decomposition_target099.csv`
-- `results/exact_cosine_aligned/fitted_thresholds.json`
 - `results/exact_cosine_aligned/fixed_r_sweep.csv`
 - `results/exact_cosine_aligned/loss_split_target099.csv`
-- `results/exact_cosine_aligned/manifest.json`
 - `results/exact_cosine_aligned/per_query_recall_groups_target099.csv`
 - `results/exact_cosine_aligned/per_query_target099.csv`
 - `results/exact_cosine_aligned/target_sweep.csv`
@@ -32,7 +30,6 @@ Result files behind the figure:
 - `results/legacy_gt/error_decomposition_target099.csv`
 - `results/legacy_gt/fixed_r_sweep.csv`
 - `results/legacy_gt/loss_split_target099.csv`
-- `results/legacy_gt/manifest.json`
 - `results/legacy_gt/per_query_target099.csv`
 - `results/legacy_gt/target_sweep.csv`
 

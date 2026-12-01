@@ -18,7 +18,6 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 
 Result files behind the figure:
 
-- `results/calibration/msmarco_qwen1024/calibration_target099.json`
 - `results/clean_rerun_20261110_cpu20/dbpedia_qwen1024/adcbq_ssd_per_ef_target099/ef1024.csv`
 - `results/clean_rerun_20261110_cpu20/dbpedia_qwen1024/adcbq_ssd_per_ef_target099/ef128.csv`
 - `results/clean_rerun_20261110_cpu20/dbpedia_qwen1024/adcbq_ssd_per_ef_target099/ef256.csv`
@@ -33,10 +32,8 @@ Result files behind the figure:
 - `results/clean_rerun_20261110_cpu20/msmarco_qwen1024/fp_hnsw_ram.csv`
 - `results/clean_rerun_20261110_cpu20/recall_qps_t1_from_recall096_rerun.csv`
 - `results/clean_rerun_20261110_cpu20/recall_qps_t1_from_recall096_rerun.png`
-- `results/clean_rerun_20261110_cpu20/run_manifest.json`
 - `results/paper_run_20261109/recall_qps_fullvec_ram_t1.csv`
 - `results/paper_run_20261109/recall_qps_t1_from_recall096.csv`
-- `results/paper_run_20261109/run_manifest.json`
 - `results/paper_run_20261109/target_recall_summary_t1.csv`
 - `results/rerun_ndis_20261120/README.md`
 - `results/rerun_ndis_20261120/dbpedia_adcbq_ef1024.csv`

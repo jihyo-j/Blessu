@@ -25,7 +25,6 @@ Result files behind the figure:
 - `results/coverage_latest_t24.csv`
 - `results/full16_summary_t24.csv`
 - `results/full16_summary_t24.gtfix.csv`
-- `results/manifest.json`
 - `results/recall_qps_all_latest_t24.csv`
 - `results/recall_qps_all_latest_t24.gtfix.csv`
 

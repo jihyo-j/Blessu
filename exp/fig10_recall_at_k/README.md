@@ -16,7 +16,6 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 
 Result files behind the figure:
 
-- `results/inmemory_fp_hnsw_manifest.json`
 - `results/inmemory_fp_hnsw_summary_t1.csv`
 - `results/nq_qwen1024_recall_k30_50_100_t1.csv`
 - `results/nq_recall_k30_50_100_with_inmemory_fp.csv`

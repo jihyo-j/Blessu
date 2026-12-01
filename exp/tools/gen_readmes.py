@@ -96,7 +96,7 @@ NOTES = {
  ],
  "fig20_equal_memory": [
   "Budgets are fractions of BBQ's in-RAM index (1-bit codes + HNSW graph, 336,166,998 B = 320.6 MiB; "
-  "`results/budget_plan.msmarco_qwen1024.json`): 25 % = 80.1 MiB, 50 % = 160.3 MiB. `results/index_sizes.csv` lists what each "
+  "`results/budget_plan.msmarco_qwen1024.csv`): 25 % = 80.1 MiB, 50 % = 160.3 MiB. `results/index_sizes.csv` lists what each "
   "method keeps in DRAM (DiskANN PQ128 codes 123.1 MiB, SPANN head index 62.5 MiB at head ratio 0.4).",
   "BBQ (`run_qwen1024_equal_dram_t1.py --methods adcbq_eqmem`, binary built from "
   "`scripts/faiss_fpgraph_packed_asym_bq_hnsw_equal_memory.cpp`): LDG-colocated adjacency pages on SSD with the adjacency pages "
@@ -119,8 +119,8 @@ NOTES = {
   "`page8k_qps_rerun_summary.csv` (8K) and `page16k_qps_rerun_summary.csv` (16K) (ADC-BQ calibrated rows; ef=256, 24 threads, "
   "tau_256 = 0.9291 for all 24 configurations; Recall@10 0.9853 everywhere). QPS is from 3 fresh processes after one discarded "
   "warm-up process (`measurement_protocol` column). `plot/make_colocation_dat.py` builds `colocation.dat` from the combined CSV.",
-  "The runner takes its data paths from `scripts/manifests/full16_12methods_t24.dataset_manifest.json` (`$BBQ_DATA`-relative), "
-  "which `make workspace` links to `experiment/full16_12methods_t24/dataset_manifest.json`.",
+  "The runner takes its data paths from `experiment/full16_12methods_t24/dataset_manifest.json`, which "
+  "`run_full16_12methods_t24.py` writes from `$BBQ_DATA/openai_beir_11methods_t1/dataset_manifest.json`.",
   "Colocation is `build_colocation_physical_rows()` in `bbq/src/bbq_hnsw.cpp` (LDG partitioning + page-aware reorder), ported from "
   "the pgvector implementation of Shim et al.",
  ],
@@ -142,18 +142,20 @@ NOTES = {
   "IVF index: nlist 977, FP inner-product k-means, 25 iterations, 24 build threads.",
  ],
  "sec2_3_analysis": [
-  "`harness/src` produces `harness/out/*.json` by exhaustive scoring of 20 configurations x up to 10 quantizers; "
+  "`harness/src` produces `harness/out/*.json` by exhaustive scoring of 20 configurations x up to 10 quantizers. Those JSON "
+  "files are not stored: `results/sec3_values.csv` holds every value they contain (`tools/flatten_outputs.py`), and re-running "
+  "`harness/src` writes them again. "
   "`harness/work/*_perq.npz` (6.6 MB) holds the per-query R* arrays behind Figs 3-4 and the Sec 3.3 quantiles. `plot/` holds the "
   "gnuplot sources of Figs 1-4 and of the capacity / exact_re / profile panels. The export scripts write their tables into it "
   "(`export_fig4.py`, `export_dimperq.py`, `export_cq.py` -> `plot/fig3/`; `export_perq.py` -> `plot/fig4/`) and reproduce the "
-  "stored `.dat` files byte for byte from `harness/out` and `harness/work`. Data roots come from `exp/env.sh` (`BBQ_DATA`, "
+  "stored `.dat` files byte for byte from a re-run `harness/out` and `harness/work`. Data roots come from `exp/env.sh` (`BBQ_DATA`, "
   "`BBQ_DATA2`, `BBQ_DATA3`, `ANN_BENCH_DATA`); outputs default to `harness/out` / `harness/work` (override with `BBQETA_OUT`, "
   "`BBQETA_WORK`, `BBQETA_PLOT`, `BBQETA_GP`; see the docstring of `harness/src/common.py`).",
   "Sources: CandidateRecall / R* / kappa / nu / eta per configuration and quantizer = `harness/out/<corpus>_<enc>.json` "
   "(`src/measure.py`, `src/add_arms.py`); Fig 3(a) z(r) and 3(b) p95 R*(k) = `src/export_fig4.py`; Fig 3(c) MRL ladder = "
   "`out/dimsweep_msmarco_qw8.json` (`src/dimsweep.py`); Fig 3(d) = `out/dimperq_msmarco_qw8.json` (`src/dimperq.py`, "
   "`src/export_dimperq.py`); R*(k) up to k = 100 (`plot/fig3b_smooth`) = `out/kcurve_*.dat` (`src/kcurve.py`); Table 2 = "
-  "`out/bitsvsdims.txt` (`src/bitsvsdims.py`); query-instruction removal = `out/placebo.json` / `placebo.log` "
+  "`out/bitsvsdims.txt` (`src/bitsvsdims.py`); query-instruction removal = `out/placebo.json` "
   "(`src/instruction.py`, needs torch + transformers); Fig 4 = `src/export_perq.py`.",
   "Two tables feed verify: `tools/flatten_outputs.py` copies every harness value into `results/sec3_values.csv`; "
   "`tools/sec3_derived.py` (needs scipy) recomputes, with the harness's own functions, what the harness prints but does not store: "

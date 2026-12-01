@@ -16,15 +16,10 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 
 Result files behind the figure:
 
-- `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/calibration/pool_top10_target99.ef256.json`
-- `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/campaign.log`
 - `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_openai1536_adcbq_calibrated_4k8k16k_ef256.csv`
 - `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/page16k_qps_rerun_summary.csv`
 - `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/page4k_memory_sweep_ef256_allratios_rerun_adjusted.csv`
 - `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/page8k_qps_rerun_summary.csv`
-- `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/run_manifest.json`
-- `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/status.json`
-- `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/validation.json`
 
 ## Claims checked by `verify`
 
@@ -39,5 +34,5 @@ Result files behind the figure:
 ## Notes
 
 - Data: `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_openai1536_adcbq_calibrated_4k8k16k_ef256.csv`, which combines the per-page-size runs `page4k_memory_sweep_ef256_allratios_rerun_adjusted.csv` (4K), `page8k_qps_rerun_summary.csv` (8K) and `page16k_qps_rerun_summary.csv` (16K) (ADC-BQ calibrated rows; ef=256, 24 threads, tau_256 = 0.9291 for all 24 configurations; Recall@10 0.9853 everywhere). QPS is from 3 fresh processes after one discarded warm-up process (`measurement_protocol` column). `plot/make_colocation_dat.py` builds `colocation.dat` from the combined CSV.
-- The runner takes its data paths from `scripts/manifests/full16_12methods_t24.dataset_manifest.json` (`$BBQ_DATA`-relative), which `make workspace` links to `experiment/full16_12methods_t24/dataset_manifest.json`.
+- The runner takes its data paths from `experiment/full16_12methods_t24/dataset_manifest.json`, which `run_full16_12methods_t24.py` writes from `$BBQ_DATA/openai_beir_11methods_t1/dataset_manifest.json`.
 - Colocation is `build_colocation_physical_rows()` in `bbq/src/bbq_hnsw.cpp` (LDG partitioning + page-aware reorder), ported from the pgvector implementation of Shim et al.

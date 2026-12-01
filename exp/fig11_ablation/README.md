@@ -18,7 +18,6 @@ Result files behind the figure:
 
 - `results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.csv`
 - `results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.gtfix.csv`
-- `results/equal_pool_qd_ablation/manifest.json`
 - `results/equal_pool_qd_ablation/raw/calibrated.pool100.qd100.ef100.csv`
 - `results/equal_pool_qd_ablation/raw/calibrated.pool1024.qd1024.ef1024.csv`
 - `results/equal_pool_qd_ablation/raw/calibrated.pool120.qd120.ef120.csv`

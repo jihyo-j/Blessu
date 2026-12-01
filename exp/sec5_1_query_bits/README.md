@@ -18,7 +18,6 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 Result files behind the figure:
 
 - `results/fp32_saturation_t1.csv`
-- `results/manifest.json`
 - `results/query_improvement_transitions_t1.csv`
 - `results/summary_t1.csv`
 

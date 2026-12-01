@@ -16,7 +16,6 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 
 Result files behind the figure:
 
-- `results/quora_bge_m3/manifest.json`
 - `results/quora_bge_m3/paired_ef_comparison_t1.csv`
 - `results/quora_bge_m3/summary_t1.csv`
 

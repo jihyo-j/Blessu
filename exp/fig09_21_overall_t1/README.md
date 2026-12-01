@@ -33,14 +33,12 @@ Result files behind the figure:
 - `results/full16_summary_rerun_t1.csv`
 - `results/full16_summary_t1.csv`
 - `results/full16_summary_t1.gtfix.csv`
-- `results/manifest.json`
 - `results/mrq_rabitq_ssd_summary_t1.csv`
 - `results/recall_qps_all_latest_t1.csv`
 - `results/recall_qps_as_printed_t1.csv`
 - `results/recall_qps_as_printed_t1.gtfix.csv`
 - `results/with_spann_es/coverage_latest_t1.csv`
 - `results/with_spann_es/full16_summary_t1.csv`
-- `results/with_spann_es/manifest.json`
 - `results/with_spann_es/recall_qps_all_latest_t1.csv`
 
 ## Claims checked by `verify`

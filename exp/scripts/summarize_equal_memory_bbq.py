@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Summarise the BBQ equal-memory runs of Fig 20 into one table.
 
-usage: summarize_equal_memory_bbq.py <run_root> <budget_plan.json> <out.csv>
+usage: summarize_equal_memory_bbq.py <run_root> <budget_plan.{csv,json}> <out.csv>
 
 <run_root>/<dataset>/<pXXX>/ef<N>.csv and ef<N>.log are the per-point outputs of the BBQ binary (the layout written by
 `run_qwen1024_equal_dram_t1.py --methods adcbq_eqmem` under adcbq_eqmem/). Each row reports Recall@10, mean QPS over
@@ -21,7 +21,11 @@ MIB = 1024 * 1024
 
 def main() -> None:
     root, plan_path, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
-    plan = json.loads(plan_path.read_text())
+    if plan_path.suffix == ".csv":  # stored table: budget_label,ratio,bytes,mib,anchor_bytes
+        plan = {"budgets": {r["budget_label"]: {"ratio": float(r["ratio"]), "mib": float(r["mib"])}
+                            for r in csv.DictReader(plan_path.open())}}
+    else:  # budget_plan.json written by run_qwen1024_equal_dram_t1.py
+        plan = json.loads(plan_path.read_text())
     rows = []
     for csv_path in sorted(root.glob("*/p*/ef*.csv"), key=lambda p: (p.parts[-3], p.parts[-2], int(p.stem[2:]))):
         dataset, budget_label = csv_path.parts[-3], csv_path.parts[-2]

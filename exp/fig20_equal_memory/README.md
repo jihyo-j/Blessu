@@ -37,7 +37,7 @@ Result files behind the figure:
 - `results/bbq_eqmem/msmarco_qwen1024/p050/ef80.csv`
 - `results/bbq_eqmem/msmarco_qwen1024/p050/ef80.log`
 - `results/bbq_eqmem_summary.csv`
-- `results/budget_plan.msmarco_qwen1024.json`
+- `results/budget_plan.msmarco_qwen1024.csv`
 - `results/index_sizes.csv`
 - `results/summary.csv`
 
@@ -72,7 +72,7 @@ Result files behind the figure:
 
 ## Notes
 
-- Budgets are fractions of BBQ's in-RAM index (1-bit codes + HNSW graph, 336,166,998 B = 320.6 MiB; `results/budget_plan.msmarco_qwen1024.json`): 25 % = 80.1 MiB, 50 % = 160.3 MiB. `results/index_sizes.csv` lists what each method keeps in DRAM (DiskANN PQ128 codes 123.1 MiB, SPANN head index 62.5 MiB at head ratio 0.4).
+- Budgets are fractions of BBQ's in-RAM index (1-bit codes + HNSW graph, 336,166,998 B = 320.6 MiB; `results/budget_plan.msmarco_qwen1024.csv`): 25 % = 80.1 MiB, 50 % = 160.3 MiB. `results/index_sizes.csv` lists what each method keeps in DRAM (DiskANN PQ128 codes 123.1 MiB, SPANN head index 62.5 MiB at head ratio 0.4).
 - BBQ (`run_qwen1024_equal_dram_t1.py --methods adcbq_eqmem`, binary built from `scripts/faiss_fpgraph_packed_asym_bq_hnsw_equal_memory.cpp`): LDG-colocated adjacency pages on SSD with the adjacency pages of the next 8 candidates prefetched. At 50 % all 1-bit codes are in DRAM with a 30 MiB adjacency cache. At 25 % the codes of 572,131 nodes (highest HNSW level, then level-0 in-degree) are pinned next to a 2 MiB adjacency cache and 128 code-page slots; the other codes are read from a flat code file with code-page lookahead. Raw outputs are in `results/bbq_eqmem/msmarco_qwen1024/{p025,p050}/ef<N>.{csv,log}`; `scripts/summarize_equal_memory_bbq.py` writes `results/bbq_eqmem_summary.csv` (the code-access hit rate comes from the `pinned_hit_ratio` lines of the logs).
 - DiskANN (classic, PQ128 in DRAM, FP32 graph nodes on SSD, the rest of the budget as node cache; microsoft/DiskANN with `baselines/patches/diskann/DiskANN.patch`) and SPANN (PQ128 head index in DRAM, postings on SSD, FP32 rerank of 80) come from `results/summary.csv`, which also holds the other budgets (25-200 %), layouts and NQ rows of the same runner. DiskANN does not run at 25 %: its PQ codes alone exceed the budget. SPANN's head index fits both budgets, so its curve is the same in both panels.
 - Every search is single-threaded with 3 rounds over the 5,980 test queries (calibration split of Sec 6.1); QPS is the mean over rounds.
