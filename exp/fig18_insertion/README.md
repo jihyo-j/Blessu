@@ -38,7 +38,7 @@ Result files behind the figure:
 | F18.9 | TurboQuant Recall@10 after 100M | 0.9766 |
 | F18.10 | TurboQuant Recall@10 at 10M | 0.9883 |
 | F18.11 | BBQ min Recall@10 over checkpoints | 0.9849 |
-| F18.12 | RaBitQ-1bit Recall@10 at 50M | 0.9850 |
+| F18.12 | RaBitQ-1bit Recall@10 at 50M | 0.9878 |
 
 ## Notes
 
