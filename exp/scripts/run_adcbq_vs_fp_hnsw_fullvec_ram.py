@@ -84,7 +84,7 @@ WORKLOADS = {
         "msmarco_qwen1024", "MSMARCO Qwen-1024 (1M)", 1000, 0
     ),
     "dbpedia_qwen1024": Workload(
-        "dbpedia_qwen1024", "DBpedia Qwen-1024 (1M)", 200, 0      # 200 calibration + 200 test (Sec 6.1)
+        "dbpedia_qwen1024", "DBpedia Qwen-1024 (1M)", 100, 0      # 100 calibration + 300 test
     ),
 }
 

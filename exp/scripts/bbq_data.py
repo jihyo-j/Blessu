@@ -222,8 +222,10 @@ _MODEL_LABEL = {"bge-m3": "BGE-M3", "qwen3-0.6b": "Qwen3-Embedding-0.6B", "qwen3
                 "text-embedding-3-small": "OpenAI text-embedding-3-small",
                 "text-embedding-3-large": "OpenAI text-embedding-3-large", "e5-mistral-7b": "E5-Mistral-7B"}
 for (_c, _e), _k in _MAIN_KEYS.items():
-    # 1,000 calibration queries; DBpedia has 400 queries and uses 200 calibration + 200 test (Sec 6.1).
-    _add(_k, _CORPUS_LABEL[_c], _MODEL_LABEL[_e], ENCODERS[_e]["dim"], 200 if _c == "dbpedia-entity" else 1000,
+    # 1,000 calibration queries; DBpedia has 400 queries: 100 calibration + 300 test with Qwen and E5,
+    # 200 + 200 with BGE-M3 and OpenAI (the splits of the stored runs).
+    _cal = (100 if _e in ("qwen3-0.6b", "e5-mistral-7b") else 200) if _c == "dbpedia-entity" else 1000
+    _add(_k, _CORPUS_LABEL[_c], _MODEL_LABEL[_e], ENCODERS[_e]["dim"], _cal,
          kind="beir", corpus=_c, encoder=_e, queries=BEIR[_c]["queries"])
 MAIN16 = list(_MAIN_KEYS.values())
 

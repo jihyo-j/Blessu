@@ -35,7 +35,8 @@ $BBQ_DATA/<key>/
   index/                     indexes, built by the runners on first use
 ```
 
-Calibration uses 1,000 queries per dataset, and 200 of DBpedia's 400 (Sec. 6.1).
+Calibration uses 1,000 queries per dataset. DBpedia has 400: 100 calibrate with Qwen3-0.6B and E5-Mistral (300 test),
+200 with BGE-M3 and text-embedding-3-small (200 test).
 
 ## Sources
 

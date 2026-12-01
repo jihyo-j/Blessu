@@ -91,7 +91,7 @@ WORKLOADS = (
     Workload(
         key="dbpedia_qwen1024",
         title="DBpedia Qwen-1024 (1M)",
-        calibration_rows=200,
+        calibration_rows=100,
         calibration=EXPERIMENT
         / "adcbq_vs_fp_hnsw_fullvec_ram/clean_t1_cpu20_20261109/"
         "dbpedia_qwen1024/calibration_target099.json",
