@@ -10,10 +10,10 @@ W = COLW; H = PBOT + PHX + TTL + 1.0; OUT = "equal_memory"
 eval SETTERM
 set tics in nomirror scale TICMAJ,0 font ",".sprintf("%g",FT)
 
-set style line 1 lc rgb C_PINK   lw LW*1.1 pt 4  ps PS*1.05     # BBQ      square
-set style line 2 lc rgb C_BLUE   lw LW*0.8 pt 6  ps PS          # DiskANN  circle
-set style line 3 lc rgb C_PURPLE lw LW*0.8 pt 12 ps PS*1.25     # SPANN    diamond
-set style line 4 lc rgb C_ORANGE lw LW*0.8 pt 8  ps PS*1.1      # RaBitQ-SSD triangle
+set style line 1 lc rgb C_PINK   lw LW pt 4  ps PS*1.05     # BBQ      square
+set style line 2 lc rgb C_BLUE   lw LW pt 6  ps PS          # DiskANN  circle
+set style line 3 lc rgb C_PURPLE lw LW pt 12 ps PS*1.25     # SPANN    diamond
+set style line 4 lc rgb C_ORANGE lw LW pt 8  ps PS*1.1      # RaBitQ-SSD triangle
 
 KX = 0.05; KS = 0.13; KG = 0.03
 KEYL(tag,ls,y,s) = sprintf('set arrow %d from graph KX,%g to graph KX+KS,%g nohead ls %d front; set label %d "%s" at graph KX+KS+KG,%g left font ",%g" front', tag, y, y, ls, tag+1, s, y, 6.0)
@@ -35,9 +35,9 @@ set ylabel "QPS" font ",7" offset 1.2,0
 eval KEYL(11, 1, 0.34, "BBQ");   eval KEYP(13, 1, 0.34)
 eval KEYL(14, 3, 0.22, "SPANN"); eval KEYP(16, 3, 0.22)
 eval KEYL(17, 4, 0.10, "RaBitQ-SSD"); eval KEYP(19, 4, 0.10)
-plot D index "spann_p025" u 1:2 w lp ls 3 lw MLW notitle, \
-     D index "rabitq_p025" u 1:2 w lp ls 4 lw MLW notitle, \
-     D index "bbq_p025"   u 1:2 w lp ls 1 lw MLW notitle
+plot D index "spann_p025" u 1:2 w l ls 3 notitle, D index "spann_p025" u 1:2 w p ls 3 lw MLW notitle, \
+     D index "rabitq_p025" u 1:2 w l ls 4 notitle, D index "rabitq_p025" u 1:2 w p ls 4 lw MLW notitle, \
+     D index "bbq_p025"   u 1:2 w l ls 1 notitle, D index "bbq_p025"   u 1:2 w p ls 1 lw MLW notitle
 unset arrow; do for [t=11:19] { unset label t }
 
 # (b) 50 % memory
@@ -48,8 +48,8 @@ eval KEYL(11, 1, 0.46, "BBQ");     eval KEYP(13, 1, 0.46)
 eval KEYL(14, 2, 0.34, "DiskANN"); eval KEYP(16, 2, 0.34)
 eval KEYL(17, 3, 0.22, "SPANN");   eval KEYP(19, 3, 0.22)
 eval KEYL(20, 4, 0.10, "RaBitQ-SSD"); eval KEYP(22, 4, 0.10)
-plot D index "spann_p050"   u 1:2 w lp ls 3 lw MLW notitle, \
-     D index "diskann_p050" u 1:2 w lp ls 2 lw MLW notitle, \
-     D index "rabitq_p050"  u 1:2 w lp ls 4 lw MLW notitle, \
-     D index "bbq_p050"     u 1:2 w lp ls 1 lw MLW notitle
+plot D index "spann_p050"   u 1:2 w l ls 3 notitle, D index "spann_p050"   u 1:2 w p ls 3 lw MLW notitle, \
+     D index "diskann_p050" u 1:2 w l ls 2 notitle, D index "diskann_p050" u 1:2 w p ls 2 lw MLW notitle, \
+     D index "rabitq_p050"  u 1:2 w l ls 4 notitle, D index "rabitq_p050"  u 1:2 w p ls 4 lw MLW notitle, \
+     D index "bbq_p050"     u 1:2 w l ls 1 notitle, D index "bbq_p050"     u 1:2 w p ls 1 lw MLW notitle
 unset multiplot
