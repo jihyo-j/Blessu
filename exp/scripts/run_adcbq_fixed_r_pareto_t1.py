@@ -59,7 +59,7 @@ def dvl(key: str, train: str, index: str, tag: str, gt: Path | None = None) -> d
 
 DATASETS = {
     "sieun_msmarco_openai1536": lambda: oai("sieun_msmarco_openai1536"),
-    # figure uses the corrected exact cosine GT for MS MARCO Qwen-1024 (gtfix)
+    # MS MARCO Qwen-1024 is scored against the exact cosine GT
     "msmarco_qwen1024": lambda: dvl(
         "msmarco_qwen1024", f"{NV}/qwen/msmarco-1m__vanilla-qwen06b_train.fbin",
         f"{NV}/msmarco_qwen1024_scale_v014/indexes/faiss_adcbq/msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw.n1000000.d1024.M24.efC200.faiss",

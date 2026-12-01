@@ -32,11 +32,9 @@ Result files behind the figure:
 - `results/coverage_latest_t1.csv`
 - `results/full16_summary_rerun_t1.csv`
 - `results/full16_summary_t1.csv`
-- `results/full16_summary_t1.gtfix.csv`
 - `results/mrq_rabitq_ssd_summary_t1.csv`
 - `results/recall_qps_all_latest_t1.csv`
 - `results/recall_qps_as_printed_t1.csv`
-- `results/recall_qps_as_printed_t1.gtfix.csv`
 - `results/with_spann_es/coverage_latest_t1.csv`
 - `results/with_spann_es/full16_summary_t1.csv`
 - `results/with_spann_es/recall_qps_all_latest_t1.csv`
@@ -122,6 +120,6 @@ Result files behind the figure:
 - `results/full16_summary_t1.csv` (and `full16_summary_rerun_t1.csv` for the second table) are written by `exp/scripts/summarize_full16.py`: best QPS per (configuration, method, recall target), maximum recall, and the corpus-wide counts / medians / ranges quoted in the text. SPANN and MRQ, which the figures omit, are in `results/with_spann_es/` and `results/mrq_rabitq_ssd_summary_t1.csv`.
 - Markers and curves are a monotone trend through each method's Pareto frontier (see the docstring of `plot/update_recall-qps_full16.py`); quote numbers from the CSV, not from the plot.
 - 'RaBitQ-SSD attains the highest maximum recall in 15 of 16' compares it with BBQ (claim F9.26).
-- MS MARCO Qwen-1024 is scored against the exact FP32 cosine GT (`*.gtfix.csv`, same QPS and reads; see exp/README.md). `regen.sh` uses these by default; `GT=legacy ./regen.sh` uses the supplied GT.
+- MS MARCO Qwen-1024 is scored against the exact FP32 cosine GT in `recall_qps_as_printed_t1.csv` (exp/README.md, Ground truth); `recall_qps_all_latest_t1.csv` keeps the GT distributed with the data.
 - `plot_fixedR/` draws Fig 9 with an extra BBQ fixed-R curve: the Pareto frontier of a fixed rerank depth R swept with efSearch (`results/bbq_fixed_r_pareto_t1.csv`, from `run_adcbq_fixed_r_pareto_t1.py`; graphs built with the same code, M=24, efC=200). `FIXED_R_SUMMARY=<summary_t1.csv> ./regen.sh` rebuilds that CSV from a new sweep.
 - MS MARCO BGE and DBpedia BGE are BGE-M3 (`msmarco_bgem3_1024`, `dbpedia_bgem3_1024`, exp/DATA.md). Every method was measured on them at T=1 and T=24 by `run_msmarco_bgem3_campaign.py` / `run_dbpedia_bgem3_campaign.py`; `build_bgem3_swap_rows.py` turns those outputs into table rows and `apply_bgem3_swap.py` puts them in place of the BGE rows (`msmarco_bge1024`, `sieun_dbpedia_entity_bge_large1024_beir400`) of every table here.

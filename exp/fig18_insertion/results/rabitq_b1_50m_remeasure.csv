@@ -1,2 +1,0 @@
-method,mode,insert_size,efSearch,recall_current_at_k,source
-RaBitQ 1bit + adaptive rerank,online_add_no_rebuild,50000000,256,0.9850,re-measurement on a different server

@@ -17,7 +17,6 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 Result files behind the figure:
 
 - `results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.csv`
-- `results/equal_pool_qd_ablation/equal_pool_qd_fixed75_vs_calibrated.gtfix.csv`
 - `results/equal_pool_qd_ablation/raw/calibrated.pool100.qd100.ef100.csv`
 - `results/equal_pool_qd_ablation/raw/calibrated.pool1024.qd1024.ef1024.csv`
 - `results/equal_pool_qd_ablation/raw/calibrated.pool120.qd120.ef120.csv`
@@ -45,11 +44,8 @@ Result files behind the figure:
 - `results/equal_pool_qd_ablation/raw/fixed_r75.pool512.qd512.ef512.csv`
 - `results/equal_pool_qd_ablation/raw/fixed_r75.pool80.qd80.ef80.csv`
 - `results/msmarco_qwen1024_recall_ablation_t1.csv`
-- `results/msmarco_qwen1024_recall_ablation_t1.gtfix.csv`
-- `results/per_query_recall_groups_target099.exact_cosine_aligned.csv`
-- `results/per_query_recall_groups_target099.gtfix.csv`
-- `results/per_query_recall_groups_target099.ip_aligned.csv`
-- `results/per_query_recall_groups_target099.legacy_gt.csv`
+- `results/per_query_recall_groups_target099.csv`
+- `results/per_query_target099.csv`
 
 ## Claims checked by `verify`
 
@@ -80,5 +76,5 @@ Result files behind the figure:
 
 ## Notes
 
-- Panel (b) is built by `plot/make_recall_groups.py` from the per-query output of `run_msmarco_qwen1024_calibration_analysis.py`, scored against the exact GT (`../fig12_calibration/results/gtfix_per_query_target099.csv`): 5,636 queries (94.25 %) with their full top-10, 51.7 / 84.8 / 120.2 FP32 reads and 0.920 / 1.100 / 1.195 ms.
+- Panel (b) is built by `plot/make_recall_groups.py` from the per-query output of `run_msmarco_qwen1024_calibration_analysis.py` (`results/per_query_target099.csv`): 5,636 queries (94.25 %) with their full top-10, 51.7 / 84.8 / 120.2 FP32 reads and 0.920 / 1.100 / 1.195 ms.
 - Fixed R=75 vs calibrated (1,109 vs 1,191 QPS; 26.0-40.5 % fewer reads and 2.7-19.9 % more QPS over the sweep) is the equal-pool / equal-queue-depth run in `results/equal_pool_qd_ablation/`.

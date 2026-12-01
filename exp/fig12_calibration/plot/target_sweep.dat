@@ -1,4 +1,4 @@
-# from ../results/exact_cosine_aligned/target_sweep.csv
+# from ../results/target_sweep.csv
 # target test_pool_top10_coverage final_mean_recall_at_10 mean_fp_reads
 0.9 0.911706 0.983913 28.344
 0.95 0.962876 0.989298 35.233

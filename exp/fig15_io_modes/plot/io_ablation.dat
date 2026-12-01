@@ -1,4 +1,4 @@
-# io_ablation: efSearch / recall@10 / QPS(median, t=1); Qwen from ../results/qwen1024_summary_t1.gtfix.csv ; OpenAI from ../results/openai1536_summary_t1.csv
+# io_ablation: efSearch / recall@10 / QPS(median, t=1); Qwen from ../results/qwen1024_summary_t1.csv ; OpenAI from ../results/openai1536_summary_t1.csv
 # curves: PCHIP through the marker points; pts: measured, ef in [64, 96, 128, 192, 256, 512, 1024]
 
 

@@ -23,7 +23,6 @@ Result files behind the figure:
 - `results/faiss_pq/summary_t1.csv`
 - `results/faiss_pq/summary_t1_nq_rebuilt_graph.csv`
 - `results/summary_t1.csv`
-- `results/summary_t1.gtfix.csv`
 
 ## Claims checked by `verify`
 
@@ -53,5 +52,5 @@ Result files behind the figure:
 
 ## Notes
 
-- MS MARCO BBQ and TurboQuant are scored against the exact GT (`results/summary_t1.gtfix.csv`). The Faiss PQ8-M128 curves (`results/faiss_pq/`, `run_turboquant_calibrated_target099_main4_t1.py --method pq8m128`; NQ on a separately built graph, `--graph-override`) are on the supplied split GT, which is exact for NQ. The PQ ratios compare equal efSearch (MS MARCO ef=320, 972.4 vs 561.1 QPS) or the quoted recall (NQ: BBQ ef=128 vs PQ ef=144, 1.76x; BBQ ef=512 vs PQ ef=1024, 3.40x).
+- The Faiss PQ8-M128 curves (`results/faiss_pq/`, `run_turboquant_calibrated_target099_main4_t1.py --method pq8m128`; NQ on a separately built graph, `--graph-override`) are scored against the GT distributed with the data, which is exact for NQ. The PQ ratios compare equal efSearch (MS MARCO ef=320, 972.4 vs 561.1 QPS) or the quoted recall (NQ: BBQ ef=128 vs PQ ef=144, 1.76x; BBQ ef=512 vs PQ ef=1024, 3.40x).
 - NQ '2.01x' compares BBQ at ef=512 (651 QPS, Recall@10 0.9976) with TurboQuant at ef=1024 (324 QPS, 0.9973). The reads and the 1.77x distance evaluations compare the same two points.

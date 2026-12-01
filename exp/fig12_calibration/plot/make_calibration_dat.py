@@ -2,15 +2,12 @@
 # calibration.dat for calibration.gp (Sec 6.5, MS MARCO Qwen-1024, ef=256)
 #   index "decomp": recall@10 loss split at target 0.99 -> L_visit, L_select
 #   index "sweep" : target, pool top-10 preserved, final recall@10, mean FP reads
-# usage: make_calibration_dat.py <results/legacy_gt | results/exact_cosine_aligned> > calibration.dat
-# regen.sh passes results/exact_cosine_aligned; results/legacy_gt gives the same tables on the supplied GT.
+# usage: make_calibration_dat.py <results> > calibration.dat
 #   L_visit  = 1 - Recall@10 after exact FP32 rerank of the *entire* pool (loss refinement cannot recover)
 #   L_select = loss added by calibrated selection within the pool
-# Under legacy GT, L_visit also absorbs GT queries whose 10th neighbor is in the pool but not
-# reproduced by exact rerank (147 queries); the exact-cosine GT has none.
 import csv, sys, os
 
-R = sys.argv[1] if len(sys.argv) > 1 else '../results/legacy_gt'
+R = sys.argv[1] if len(sys.argv) > 1 else '../results'
 
 q = list(csv.DictReader(open(os.path.join(R, 'per_query_target099.csv'))))
 n = len(q)

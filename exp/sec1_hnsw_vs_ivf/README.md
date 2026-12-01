@@ -18,9 +18,8 @@ Result files behind the figure:
 - `results/README.md`
 - `results/candidate_generation.csv`
 - `results/first_measured_point_at_recall099.csv`
-- `results/first_measured_point_at_recall099.exact_gt.csv`
-- `results/plain_full_rerank_exact_gt.csv`
-- `results/run_sec1_plain_exact_gt.sh`
+- `results/plain_full_rerank.csv`
+- `results/run_sec1_plain.sh`
 
 ## Claims checked by `verify`
 
@@ -35,5 +34,5 @@ Result files behind the figure:
 
 ## Notes
 
-- Plain candidate generation with 1-bit ADC and an FP32 rerank of the whole candidate list (HNSW: the ef-sized pool; IVF: the top 4,096 ADC candidates), no calibration, Recall@10 on the exact cosine GT. The first measured points at >= 0.99 are HNSW efSearch 192 (0.9907, 4,080 1-bit evaluations) and IVF nprobe 384 of 977 (0.9914, 392,078 codes) (`results/first_measured_point_at_recall099.exact_gt.csv`, the first rows >= 0.99 of `results/plain_full_rerank_exact_gt.csv`; commands in `results/run_sec1_plain_exact_gt.sh`).
+- Plain candidate generation with 1-bit ADC and an FP32 rerank of the whole candidate list (HNSW: the ef-sized pool; IVF: the top 4,096 ADC candidates), no calibration, Recall@10 on the exact cosine GT. The first measured points at >= 0.99 are HNSW efSearch 192 (0.9907, 4,080 1-bit evaluations) and IVF nprobe 384 of 977 (0.9914, 392,078 codes) (`results/first_measured_point_at_recall099.csv`, the first rows >= 0.99 of `results/plain_full_rerank.csv`; commands in `results/run_sec1_plain.sh`).
 - IVF index: nlist 977, FP inner-product k-means, 25 iterations, 24 build threads.

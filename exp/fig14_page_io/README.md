@@ -20,9 +20,7 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 Result files behind the figure:
 
 - `results/page_io/normalized_page_io.csv`
-- `results/page_io/normalized_page_io.gtfix.csv`
 - `results/page_io/operating_points.csv`
-- `results/page_io/operating_points.gtfix.csv`
 - `results/page_io/page_io.png`
 
 ## Claims checked by `verify`

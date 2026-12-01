@@ -4,9 +4,6 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 R=../results
-# GT=gtfix (default): MS MARCO Qwen-1024 recall against the exact FP32 cosine GT (*.gtfix.csv; same QPS/pages).
-# GT=legacy: recall against the supplied split GT.
-GT=${GT:-gtfix}; S=; [[ $GT == gtfix ]] && S=.gtfix
 # update_recall-qps_full16.py reads every panel range from ONE panels file, so the Fig 21 (a-h) and Fig 9 (i-p)
 # panel files are joined for the run and split again afterwards. Markers/curves follow the builder docstring
 # (Pareto frontier, monotone trend); the measured values themselves are in $R/recall_qps_all_latest_t1.csv.
@@ -38,7 +35,7 @@ with open(sys.argv[1], "w", newline="") as f:
                         recall_at_10=r["recall_at_10"], qps=r["qps"], fp_vectors_per_query=r["fp_vectors_per_query"],
                         fp_4k_pages_per_query=r["fp_4k_pages_per_query"], raw_csv=r["raw_csv"]))
 PY2
-python3 update_recall-qps_full16.py ${CSV:-$R/recall_qps_as_printed_t1$S.csv} $FIX
+python3 update_recall-qps_full16.py ${CSV:-$R/recall_qps_as_printed_t1.csv} $FIX
 python3 - "$tmp" <<PY
 import re, sys
 c = open("recall-qps_main_panels.gp").read()

@@ -3,8 +3,7 @@
 
 msmarco_bge1024 -> msmarco_bgem3_1024 and sieun_dbpedia_entity_bge_large1024_beir400 -> dbpedia_bgem3_1024, using
 latest_bgem3_swap/rows_t{1,24}.csv (build_bgem3_swap_rows.py).  In each table the new rows take the place of the old
-dataset's rows; every other row is kept byte-for-byte.  The .gtfix tables get blank recall_at_10_legacy_gt/gt_fix,
-as for every configuration other than MS MARCO Qwen (the M3 GT is exact).  Usage: apply_bgem3_swap.py <BBQ>/exp
+dataset's rows; every other row is kept byte-for-byte.  Usage: apply_bgem3_swap.py <BBQ>/exp
 """
 from __future__ import annotations
 
@@ -18,10 +17,8 @@ SWAP = {"msmarco_bge1024": "msmarco_bgem3_1024",
         "sieun_dbpedia_entity_bge_large1024_beir400": "dbpedia_bgem3_1024"}
 TABLES = {
     1: ["fig09_21_overall_t1/results/recall_qps_as_printed_t1.csv",
-        "fig09_21_overall_t1/results/recall_qps_as_printed_t1.gtfix.csv",
         "fig09_21_overall_t1/results/recall_qps_all_latest_t1.csv"],
-    24: ["fig22_overall_t24/results/recall_qps_all_latest_t24.csv",
-         "fig22_overall_t24/results/recall_qps_all_latest_t24.gtfix.csv"],
+    24: ["fig22_overall_t24/results/recall_qps_all_latest_t24.csv"],
 }
 COVERAGE = {1: "fig09_21_overall_t1/results/coverage_latest_t1.csv",
             24: "fig22_overall_t24/results/coverage_latest_t24.csv"}
@@ -72,9 +69,8 @@ def main() -> None:
         for name in tables:
             path = exp / name
             fields, rows, newline = read(path)
-            extra = [f for f in fields if f not in fresh[0]]
-            assert set(extra) <= {"recall_at_10_legacy_gt", "gt_fix"}, extra
-            new = {k: [{**{f: "" for f in extra}, **{f: r[f] for f in fields if f in r}} for r in v]
+            assert set(fields) <= set(fresh[0]), [f for f in fields if f not in fresh[0]]
+            new = {k: [{f: r[f] for f in fields} for r in v]
                    for k, v in by_key.items()}
             out = splice(rows, new)
             write(path, fields, out, newline)

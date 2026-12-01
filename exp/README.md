@@ -63,12 +63,10 @@ The runners read every location from the environment through `scripts/bbq_env.py
 
 ## Ground truth
 
-The supplied ground truth of MS MARCO Qwen-1024 is wrong at rank 10 for 2.6 % of the test queries. That configuration
-is scored against the exact FP32 cosine ground truth: the `*.gtfix.csv` tables (Figs 9, 11-15, 21, 22 and Sec 6.3) keep
-every measured QPS, read and page count and replace only Recall@10. Each `regen.sh` draws the exact-GT version
-(`GT=legacy ./regen.sh` uses the supplied GT). Three places are on the supplied GT because their result IDs were not
-stored: Sec 4 / Fig 5 (the fixed-R operating points), the Faiss PQ curve of Fig 13 on MS MARCO, and Figs 17-18, which
-use their own GT files.
+Recall@10 is scored against the exact FP32 cosine top-10. For MS MARCO Qwen-1024 this replaces the ground truth
+distributed with the data, which is wrong at rank 10 for 2.6 % of the test queries. The distributed ground truth is kept
+where result IDs were not stored: Sec 4 / Fig 5 (the fixed-R operating points), the Faiss PQ curve of Fig 13 on MS MARCO,
+Fig 20, the second Fig 9 table (`recall_qps_all_latest_t1.csv`), and Figs 17-18, which use their own GT files.
 
 ## Manuscript and stored data
 

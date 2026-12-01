@@ -1,4 +1,4 @@
-# from ../results/exact_cosine_aligned (5980 test queries, target 0.99)
+# from ../results (5980 test queries, target 0.99)
 # queries with pool-absent GT neighbors = 307, in-pool GT not reproduced by exact rerank = 0
 # mean recall@10 = 0.9922, 1-recall = 0.00783
 # x name loss queries

@@ -1,4 +1,4 @@
-# page_io: recall@10 / pages_per_query, from ../results/page_io/normalized_page_io.gtfix.csv
+# page_io: recall@10 / pages_per_query, from ../results/page_io/normalized_page_io.csv
 # curves: every measured point (straight segments); pts: parameter in [64, 80, 128, 256, 512, 1024]
 
 

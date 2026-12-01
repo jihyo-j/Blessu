@@ -24,9 +24,7 @@ Result files behind the figure:
 
 - `results/coverage_latest_t24.csv`
 - `results/full16_summary_t24.csv`
-- `results/full16_summary_t24.gtfix.csv`
 - `results/recall_qps_all_latest_t24.csv`
-- `results/recall_qps_all_latest_t24.gtfix.csv`
 
 ## Claims checked by `verify`
 
@@ -51,5 +49,5 @@ Result files behind the figure:
 
 ## Notes
 
-- `regen.sh` rebuilds the figure from `results/recall_qps_all_latest_t24.csv`. `results/full16_summary_t24.csv` carries the Appendix B numbers, including the median thread speedups against the single-thread table. MS MARCO Qwen-1024 is scored against the exact GT in the `*.gtfix.csv` copies.
+- `regen.sh` rebuilds the figure from `results/recall_qps_all_latest_t24.csv`. `results/full16_summary_t24.csv` carries the Appendix B numbers, including the median thread speedups against the single-thread table.
 - MS MARCO BGE and DBpedia BGE are BGE-M3 (`msmarco_bgem3_1024`, `dbpedia_bgem3_1024`, exp/DATA.md). Every method was measured on them at T=1 and T=24 by `run_msmarco_bgem3_campaign.py` / `run_dbpedia_bgem3_campaign.py`; `build_bgem3_swap_rows.py` turns those outputs into table rows and `apply_bgem3_swap.py` puts them in place of the BGE rows (`msmarco_bge1024`, `sieun_dbpedia_entity_bge_large1024_beir400`) of every table here.

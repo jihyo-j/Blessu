@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fig. 12(b) loss split at calibration target 0.99, written as CSV for verify.
 
-    make_loss_split.py <results/legacy_gt> > loss_split_target099.csv
+    make_loss_split.py <results> > loss_split_target099.csv
 
 L_visit  = mean over test queries of (1 - recall of exact reranking of the entire pool)
 L_select = mean over test queries of (full-pool recall - final recall)

@@ -40,8 +40,8 @@ NOTES = {
   "Markers and curves are a monotone trend through each method's Pareto frontier (see the docstring of "
   "`plot/update_recall-qps_full16.py`); quote numbers from the CSV, not from the plot.",
   "'RaBitQ-SSD attains the highest maximum recall in 15 of 16' compares it with BBQ (claim F9.26).",
-  "MS MARCO Qwen-1024 is scored against the exact FP32 cosine GT (`*.gtfix.csv`, same QPS and reads; see exp/README.md). "
-  "`regen.sh` uses these by default; `GT=legacy ./regen.sh` uses the supplied GT.",
+  "MS MARCO Qwen-1024 is scored against the exact FP32 cosine GT in `recall_qps_as_printed_t1.csv` (exp/README.md, "
+  "Ground truth); `recall_qps_all_latest_t1.csv` keeps the GT distributed with the data.",
   "`plot_fixedR/` draws Fig 9 with an extra BBQ fixed-R curve: the Pareto frontier of a fixed rerank depth R swept with "
   "efSearch (`results/bbq_fixed_r_pareto_t1.csv`, from `run_adcbq_fixed_r_pareto_t1.py`; graphs built with the same code, "
   "M=24, efC=200). `FIXED_R_SUMMARY=<summary_t1.csv> ./regen.sh` rebuilds that CSV from a new sweep.",
@@ -56,22 +56,20 @@ NOTES = {
  ],
  "fig11_ablation": [
   "Panel (b) is built by `plot/make_recall_groups.py` from the per-query output of "
-  "`run_msmarco_qwen1024_calibration_analysis.py`, scored against the exact GT "
-  "(`../fig12_calibration/results/gtfix_per_query_target099.csv`): 5,636 queries (94.25 %) with their full top-10, "
+  "`run_msmarco_qwen1024_calibration_analysis.py` "
+  "(`results/per_query_target099.csv`): 5,636 queries (94.25 %) with their full top-10, "
   "51.7 / 84.8 / 120.2 FP32 reads and 0.920 / 1.100 / 1.195 ms.",
   "Fixed R=75 vs calibrated (1,109 vs 1,191 QPS; 26.0-40.5 % fewer reads and 2.7-19.9 % more QPS over the sweep) is the "
   "equal-pool / equal-queue-depth run in `results/equal_pool_qd_ablation/`.",
  ],
  "fig12_calibration": [
-  "Both panels use the exact cosine GT (`results/exact_cosine_aligned/`): (a) the target sweep (reads 28.3 -> 58.6, "
+  "(a) the target sweep (reads 28.3 -> 58.6, "
   "pool preservation 0.9928 at target 0.99); (b) L_visit = 0.0071 (307 queries), L_select = 0.0007 (40 queries), "
   "1 - Recall@10 = 0.0078, traversal share 91 % (`loss_split_target099.csv`, by `plot/make_loss_split.py`).",
-  "`results/legacy_gt/` holds the same tables on the supplied GT; `results/ip_aligned/` the inner-product variant.",
  ],
  "fig13_bbq_vs_tq_same_calibration": [
-  "MS MARCO BBQ and TurboQuant are scored against the exact GT (`results/summary_t1.gtfix.csv`). The Faiss PQ8-M128 curves "
-  "(`results/faiss_pq/`, `run_turboquant_calibrated_target099_main4_t1.py --method pq8m128`; NQ on a separately built graph, "
-  "`--graph-override`) are on the supplied split GT, which is exact for NQ. The PQ ratios compare equal efSearch (MS MARCO "
+  "The Faiss PQ8-M128 curves (`results/faiss_pq/`, `run_turboquant_calibrated_target099_main4_t1.py --method pq8m128`; NQ on "
+  "a separately built graph, `--graph-override`) are scored against the GT distributed with the data, which is exact for NQ. The PQ ratios compare equal efSearch (MS MARCO "
   "ef=320, 972.4 vs 561.1 QPS) or the quoted recall (NQ: BBQ ef=128 vs PQ ef=144, 1.76x; BBQ ef=512 vs PQ ef=1024, 3.40x).",
   "NQ '2.01x' compares BBQ at ef=512 (651 QPS, Recall@10 0.9976) with TurboQuant at ef=1024 (324 QPS, 0.9973). The reads and the "
   "1.77x distance evaluations compare the same two points.",
@@ -81,8 +79,8 @@ NOTES = {
   "i.e. 120 pages/query at d = 1536 (`tq_selected_r_heldout_t1.csv`).",
  ],
  "fig15_io_modes": [
-  "Claims use ef=192 (Qwen) / ef=88 (OpenAI), the first points at Recall@10 >= 0.99 on the exact GT (0.9901 / 0.9902 for all "
-  "three modes). On the supplied GT the Qwen point is ef=320 (0.9908; 222.0 / 928.0 / 993.5 QPS).",
+  "Claims use ef=192 (Qwen) / ef=88 (OpenAI), the first points at Recall@10 >= 0.99 (0.9901 / 0.9902 for all "
+  "three modes).",
  ],
  "fig16_17_dimension_scale": [
   "Fig. 16 uses the DiskVecLab TurboQuant arm (`turboquant_tq1`); a Qdrant-native TQ1 fixed-R run is in `results/alt_qdrant_native_tq1/`.",
@@ -126,8 +124,7 @@ NOTES = {
  ],
  "fig22_overall_t24": [
   "`regen.sh` rebuilds the figure from `results/recall_qps_all_latest_t24.csv`. `results/full16_summary_t24.csv` carries the "
-  "Appendix B numbers, including the median thread speedups against the single-thread table. MS MARCO Qwen-1024 is scored "
-  "against the exact GT in the `*.gtfix.csv` copies.",
+  "Appendix B numbers, including the median thread speedups against the single-thread table.",
   "MS MARCO BGE and DBpedia BGE are BGE-M3 (`msmarco_bgem3_1024`, `dbpedia_bgem3_1024`, exp/DATA.md). Every method was "
   "measured on them at T=1 and T=24 by `run_msmarco_bgem3_campaign.py` / `run_dbpedia_bgem3_campaign.py`; "
   "`build_bgem3_swap_rows.py` turns those outputs into table rows and `apply_bgem3_swap.py` puts them in place of the "
@@ -137,8 +134,8 @@ NOTES = {
   "Plain candidate generation with 1-bit ADC and an FP32 rerank of the whole candidate list (HNSW: the ef-sized pool; IVF: the "
   "top 4,096 ADC candidates), no calibration, Recall@10 on the exact cosine GT. The first measured points at >= 0.99 are HNSW "
   "efSearch 192 (0.9907, 4,080 1-bit evaluations) and IVF nprobe 384 of 977 (0.9914, 392,078 codes) "
-  "(`results/first_measured_point_at_recall099.exact_gt.csv`, the first rows >= 0.99 of `results/plain_full_rerank_exact_gt.csv`; "
-  "commands in `results/run_sec1_plain_exact_gt.sh`).",
+  "(`results/first_measured_point_at_recall099.csv`, the first rows >= 0.99 of `results/plain_full_rerank.csv`; "
+  "commands in `results/run_sec1_plain.sh`).",
   "IVF index: nlist 977, FP inner-product k-means, 25 iterations, 24 build threads.",
  ],
  "sec2_3_analysis": [
@@ -170,8 +167,8 @@ NOTES = {
  ],
  "sec6_3_traversal_efficiency": [
   "`results/time_breakdown_20261124/` is the matched-recall profile quoted in Sec. 6.3 (9,533 vs 7,256 evaluations, 1.31 ms "
-  "traversal, 0.24 ms exposed refinement, 29.72 vs 1.22 MB scored-vector payload); `matched_recall_breakdown.gtfix.csv` scores the "
-  "same result IDs against the exact cosine GT (0.995050 BBQ ef=512 vs 0.995117 FP32 HNSW ef=384).",
+  "traversal, 0.24 ms exposed refinement, 29.72 vs 1.22 MB scored-vector payload; Recall@10 0.995050 BBQ ef=512 vs 0.995117 FP32 HNSW ef=384 in "
+  "`matched_recall_breakdown.csv`).",
   "`results/paper_run_20261109/`, `clean_rerun_20261110_cpu20/` and `rerun_ndis_20261120/` hold the full BBQ / FP32 HNSW curves "
   "and the DBpedia distance-evaluation counts.",
  ],

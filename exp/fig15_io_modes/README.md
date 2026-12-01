@@ -17,7 +17,6 @@ Result files behind the figure:
 
 - `results/openai1536_summary_t1.csv`
 - `results/qwen1024_summary_t1.csv`
-- `results/qwen1024_summary_t1.gtfix.csv`
 
 ## Claims checked by `verify`
 
@@ -40,4 +39,4 @@ Result files behind the figure:
 
 ## Notes
 
-- Claims use ef=192 (Qwen) / ef=88 (OpenAI), the first points at Recall@10 >= 0.99 on the exact GT (0.9901 / 0.9902 for all three modes). On the supplied GT the Qwen point is ef=320 (0.9908; 222.0 / 928.0 / 993.5 QPS).
+- Claims use ef=192 (Qwen) / ef=88 (OpenAI), the first points at Recall@10 >= 0.99 (0.9901 / 0.9902 for all three modes).

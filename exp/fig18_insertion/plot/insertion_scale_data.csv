@@ -7,7 +7,7 @@ BBQ,100000000,100.0,256,0.9853,5762.16,1.6006,frozen_adcbq_vs_rabitq_c16_compari
 RaBitQ 1bit + adaptive rerank,0,0.0,256,0.9915,0.0,0.0,rabitq_b1_adaptive_c16_random_independent_t32.csv,base_only,recall_current_at_k,(base: 0)
 RaBitQ 1bit + adaptive rerank,10000000,10.0,256,0.9899,1073.4868565369397,0.2981907934824833,rabitq_b1_adaptive_c16_random_independent_t32.csv,online_add_no_rebuild,recall_current_at_k,add_seconds
 RaBitQ 1bit + adaptive rerank,30000000,30.0,256,0.9856,3050.7671271152794,0.8474353130875776,rabitq_b1_adaptive_c16_random_independent_t32.csv,online_add_no_rebuild,recall_current_at_k,add_seconds
-RaBitQ 1bit + adaptive rerank,50000000,50.0,256,0.985,4629.0184892602265,1.2858384692389517,rabitq_b1_50m_remeasure.csv,online_add_no_rebuild,recall_current_at_k,add_seconds
+RaBitQ 1bit + adaptive rerank,50000000,50.0,256,0.985,4629.0184892602265,1.2858384692389517,rabitq_b1_adaptive_c16_random_independent_t32.csv,online_add_no_rebuild,recall_current_at_k,add_seconds
 RaBitQ 1bit + adaptive rerank,100000000,100.0,256,0.9842,8568.471142394468,2.3801308728873525,rabitq_b1_adaptive_c16_random_independent_t32.csv,online_add_no_rebuild,recall_current_at_k,add_seconds
 TurboQuant 1bit,0,0.0,256,0.9933,0.0,0.0,tq1plus_r60_random_independent_t32.csv,base_only,recall_current_at_k,(base: 0)
 TurboQuant 1bit,10000000,10.0,256,0.9883,388.456,0.10790444444444446,tq1plus_r60_random_independent_t32.csv,online_add_no_rebuild,recall_current_at_k,add_seconds

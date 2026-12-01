@@ -1,4 +1,4 @@
-# recall_qps_bbq_tq: efSearch / recall@10 / QPS (t=1) from ../results/summary_t1.gtfix.csv ../results/faiss_pq/summary_t1.csv ../results/faiss_pq/summary_t1_nq_rebuilt_graph.csv
+# recall_qps_bbq_tq: efSearch / recall@10 / QPS (t=1) from ../results/summary_t1.csv ../results/faiss_pq/summary_t1.csv ../results/faiss_pq/summary_t1_nq_rebuilt_graph.csv
 # curves: PCHIP through the marker points (ef [80, 128, 256, 512, 1024] ); pts: measured
 
 

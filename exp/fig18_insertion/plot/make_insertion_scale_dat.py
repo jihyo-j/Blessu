@@ -21,11 +21,6 @@ for name, mode, p, tcol in S:
 # RaBitQ: the 1-bit + adaptive-rerank run (rabitq_b1_adaptive_c16_random_independent_t32.csv), argv[3]
 if len(sys.argv) > 3:
     rb = [r for r in csv.DictReader(open(sys.argv[3])) if int(r['efSearch']) == EF]
-    # argv[5]: Recall@10 overrides for individual RaBitQ checkpoints (rabitq_b1_50m_remeasure.csv)
-    if len(sys.argv) > 5:
-        fix = {(r['mode'], r['insert_size']): r['recall_current_at_k']
-               for r in csv.DictReader(open(sys.argv[5])) if int(r['efSearch']) == EF}
-        rb = [dict(r, recall_current_at_k=fix.get((r['mode'], r['insert_size']), r['recall_current_at_k'])) for r in rb]
     blk = {}
     for name, mode, tkey in (('rabitq_online', 'online_add_no_rebuild', 'add_seconds'),
                              ('rabitq_rebuild', 'full_rebuild_oracle', 'build_or_rebuild_seconds')):

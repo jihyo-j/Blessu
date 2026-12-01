@@ -43,7 +43,6 @@ Result files behind the figure:
 - `results/time_breakdown_20261124/README.md`
 - `results/time_breakdown_20261124/dbpedia_traversal_only_ef128.csv`
 - `results/time_breakdown_20261124/matched_recall_breakdown.csv`
-- `results/time_breakdown_20261124/matched_recall_breakdown.gtfix.csv`
 - `results/time_breakdown_20261124/msmarco_fp_hnsw_ef384_stats.csv`
 - `results/time_breakdown_20261124/msmarco_full_ef512.csv`
 - `results/time_breakdown_20261124/msmarco_traversal_only_ef512.csv`
@@ -71,5 +70,5 @@ Result files behind the figure:
 
 ## Notes
 
-- `results/time_breakdown_20261124/` is the matched-recall profile quoted in Sec. 6.3 (9,533 vs 7,256 evaluations, 1.31 ms traversal, 0.24 ms exposed refinement, 29.72 vs 1.22 MB scored-vector payload); `matched_recall_breakdown.gtfix.csv` scores the same result IDs against the exact cosine GT (0.995050 BBQ ef=512 vs 0.995117 FP32 HNSW ef=384).
+- `results/time_breakdown_20261124/` is the matched-recall profile quoted in Sec. 6.3 (9,533 vs 7,256 evaluations, 1.31 ms traversal, 0.24 ms exposed refinement, 29.72 vs 1.22 MB scored-vector payload; Recall@10 0.995050 BBQ ef=512 vs 0.995117 FP32 HNSW ef=384 in `matched_recall_breakdown.csv`).
 - `results/paper_run_20261109/`, `clean_rerun_20261110_cpu20/` and `rerun_ndis_20261120/` hold the full BBQ / FP32 HNSW curves and the DBpedia distance-evaluation counts.

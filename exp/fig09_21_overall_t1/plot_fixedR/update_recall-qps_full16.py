@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """recall-qps_main (and through make_recall-qps_md.py, recall-qps_msmarco_dbpedia): every method of every panel
-from the CSVs given as arguments (regen.sh passes ../results/recall_qps_as_printed_t1[.gtfix].csv and the fixed-R CSV;
+from the CSVs given as arguments (regen.sh passes ../results/recall_qps_as_printed_t1.csv and the fixed-R CSV;
 single thread, held-out test queries).
 Markers = 5 evenly spaced measured points inside the panel's recall range (search-parameter order);
 curve = PCHIP through the markers in plot coordinates (-sqrt(1-recall), log QPS).

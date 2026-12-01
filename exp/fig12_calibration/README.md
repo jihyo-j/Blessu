@@ -16,22 +16,13 @@ Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make
 
 Result files behind the figure:
 
-- `results/exact_cosine_aligned/calibration_size_sensitivity.csv`
-- `results/exact_cosine_aligned/error_decomposition_target099.csv`
-- `results/exact_cosine_aligned/fixed_r_sweep.csv`
-- `results/exact_cosine_aligned/loss_split_target099.csv`
-- `results/exact_cosine_aligned/per_query_recall_groups_target099.csv`
-- `results/exact_cosine_aligned/per_query_target099.csv`
-- `results/exact_cosine_aligned/target_sweep.csv`
-- `results/gtfix_per_query_target099.csv`
-- `results/ip_aligned/error_decomposition_target099.csv`
-- `results/ip_aligned/per_query_recall_groups_target099.csv`
-- `results/ip_aligned/target_sweep.csv`
-- `results/legacy_gt/error_decomposition_target099.csv`
-- `results/legacy_gt/fixed_r_sweep.csv`
-- `results/legacy_gt/loss_split_target099.csv`
-- `results/legacy_gt/per_query_target099.csv`
-- `results/legacy_gt/target_sweep.csv`
+- `results/calibration_size_sensitivity.csv`
+- `results/error_decomposition_target099.csv`
+- `results/fixed_r_sweep.csv`
+- `results/loss_split_target099.csv`
+- `results/per_query_recall_groups_target099.csv`
+- `results/per_query_target099.csv`
+- `results/target_sweep.csv`
 
 ## Claims checked by `verify`
 
@@ -51,5 +42,4 @@ Result files behind the figure:
 
 ## Notes
 
-- Both panels use the exact cosine GT (`results/exact_cosine_aligned/`): (a) the target sweep (reads 28.3 -> 58.6, pool preservation 0.9928 at target 0.99); (b) L_visit = 0.0071 (307 queries), L_select = 0.0007 (40 queries), 1 - Recall@10 = 0.0078, traversal share 91 % (`loss_split_target099.csv`, by `plot/make_loss_split.py`).
-- `results/legacy_gt/` holds the same tables on the supplied GT; `results/ip_aligned/` the inner-product variant.
+- (a) the target sweep (reads 28.3 -> 58.6, pool preservation 0.9928 at target 0.99); (b) L_visit = 0.0071 (307 queries), L_select = 0.0007 (40 queries), 1 - Recall@10 = 0.0078, traversal share 91 % (`loss_split_target099.csv`, by `plot/make_loss_split.py`).

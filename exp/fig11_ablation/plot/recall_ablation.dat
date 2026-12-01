@@ -1,4 +1,4 @@
-# from msmarco_qwen1024_recall_ablation_t1.csv; Fixed R=75 / Calibrated R(q) from equal_pool_qd_fixed75_vs_calibrated.gtfix.csv (equal pool + QD)
+# from msmarco_qwen1024_recall_ablation_t1.csv; Fixed R=75 / Calibrated R(q) from equal_pool_qd_fixed75_vs_calibrated.csv (equal pool + QD)
 # columns: efSearch recall@10 qps fp_4k_pages_per_query_mean
 
 
