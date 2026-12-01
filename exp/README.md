@@ -48,6 +48,7 @@ A claim passes when its value is within one unit of the last printed digit; coun
 # 1. data: exp/DATA.md lists every file; put them under one root on the NVMe SSD under test
 export BBQ_DATA_ROOT=/mnt/nvme/bbq-data       # or set BBQ_DATA / BBQ_DATA2 / BBQ_DATA3 / ANN_BENCH_DATA separately
 # 2. toolchain and compared systems
+export BLAS_LIB=$CONDA_PREFIX/lib             # only if OpenBLAS is not a system package (../README.md, Requirements)
 make faiss                                    # upstream FAISS 46def469 -> third_party/faiss
 #    baselines/README.md: clone each system at its pinned commit under third_party/ and apply its patch
 #    conda env create -f exp/envs/{base,hnsw,rabitq-cfr}.yml   (CONDA_ROOT defaults to `conda info --base`)

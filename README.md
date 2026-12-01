@@ -21,6 +21,7 @@ make verify    # check the paper's numbers against the stored results (seconds; 
 make plots     # re-draw Figs 5 and 7-22 from the stored results (gnuplot >= 5.4, python3 + numpy)
 
 make faiss     # fetch and build upstream FAISS 46def469 (AVX2) into third_party/faiss (a few minutes)
+               # needs OpenBLAS: `apt install libopenblas-dev`, or first `export BLAS_LIB=<dir holding libopenblas.so>`
 make test      # AVX-512 sign-packing unit test
 make smoke     # ~1 min, no dataset needed: build BBQ, search, calibrate tau, serve with R(q), then read FP32 from SSD
 ```
@@ -63,6 +64,19 @@ and [`exp/DATA.md`](exp/DATA.md) the datasets, which are not part of the reposit
 | `make faiss` | git, cmake >= 3.24, OpenMP, OpenBLAS (Ubuntu: `apt install libopenblas-dev`; or set `BLAS_LIB` to a directory holding `libopenblas`) |
 | `make test`, `make smoke` | Linux, g++ >= 11, liburing (`liburing-dev`), an AVX-512 CPU, python3 with numpy |
 | Re-running the paper's experiments | the testbed and datasets described in `exp/README.md` and `exp/DATA.md` |
+
+If `make faiss` stops at the CMake step with `Could NOT find BLAS (missing: BLAS_LIBRARIES)`, OpenBLAS is not on the
+default library path. Install it (`apt install libopenblas-dev`), or point `BLAS_LIB` at a directory holding
+`libopenblas.so`, e.g. a conda environment's `lib/`, and build again from a clean CMake cache:
+
+```bash
+export BLAS_LIB=$CONDA_PREFIX/lib     # any directory holding libopenblas.so
+rm -rf third_party/faiss/build        # drop the cache of the failed configure
+make faiss
+```
+
+Keep `BLAS_LIB` exported for `make bbq`, `make test`, `make smoke` and `make workspace`: the BBQ build links against it
+and records it in the binaries' rpath.
 
 All locations (FAISS, compared systems, datasets) are set in [`exp/env.sh`](exp/env.sh) and default to `third_party/`
 and `data/` inside the repository; export a variable before `source exp/env.sh` to override it.
