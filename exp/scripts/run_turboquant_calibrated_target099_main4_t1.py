@@ -634,7 +634,7 @@ def benchmark_adcbq(
         "code_storage": "resident ADC-BQ codes",
         "fp_storage": "SSD O_DIRECT aligned FP32",
         "io_engine": measured["io_engine"],
-        "source_csv": str(output.relative_to(REPO)),
+        "source_csv": bbq_data.rel(str(output)),
     }
     print(
         f"ADC_RESULT {dataset_key} ef={ef} "
@@ -818,7 +818,7 @@ def summary_row(
         "code_storage": "resident",
         "fp_storage": "SSD O_DIRECT aligned FP32",
         "io_engine": "io_uring inter-query overlap with per-query adaptive batch",
-        "source_csv": str(raw.relative_to(REPO)),
+        "source_csv": bbq_data.rel(str(raw)),
     }
 
 

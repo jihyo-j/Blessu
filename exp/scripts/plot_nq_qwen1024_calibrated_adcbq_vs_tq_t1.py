@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import bbq_data
+
 import argparse
 import csv
 from pathlib import Path
@@ -132,7 +134,7 @@ def main() -> None:
                 "first_stage_distance_evaluations_per_query": row.get(
                     "first_stage_distance_evaluations_per_query", ""
                 ),
-                "source_csv": str(adc_source.relative_to(REPO)),
+                "source_csv": bbq_data.rel(str(adc_source)),
             }
         )
     for row in tq:
@@ -154,7 +156,7 @@ def main() -> None:
                 "first_stage_distance_evaluations_per_query": row.get(
                     "first_stage_distance_evaluations_per_query", ""
                 ),
-                "source_csv": str(tq_source.relative_to(REPO)),
+                "source_csv": bbq_data.rel(str(tq_source)),
             }
         )
 

@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import bbq_data
+
 from bbq_env import CONDA_ROOT
 import argparse
 import csv
@@ -266,7 +268,7 @@ def read_csv(path: Path) -> list[dict[str, str]]:
 
 
 def relative(path: Path) -> str:
-    return str(path.resolve().relative_to(REPO))
+    return bbq_data.rel(str(path))
 
 
 def dataset_tuned_r_rows(method_key: str) -> tuple[Path, list[dict[str, str]]]:

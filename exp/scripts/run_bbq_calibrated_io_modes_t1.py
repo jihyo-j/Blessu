@@ -338,7 +338,7 @@ def summarize(
             number(raw, "pipeline_wait_seconds_sum_mean") * 1e6 / nq
         ),
         "fp_sidecar": str(sidecar),
-        "raw_result_csv": str(output.relative_to(REPO)),
+        "raw_result_csv": bbq_data.rel(str(output)),
     }
 
 

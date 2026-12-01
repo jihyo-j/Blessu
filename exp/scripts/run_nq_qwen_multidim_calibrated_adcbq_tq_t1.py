@@ -63,7 +63,7 @@ BASELINE_METHODS = {"diskann", "spann", "rabitq_b1", "rabitq_b7", "bbq"}
 def rel(path: Path) -> str:
     """Path as stored in the result CSVs: relative to exp/ when it lies there."""
     try:
-        return str(Path(path).relative_to(REPO))
+        return bbq_data.rel(path)
     except ValueError:
         return str(path)
 

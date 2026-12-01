@@ -28,16 +28,18 @@ from common import bbq_data, header, log, mmap_bin, normalize, shard_paths, writ
 # ------------------------------------------------------------------------------------------ exact GT
 def exact_topk(base: np.ndarray, queries: np.ndarray, k: int = bbq_data.GT_K, block: int = 32768,
                qbatch: int = 2048, device: str | None = None) -> np.ndarray:
-    """Exact inner-product top-k of unit vectors; ties broken by the smaller base id."""
+    """Exact cosine top-k (rows are renormalised, so files that are only nearly unit-norm are scored exactly);
+    ties broken by the smaller base id."""
     device = device or os.environ.get("BBQ_GT_DEVICE", "cpu")
     torch = None
     if device != "cpu":
         import torch  # noqa: F811
+    queries = normalize(queries)
     nq = queries.shape[0]
     best_s = np.full((nq, k), -np.inf, np.float32)
     best_i = np.full((nq, k), np.iinfo(np.int32).max, np.int64)
     for b0 in range(0, base.shape[0], block):
-        xb = np.ascontiguousarray(base[b0:b0 + block], dtype=np.float32)
+        xb = np.ascontiguousarray(normalize(base[b0:b0 + block]), dtype=np.float32)
         xt = torch.from_numpy(xb).to(device) if torch else None
         for q0 in range(0, nq, qbatch):
             q = queries[q0:q0 + qbatch]

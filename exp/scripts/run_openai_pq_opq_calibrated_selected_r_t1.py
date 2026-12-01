@@ -13,6 +13,8 @@ and a codec is built only when a curve still has to be measured.
 
 from __future__ import annotations
 
+import bbq_data
+
 import argparse
 import csv
 import json
@@ -254,7 +256,7 @@ def summarize(
                     float(row["fp_read_bytes_per_query"]) / PAGE_BYTES for row in rows
                 ),
                 "phase": phase,
-                "source_csv": str(path.relative_to(REPO)),
+                "source_csv": bbq_data.rel(str(path)),
             }
         )
     return output

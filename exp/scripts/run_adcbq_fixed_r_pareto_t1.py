@@ -144,7 +144,7 @@ def summarize():
                              fp_vectors_per_query=float(r["adaptive_rerank_count_mean"]) if policy == "calibrated" else int(r["rerank_n"]),
                              fp_4k_pages_per_query=sub / 4096, rounds=int(r["rounds"]), nq=int(r["nq"]), search_threads=1,
                              graph="original",
-                             raw_csv=str(p.relative_to(REPO))))
+                             raw_csv=bbq_data.rel(str(p))))
     with open(OUT / "summary_t1.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
     print(f"SUMMARY {len(rows)} rows -> {OUT / 'summary_t1.csv'}", flush=True)

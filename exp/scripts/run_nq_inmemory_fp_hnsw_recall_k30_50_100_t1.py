@@ -249,7 +249,7 @@ def combine() -> None:
                         if raw.get("distance_evaluations_mean")
                         else ""
                     ),
-                    "source_csv": str(source.relative_to(REPO)),
+                    "source_csv": bbq_data.rel(str(source)),
                 }
             )
     write_csv(SUMMARY, rows)

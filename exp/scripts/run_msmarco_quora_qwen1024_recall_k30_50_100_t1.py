@@ -538,9 +538,9 @@ def run_adc_curve(
                 ),
                 "tau": tau,
                 "calibration_json": str(
-                    adc_calibration_path(dataset.key, k, ef).relative_to(REPO)
+                    bbq_data.rel(adc_calibration_path(dataset.key, k, ef))
                 ),
-                "source_csv": str(path.relative_to(REPO)),
+                "source_csv": bbq_data.rel(str(path)),
             }
         )
         write_summary(output_rows, append_method=False)
@@ -700,7 +700,7 @@ def tq_select_r_from_pareto(
                     "recall_at_k": float(row["recall_at_10"]),
                     "qps": float(row["qps"]),
                     "measurement_mode": row["measurement_mode"],
-                    "source_csv": str(path.relative_to(REPO)),
+                    "source_csv": bbq_data.rel(str(path)),
                 }
             )
 
@@ -735,8 +735,8 @@ def tq_select_r_from_pareto(
         "calibration_queries": split.calibration_rows,
         "rerank_sweep": list(tq_reranks(k)),
         "ef_sweep": list(TQ_PARETO_EFS),
-        "sweep_csv": str(sweep_path.relative_to(REPO)),
-        "frontier_csv": str(frontier_path.relative_to(REPO)),
+        "sweep_csv": bbq_data.rel(str(sweep_path)),
+        "frontier_csv": bbq_data.rel(str(frontier_path)),
     }
     selection_path = root / "pareto_selected_r.json"
     selection_path.write_text(
@@ -851,7 +851,7 @@ def run_tq_curve(
                 "selection_target_recall": TQ_TARGET_RECALL,
                 "selection_protocol": "max_qps_on_joint_ef_rerank_pareto",
                 "tau": "",
-                "source_csv": str(path.relative_to(REPO)),
+                "source_csv": bbq_data.rel(str(path)),
             }
         )
     return output
@@ -997,7 +997,7 @@ def run_rabitq_curve(
                 "calibration_reference_ef": "",
                 "calibration_retention_target": "",
                 "tau": "",
-                "source_csv": str(path.relative_to(REPO)),
+                "source_csv": bbq_data.rel(str(path)),
             }
         )
     return output

@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import bbq_data
+
 from bbq_env import CONDA_ROOT
 import csv
 import os
@@ -91,7 +93,7 @@ def read_csv(path: Path) -> list[dict[str, str]]:
 
 
 def relative(path: Path) -> str:
-    return str(path.resolve().relative_to(REPO))
+    return bbq_data.rel(str(path))
 
 
 def collect() -> list[dict[str, object]]:

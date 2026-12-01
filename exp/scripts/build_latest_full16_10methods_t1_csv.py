@@ -12,6 +12,8 @@ matrix and the OpenAI campaigns) and writes the 12-method table to latest_full16
 
 from __future__ import annotations
 
+import bbq_data
+
 import csv
 import json
 import os
@@ -128,7 +130,7 @@ def atomic_csv(path: Path, fields: tuple[str, ...], rows: list[dict[str, object]
 
 
 def rel(path: Path) -> str:
-    return str(path.relative_to(REPO))
+    return bbq_data.rel(path)
 
 
 def metadata() -> tuple[list[str], dict[str, dict[str, object]]]:

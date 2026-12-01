@@ -9,6 +9,8 @@ from the native-Qdrant HNSW experiment.
 
 from __future__ import annotations
 
+import bbq_data
+
 import argparse
 import csv
 from collections import defaultdict
@@ -80,7 +82,7 @@ def collect(campaign: Path, reuse_existing: bool = False) -> list[dict[str, obje
                 "pages_per_query": float(row["total_4k_pages_per_query_mean"]),
                 "test_queries": int(row["test_queries"]),
                 "search_threads": 1,
-                "source_csv": str(old.relative_to(REPO)),
+                "source_csv": bbq_data.rel(str(old)),
             }
         )
 
@@ -104,7 +106,7 @@ def collect(campaign: Path, reuse_existing: bool = False) -> list[dict[str, obje
                     "pages_per_query": float(row["total_4k_pages_per_query_mean"]),
                     "test_queries": int(row["nq"]),
                     "search_threads": int(row["search_threads"]),
-                    "source_csv": str(path.relative_to(REPO)),
+                    "source_csv": bbq_data.rel(str(path)),
                 }
             )
 
@@ -129,7 +131,7 @@ def collect(campaign: Path, reuse_existing: bool = False) -> list[dict[str, obje
                 "pages_per_query": float(row["fp_submitted_4k_pages_per_query"]),
                 "test_queries": int(row["test_queries"]),
                 "search_threads": int(row["search_threads"]),
-                "source_csv": str(adc.relative_to(REPO)),
+                "source_csv": bbq_data.rel(str(adc)),
             }
         )
 
@@ -173,7 +175,7 @@ def collect(campaign: Path, reuse_existing: bool = False) -> list[dict[str, obje
                     "pages_per_query": pages_per_query,
                     "test_queries": test_queries,
                     "search_threads": search_threads,
-                    "source_csv": str(tq.relative_to(REPO)),
+                    "source_csv": bbq_data.rel(str(tq)),
                 }
             )
 
@@ -201,7 +203,7 @@ def collect(campaign: Path, reuse_existing: bool = False) -> list[dict[str, obje
                     "pages_per_query": float(row["total_4k_pages_per_query_mean"]),
                     "test_queries": int(row["nq"]),
                     "search_threads": int(row["search_threads"]),
-                    "source_csv": str(path.relative_to(REPO)),
+                    "source_csv": bbq_data.rel(str(path)),
                 }
             )
 

@@ -289,6 +289,20 @@ def require(key: str) -> Dataset:
     return ds
 
 
+def rel(path) -> str:
+    """A path for the provenance columns of result files: relative to exp/ (so experiment/... for runner outputs), also
+    when $BBQ_WORK or exp/experiment points outside the repository; $BBQ_DATA/... for data files."""
+    p = Path(path).absolute()
+    bases = ((EXP, ""), (WORK, "experiment/"), (EXP / "experiment", "experiment/"), (DATA, "$BBQ_DATA/"))
+    for q, resolve in ((p, False), (p.resolve(), True)):          # as given first, then with symlinks resolved
+        for base, prefix in bases:
+            try:
+                return prefix + str(q.relative_to(base.resolve() if resolve else base.absolute()))
+            except ValueError:
+                pass
+    return str(p)
+
+
 def work(*parts: str) -> Path:
     """A directory under $BBQ_WORK for runner outputs."""
     p = WORK.joinpath(*parts)

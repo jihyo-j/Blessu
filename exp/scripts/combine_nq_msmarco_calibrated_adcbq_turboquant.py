@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import bbq_data
+
 import csv
 import os
 from collections import Counter
@@ -41,7 +43,7 @@ def main() -> None:
                 if field not in fields:
                     fields.append(field)
             for row in reader:
-                row["combined_source_csv"] = str(source.relative_to(REPO))
+                row["combined_source_csv"] = bbq_data.rel(str(source))
                 rows.append(row)
 
     expected_pairs = {

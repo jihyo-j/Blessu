@@ -542,7 +542,7 @@ def normalized_rows(path: Path, dataset_key: str, method: Method) -> list[dict[s
                 "submitted_bytes_per_query": float(row["fp_read_bytes_per_query"]),
                 "storage": "resident compressed HNSW codes + SSD FP32 sidecar",
                 "io_engine": "O_DIRECT io_uring one fixed-R batch per query",
-                "source_csv": str(path.resolve().relative_to(REPO)),
+                "source_csv": bbq_data.rel(str(path)),
             }
         )
     return output
