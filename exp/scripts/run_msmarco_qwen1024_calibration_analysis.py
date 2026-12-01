@@ -10,7 +10,8 @@ io_uring FP32 refinement.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, CONDA_ROOT
+from bbq_env import CONDA_ROOT
+import bbq_data
 import argparse
 import csv
 import hashlib
@@ -23,6 +24,8 @@ from pathlib import Path
 
 import numpy as np
 
+import run_v051_ssd_odirect_multidataset as registry
+
 
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib-msmarco-calibration-analysis")
 
@@ -30,28 +33,16 @@ REPO = Path(__file__).resolve().parents[1]
 RESULT_ROOT = REPO / "experiment/msmarco_qwen1024_calibration_analysis"
 FP_RERANK_METRIC = "cosine"
 BINARY = REPO / "experiment/adcbq_optimized/faiss_adcbq_hnsw_same_pool_calibration"
-TRAIN = Path(
-    f"{BBQ_DATA}/qwen/"
-    "msmarco-1m__vanilla-qwen06b_train.fbin"
-)
-GRAPH = Path(
-    f"{BBQ_DATA}/msmarco_qwen1024_scale_v014/"
-    "indexes/faiss_adcbq/"
-    "msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw."
-    "n1000000.d1024.M24.efC200.faiss"
-)
-FP_SIDECAR = Path(
-    f"{BBQ_DATA}/nq_quora_c16_rabitq/"
-    "aligned_fp/msmarco_qwen1024.fp32.header4096.fbin"
-)
-SPLIT_ROOT = (
-    REPO
-    / "experiment/calibrated_adcbq_ivf_vs_rabitq_ssd/splits/msmarco_qwen1024"
-)
-CAL_QUERY = SPLIT_ROOT / "seed11.cal1000.test5980.cal.query.fbin"
-CAL_GT = SPLIT_ROOT / "seed11.cal1000.test5980.cal.gt.ibin"
-TEST_QUERY = SPLIT_ROOT / "seed11.cal1000.test5980.test.query.fbin"
-TEST_GT = SPLIT_ROOT / "seed11.cal1000.test5980.test.gt.ibin"
+DATASET = "msmarco_qwen1024"
+TRAIN = bbq_data.get(DATASET).base
+# the common FP-built M=24/efC=200 graph of the recall ablation and the 4 KiB-aligned FP32 copy (built on first use)
+GRAPH = registry.DATASETS[DATASET].adcbq_index
+FP_SIDECAR = bbq_data.get(DATASET).aligned
+SPLIT = bbq_data.get(DATASET).split(1000)      # seed 11: 1,000 calibration + 5,980 test queries
+CAL_QUERY = SPLIT.cal_query
+CAL_GT = SPLIT.cal_gt
+TEST_QUERY = SPLIT.test_query
+TEST_GT = SPLIT.test_gt
 
 K = 10
 PAGE_BYTES = 4096.0
@@ -582,6 +573,9 @@ def main() -> None:
     if any(r < K or r > ef for r in args.fixed_rs):
         parser.error("every fixed R must be in [10, ef]")
 
+    import run_faiss_hnsw_bq_budget_paged_codes as paged
+
+    paged.ensure_bbq_inputs(DATASET)
     for path in (BINARY, TRAIN, GRAPH, FP_SIDECAR, CAL_QUERY, CAL_GT, TEST_QUERY, TEST_GT):
         if not path.is_file():
             raise FileNotFoundError(path)

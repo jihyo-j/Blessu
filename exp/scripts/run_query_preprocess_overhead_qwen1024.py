@@ -3,7 +3,8 @@
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, CONDA_ROOT, FAISS_BUILD, FAISS_ROOT
+from bbq_env import CONDA_ROOT, FAISS_BUILD, FAISS_ROOT
+import bbq_data
 import argparse
 import csv
 import json
@@ -12,6 +13,7 @@ import subprocess
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -21,11 +23,23 @@ OUTPUT_ROOT = REPO / "experiment/query_preprocess_overhead_qwen1024_t1"
 FAISS_ROOT = Path(FAISS_ROOT)
 FAISS_BUILD = Path(FAISS_BUILD)
 CONDA_LIB = Path(f"{CONDA_ROOT}/envs/hnsw/lib")
-MRQ_ROOT = Path(f"{BBQ_DATA}/resq_ssd_qwen1024")
-OPQ_INDEX = Path(
-    f"{BBQ_DATA}/faiss_exact_matched_budget_compare_results/"
-    "indexes/msmarco_qwen1024/msmarco_qwen1024.opq8m128.faiss"
-)
+MRQ_BITS = 320
+MRQ_CLUSTERS = 4096
+BUILD_THREADS = 20
+
+
+def mrq_root(key: str) -> Path:
+    """MRQ B320 C4096 transform files of ``key``: PCA, mean, rotation and the C4096 centroids (see ensure_mrq)."""
+    return bbq_data.get(key).index(f"mrq_b{MRQ_BITS}_c{MRQ_CLUSTERS}")
+
+
+def opq_index() -> Path:
+    """The trained Faiss OPQ8-M128 index of MS MARCO Qwen-1024 (run_faiss_exact_matched_budget_compare.py)."""
+    import run_faiss_hnsw_bq_budget_paged_codes as paged
+
+    return paged.codec_paths("msmarco_qwen1024", "opq8m128")[0]
+
+
 TQ_FFI = REPO / "experiment/qdrant_tq_ffi"
 
 
@@ -36,7 +50,7 @@ class Workload:
 
     @property
     def mrq_dir(self) -> Path:
-        return MRQ_ROOT / self.key
+        return mrq_root(self.key)
 
     @property
     def pca(self) -> Path:
@@ -55,20 +69,67 @@ class Workload:
         return self.mrq_dir / "RESCentroid_C4096_B320.fvecs"
 
 
-WORKLOADS = (
-    Workload(
-        "msmarco_qwen1024",
-        REPO
-        / "experiment/adcbq_calibrated_threshold_overlap/splits/msmarco_qwen1024/"
-        "seed11.cal1000.test5980.test.query.fbin",
-    ),
-    Workload(
-        "dbpedia_qwen1024",
-        REPO
-        / "experiment/adcbq_calibrated_threshold_overlap/splits/dbpedia_qwen1024/"
-        "seed11.cal100.test300.test.query.fbin",
-    ),
+# Held-out test queries of the registry split.
+WORKLOADS = tuple(
+    Workload(key, bbq_data.get(key).split().test_query)
+    for key in ("msmarco_qwen1024", "dbpedia_qwen1024")
 )
+
+
+def ensure_mrq(key: str, build_threads: int = BUILD_THREADS) -> Path:
+    """Train the MRQ B320 C4096 transform of ``key`` with the RESQ tool chain when absent.
+
+    Same RESQ steps and parameters as the MRQ baseline (run_diskveclab_full_matrix_mrq_rabitq_ssd.py): PCA + B320
+    rotation + 4096-way k-means on the base vectors; the search-side files are not needed here.
+    """
+    import run_diskveclab_full_matrix_mrq_rabitq_ssd as mrq
+
+    root = mrq_root(key)
+    workload = Workload(key, bbq_data.get(key).split().test_query)
+    needed = (workload.pca, workload.mean, workload.rotation, workload.centroids)
+    if all(path.is_file() and path.stat().st_size > 0 for path in needed):
+        return root
+    source = bbq_data.require(key)
+    split = source.split()
+    guard = SimpleNamespace(external_floor_gib=mrq.DEFAULT_EXTERNAL_FLOOR_GIB, root_floor_gib=mrq.DEFAULT_ROOT_FLOOR_GIB)
+    mrq.ensure_resq_binaries(guard)
+    root.mkdir(parents=True, exist_ok=True)
+    env = {
+        **os.environ,
+        "OMP_NUM_THREADS": str(build_threads),
+        "OPENBLAS_NUM_THREADS": str(build_threads),
+        "MKL_NUM_THREADS": str(build_threads),
+        "NUMEXPR_NUM_THREADS": str(build_threads),
+    }
+    subprocess.run(
+        [
+            str(mrq.PYTHON), str(mrq.RESQ_PREPARE),
+            "--dataset", key,
+            "--train", str(source.base),
+            "--query", str(split.test_query),
+            "--gt", str(split.test_gt),
+            "--output", str(root),
+            "--bits", str(MRQ_BITS),
+            "--clusters", str(MRQ_CLUSTERS),
+            "--pca-sample", "100000",
+            "--kmeans-sample", "262144",
+            "--kmeans-iterations", "20",
+            "--threads", str(build_threads),
+            "--seed", "20261110",
+        ],
+        cwd=mrq.RESQ_REPO, env=env, check=True,
+    )
+    subprocess.run(
+        [str(mrq.RESQ_INDEX), "-d", key, "-s", str(root) + "/", "-b", str(MRQ_BITS), "-c", str(MRQ_CLUSTERS)],
+        cwd=mrq.RESQ_REPO, env=env, check=True,
+    )
+    for path in needed:
+        if not path.is_file():
+            raise RuntimeError(f"RESQ did not write {path}")
+    # the projected base vectors are only needed by the index build
+    for path in root.glob(f"{key}_proj.fvecs"):
+        path.unlink()
+    return root
 
 
 def compile_binary() -> None:
@@ -106,7 +167,7 @@ def benchmark(workload: Workload, output: Path, args: argparse.Namespace) -> Non
         workload.mean,
         workload.rotation,
         workload.centroids,
-        OPQ_INDEX,
+        opq_index(),
         TQ_FFI / "target/release/libqdrant_tq_ffi.so",
     ):
         if not path.exists():
@@ -126,7 +187,7 @@ def benchmark(workload: Workload, output: Path, args: argparse.Namespace) -> Non
         "--mrq-centroids",
         str(workload.centroids),
         "--opq-index",
-        str(OPQ_INDEX),
+        str(opq_index()),
         "--tq-data",
         str(output.parent / f"{workload.key}.tqplus1.tqdata"),
         "--tq-meta",
@@ -594,6 +655,7 @@ def main() -> None:
         if output.exists() and not args.force:
             print(f"REUSE {output}", flush=True)
         else:
+            ensure_mrq(workload.key)
             benchmark(workload, output, args)
 
     raw_rows = load_rows(raw_paths)
@@ -608,7 +670,7 @@ def main() -> None:
         "fixed_iterations": args.fixed_iterations,
         "mrq_iterations": args.mrq_iterations,
         "model_sources": {
-            "OPQ-PQ8-M128": str(OPQ_INDEX),
+            "OPQ-PQ8-M128": str(opq_index()),
             "TurboQuant": (
                 "Qdrant canonical TQ+ Bits1 model fit outside timing on each "
                 "workload query set; timing matches production set_query by "

@@ -7,22 +7,43 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
-- `exp/scripts/build_latest_full16_11methods_t1_csv.py`
-- `exp/scripts/build_latest_full16_10methods_t1_csv.py`
-- `exp/scripts/build_onebit_t1_combined_csv.py`
-- `exp/scripts/run_fp_hnsw_ram_main16_t1_t24.py`
-- `exp/scripts/run_openai_beir_11methods_t1.py`
+    ./exp/fig09_21_overall_t1/run.sh
+
+It runs, in order:
+
+- `exp/data_prep/prepare.py`
+- `exp/scripts/diskveclab_full_matrix.py`
 - `exp/scripts/run_diskveclab_full_matrix_adcbq_pool_top10_per_ef.py`
+- `exp/scripts/run_diskveclab_tq_rerank_pareto_uring.py`
+- `exp/scripts/run_diskveclab_pq_opq_rerank_pareto_uring.py`
+- `exp/scripts/run_diskveclab_full_matrix_rabitq7.py`
+- `exp/scripts/run_diskveclab_full_matrix_rabitq1_adaptive.py`
 - `exp/scripts/run_diskveclab_full_matrix_mrq_rabitq_ssd.py`
+- `exp/scripts/run_diskveclab_full_matrix_all.py`
+- `exp/scripts/run_diskveclab_full_matrix_diskann.py`
+- `exp/scripts/run_nq_quora_spann_pipeann.py`
+- `exp/scripts/run_diskveclab_full_matrix_spann_rabitq.py`
+- `exp/scripts/run_diskveclab_full_matrix_elasticsearch.py`
+- `exp/scripts/run_nq_quora_elasticsearch_bbq_rerank80.py`
+- `exp/scripts/plot_diskveclab_full_matrix_all_methods_recall_qps.py`
 - `exp/scripts/run_onebit_disk_baselines_t1.py`
-- `exp/scripts/summarize_full16.py`
+- `exp/scripts/run_openai_beir_11methods_t1.py`
+- `exp/scripts/run_four_methods_series_t1.py`
+- `exp/scripts/run_openai_pq_opq_calibrated_selected_r_t1.py`
+- `exp/scripts/run_fp_hnsw_ram_main16_t1_t24.py`
 - `exp/scripts/run_msmarco_bgem3_campaign.py`
 - `exp/scripts/run_dbpedia_bgem3_campaign.py`
+- `exp/scripts/build_onebit_t1_combined_csv.py`
+- `exp/scripts/build_latest_full16_10methods_t1_csv.py`
+- `exp/scripts/build_latest_full16_11methods_t1_csv.py`
 - `exp/scripts/build_bgem3_swap_rows.py`
 - `exp/scripts/apply_bgem3_swap.py`
 - `exp/scripts/run_adcbq_fixed_r_pareto_t1.py`
+- `exp/fig09_21_overall_t1/plot/regen.sh`
+- `exp/scripts/summarize_full16.py`
+- `exp/fig09_21_overall_t1/plot_fixedR/regen.sh`
 
 ## Stored results
 
@@ -30,14 +51,12 @@ Result files behind the figure:
 
 - `results/bbq_fixed_r_pareto_t1.csv`
 - `results/coverage_latest_t1.csv`
-- `results/full16_summary_rerun_t1.csv`
 - `results/full16_summary_t1.csv`
 - `results/mrq_rabitq_ssd_summary_t1.csv`
-- `results/recall_qps_all_latest_t1.csv`
 - `results/recall_qps_as_printed_t1.csv`
-- `results/with_spann_es/coverage_latest_t1.csv`
+- `results/with_spann_es/coverage_t1.csv`
 - `results/with_spann_es/full16_summary_t1.csv`
-- `results/with_spann_es/recall_qps_all_latest_t1.csv`
+- `results/with_spann_es/recall_qps_t1.csv`
 
 ## Claims checked by `verify`
 
@@ -47,7 +66,7 @@ Result files behind the figure:
 | I.7 | max speedup over in-memory FP32 HNSW @0.99 | 2.7 |
 | F9.1 | BBQ beats TurboQuant @0.99 (configurations) | 14 |
 | F9.2 | configurations where both reach 0.995 | 9 |
-| F9.3 | ...of which BBQ is faster ('all eight') | 8 |
+| F9.3 | ...of which BBQ is faster ('eight of nine') | 8 |
 | F9.4 | BBQ QPS @0.995, NQ Qwen | 1275 |
 | F9.5 | TurboQuant QPS @0.995, NQ Qwen | 636 |
 | F9.6 | BBQ / TurboQuant @0.995, NQ Qwen (= `F9.4/F9.5`) | 2 |
@@ -116,10 +135,9 @@ Result files behind the figure:
 
 ## Notes
 
-- Figs 9 and 21 are drawn from `results/recall_qps_as_printed_t1.csv` (3,477 rows); `regen.sh` rebuilds both figures from it. `results/recall_qps_all_latest_t1.csv` is a second table in which four curves have 20 measured points (NQ BGE TurboQuant and PQ, MS MARCO Qwen OPQ, DBpedia E5 TurboQuant); draw it with `CSV=../results/recall_qps_all_latest_t1.csv ./regen.sh`.
-- `results/full16_summary_t1.csv` (and `full16_summary_rerun_t1.csv` for the second table) are written by `exp/scripts/summarize_full16.py`: best QPS per (configuration, method, recall target), maximum recall, and the corpus-wide counts / medians / ranges quoted in the text. SPANN and MRQ, which the figures omit, are in `results/with_spann_es/` and `results/mrq_rabitq_ssd_summary_t1.csv`.
+- Figs 9 and 21 are drawn from `results/recall_qps_as_printed_t1.csv` (3,477 rows); `regen.sh` rebuilds both figures from it.
+- `results/full16_summary_t1.csv` (and `with_spann_es/full16_summary_t1.csv` for the 12-method table) are written by `exp/scripts/summarize_full16.py`: best QPS per (configuration, method, recall target), maximum recall, and the corpus-wide counts / medians / ranges quoted in the text. SPANN and MRQ, which the figures omit, are in `results/with_spann_es/` (the 12-method table with SPANN-PQ and Elasticsearch BBQ, `build_latest_full16_10methods_t1_csv.py --with-spann-es`) and `results/mrq_rabitq_ssd_summary_t1.csv`.
 - Markers and curves are a monotone trend through each method's Pareto frontier (see the docstring of `plot/update_recall-qps_full16.py`); quote numbers from the CSV, not from the plot.
 - 'RaBitQ-SSD attains the highest maximum recall in 15 of 16' compares it with BBQ (claim F9.26).
-- MS MARCO Qwen-1024 is scored against the exact FP32 cosine GT in `recall_qps_as_printed_t1.csv` (exp/README.md, Ground truth); `recall_qps_all_latest_t1.csv` keeps the GT distributed with the data.
 - `plot_fixedR/` draws Fig 9 with an extra BBQ fixed-R curve: the Pareto frontier of a fixed rerank depth R swept with efSearch (`results/bbq_fixed_r_pareto_t1.csv`, from `run_adcbq_fixed_r_pareto_t1.py`; graphs built with the same code, M=24, efC=200). `FIXED_R_SUMMARY=<summary_t1.csv> ./regen.sh` rebuilds that CSV from a new sweep.
 - MS MARCO BGE and DBpedia BGE are BGE-M3 (`msmarco_bgem3_1024`, `dbpedia_bgem3_1024`, exp/DATA.md). Every method was measured on them at T=1 and T=24 by `run_msmarco_bgem3_campaign.py` / `run_dbpedia_bgem3_campaign.py`; `build_bgem3_swap_rows.py` turns those outputs into table rows and `apply_bgem3_swap.py` puts them in place of the BGE rows (`msmarco_bge1024`, `sieun_dbpedia_entity_bge_large1024_beir400`) of every table here.

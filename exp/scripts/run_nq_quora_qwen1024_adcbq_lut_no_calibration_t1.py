@@ -15,7 +15,7 @@ import json
 import os
 import subprocess
 import sys
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 
 
@@ -84,35 +84,12 @@ MODES = (
     ),
 )
 
-NQ_GRAPH = (
-    EXPERIMENT
-    / "nq_inmemory_fp_hnsw_recall_k30_50_100_t1"
-    / "nq_qwen06_1024.fp_built_graph.M24.efC200.faiss"
-)
-QUORA_GRAPH = (
-    REPO
-    / "indexes/msmarco_quora_qwen1024_graph_construction_precision"
-    / "fresh_build_timing"
-    / "quora.fp_graph_bq_storage.n522931.d1024.M24.efC200.faiss"
-)
-QUORA_BGE_GRAPH = (
-    REPO
-    / "indexes/quora_bge1024_scalar_vs_lut"
-    / "quora_bge_m3_vanilla.fp_built_graph.M24.efC200.faiss"
-)
-
-
 def datasets() -> dict[str, registry.Dataset]:
+    # All queries of each set with the registry GT; the common FP-built M=24/efC=200 graph of the registry
+    # (built by the binary on first use).
     return {
-        "nq_qwen06_1024": replace(
-            registry.DATASETS["nq_qwen06_1024"], adcbq_index=NQ_GRAPH
-        ),
-        "quora_qwen1024": replace(
-            registry.DATASETS["quora_qwen1024"], adcbq_index=QUORA_GRAPH
-        ),
-        "quora_bge_m3_vanilla": replace(
-            registry.DATASETS["quora_bge_m3_vanilla"], adcbq_index=QUORA_BGE_GRAPH
-        ),
+        key: registry.DATASETS[key]
+        for key in ("nq_qwen06_1024", "quora_qwen1024", "quora_bge_m3_vanilla")
     }
 
 
@@ -425,9 +402,13 @@ def main() -> None:
     ensure_binary(SCALAR_BINARY, True)
     for dataset_key in selected:
         dataset = dataset_map[dataset_key]
-        for path in (dataset.train, dataset.query, dataset.gt, dataset.adcbq_index):
+        for path in (dataset.train, dataset.query, dataset.gt):
             if not path.is_file():
                 raise FileNotFoundError(path)
+        # build the graph unpinned (the measured runs below are pinned to one CPU)
+        import run_faiss_hnsw_bq_budget_paged_codes as paged
+
+        paged.ensure_bbq_inputs(dataset_key, args.build_threads, aligned=False)
         print(
             f"DATASET {dataset_key}: queries={matrix_rows(dataset.query)}, "
             f"graph={dataset.adcbq_index}",

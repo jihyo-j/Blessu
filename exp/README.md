@@ -11,13 +11,14 @@ exp/
 ├── claims.source       the manuscript revision the expected values were transcribed from
 ├── verify.cpp          checks claims.csv against */results (make verify); common/verify.h is the checker
 ├── MATRIX.md           paper item -> experiment directory -> number of claims
-├── DATA.md             every dataset the runners read: files, splits, provenance
-├── figNN_*/  secN_*/   README.md, results/ (verbatim outputs of the runs), plot/ (sources + regen.sh)
+├── DATA.md             the datasets: sources, encoders, the $BBQ_DATA layout, every key
+├── figNN_*/  secN_*/   README.md, run.sh (re-runs the experiment), results/ (outputs of the runs), plot/ (sources + regen.sh)
 ├── sec2_3_analysis/    workload-analysis harness of Secs 2-3 (exhaustive scoring; Figs 1-4, Tables 2-3)
-├── scripts/            the runners, in one flat directory because they import each other; bbq_env.py holds the paths
+├── scripts/            the runners, in one flat directory because they import each other; bbq_data.py is the dataset registry,
+│                       bbq_env.py the toolchain locations
 ├── baselines/          every compared system: pinned upstream commit + our patch (README.md)
-├── data_prep/          OpenAI embedding generation for the BEIR sets
-├── envs/               conda environment specs (base / hnsw / rabitq-cfr)
+├── data_prep/          download, encode and prepare the datasets (make data)
+├── envs/               conda environment specs (base / hnsw / rabitq-cfr / encode)
 ├── smoke/              synthetic end-to-end run (make smoke)
 ├── tools/              build_faiss.sh, setup_workspace.sh (make workspace), gen_readmes.py
 ├── common/plot/        shared gnuplot style and the legend generator
@@ -26,7 +27,7 @@ exp/
 
 ## Three levels of reproduction
 
-**1. Check the numbers (seconds; a C++17 compiler).** `make verify` checks the 334 numbers of the manuscript named in
+**1. Check the numbers (seconds; a C++17 compiler).** `make verify` checks every number of `claims.csv` against the manuscript named in
 `claims.source` (Secs 1-6 and Appendix B) against the stored results:
 - numbers printed in the text and tables;
 - ranges, checked as the min/max over the rows they summarise;
@@ -41,41 +42,37 @@ A claim passes when its value is within one unit of the last printed digit; coun
 **2. Re-draw the figures (a minute; gnuplot >= 5.4 with Liberation Sans, python3 + numpy).** `make plots` runs every
 `regen.sh`. The regenerated `.dat` and panel files are identical to the committed ones (`make check-clean` confirms).
 
-**3. Re-run the experiments (days; the paper's hardware and data).** The testbed was 2 x Intel Xeon Gold 6442Y
-(AVX-512), 1 TiB DDR5, a Samsung PM1743 NVMe SSD, Ubuntu 24.04 with Linux 6.8.
+**3. Re-run the experiments (days; the paper's hardware).** The testbed was 2 x Intel Xeon Gold 6442Y (AVX-512),
+1 TiB DDR5, a Samsung PM1743 NVMe SSD, Ubuntu 24.04 with Linux 6.8.
 
 ```bash
-# 1. data: exp/DATA.md lists every file; put them under one root on the NVMe SSD under test
-export BBQ_DATA_ROOT=/mnt/nvme/bbq-data       # or set BBQ_DATA / BBQ_DATA2 / BBQ_DATA3 / ANN_BENCH_DATA separately
-# 2. toolchain and compared systems
+export BBQ_DATA=/path/on/the/nvme/ssd        # datasets, splits and indexes (default: data/ in this repository)
+# 1. toolchain and compared systems
 export BLAS_LIB=$CONDA_PREFIX/lib             # only if OpenBLAS is not a system package (../README.md, Requirements)
 make faiss                                    # upstream FAISS 46def469 -> third_party/faiss
 #    baselines/README.md: clone each system at its pinned commit under third_party/ and apply its patch
-#    conda env create -f exp/envs/{base,hnsw,rabitq-cfr}.yml   (CONDA_ROOT defaults to `conda info --base`)
-source exp/env.sh
+#    conda env create -f exp/envs/{base,hnsw,rabitq-cfr,encode}.yml   (CONDA_ROOT defaults to `conda info --base`)
 make workspace                                # exp/experiment/: runner layout, BBQ binaries, RaBitQ-Library v0.5.1, Qdrant
-python3 exp/experiment/<runner>.py            # each figure's README names its runners
+# 2. data: download the cited corpora, encode them, write $BBQ_DATA/<key>/ (DATA.md)
+make data                                     # Table 5; other keys with make data KEYS="..."
+# 3. one experiment, or all of them
+./exp/fig15_io_modes/run.sh
+make reproduce
 ```
 
-The runners read every location from the environment through `scripts/bbq_env.py` (defaults: `third_party/` and
-`data/` in this repository); none contains a machine-specific path. They write their outputs under
-`exp/experiment/<run>/`, in the layout copied into each `results/` directory.
-
-## Ground truth
-
-Recall@10 is scored against the exact FP32 cosine top-10. For MS MARCO Qwen-1024 this replaces the ground truth
-distributed with the data, which is wrong at rank 10 for 2.6 % of the test queries. The distributed ground truth is kept
-where result IDs were not stored: Sec 4 / Fig 5 (the fixed-R operating points), the Faiss PQ curve of Fig 13 on MS MARCO,
-Fig 20, the second Fig 9 table (`recall_qps_all_latest_t1.csv`), and Figs 17-18, which use their own GT files.
+Each `run.sh` prepares the keys it needs (if their encoder outputs exist), runs the runners in order with the paper's
+parameters, and rebuilds the files under its `results/`. Runners find inputs through `scripts/bbq_data.py` and tools
+through `scripts/bbq_env.py`; none contains a machine-specific path. They write under `exp/experiment/<run>/`
+(`$BBQ_WORK`), in the layout copied into each `results/` directory.
 
 ## Manuscript and stored data
 
-`make verify` reports 334 of 334 claims.
+`make verify` reports every claim of `exp/claims.csv`.
 
 The MS MARCO and DBpedia BGE configurations are BGE-M3 (exp/DATA.md).
 
-Statements that `verify` does not check because no stored result holds them: the text-embedding-3-large width sweep
-(Sec 3.2, 3072D p95 R* 17-31), the Haar-rotation sweep (Sec 3.2, 25,123 -> 21), the whitening result (Sec 3.2, c_Q
+Statements that `verify` does not check because no stored result holds them: the text-embedding-3-large result
+(Sec 3.2, 3072D p95 R* 17-31; `sec2_3_analysis/run.sh` measures it), the Haar-rotation sweep (Sec 3.2, 25,123 -> 21), the whitening result (Sec 3.2, c_Q
 0.74-0.76 on DBpedia), "OPQ refines fewer candidates than PQ and is still slower in 12 of 16" (Sec 6.2), and BBQ's
 31.3 GiB index footprint at 100M (Sec 6.5).
 
@@ -89,8 +86,7 @@ Statements that `verify` does not check because no stored result holds them: the
   Online insertion (Fig 18) is `bbq/src/bbq_dynamic_insert.cpp`.
 - **FAISS.** "FAISS 1.14.1" in Sec 6.1 is upstream commit `46def469` (version string 1.14.1); no patch is needed
   (`baselines/patches/faiss/README.md`).
-- **Secs 2-3.** The harness in `sec2_3_analysis/` and the embedding script in `data_prep/beir_embeddings/` produced
-  the Sec 2-3 measurements and the BEIR text-embedding-3 vectors.
+- **Secs 2-3.** The harness in `sec2_3_analysis/` produced the Sec 2-3 measurements (`sec2_3_analysis/run.sh`).
 - **Splits.** Every dataset is split into calibration and test queries (seed 11); `ef_search` is chosen on the test
   queries.
 

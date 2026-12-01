@@ -2,14 +2,15 @@
 """Run MRQ-SSD B320 and RaBitQ-SSD B9 on the 16-dataset held-out matrix.
 
 The two methods are deliberately built and measured one dataset at a time.
-All large transient files live below one owned external-SSD directory and are
+Large transient files live in the dataset's index directory ($BBQ_DATA/<key>/index/{mrq_ssd,rabitq_ssd}) and are
 removed after their standardized result rows have been committed.  A disk
 guard terminates the active subprocess before the configured free-space floor.
 """
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, CONDA_ROOT, RABITQ_SSD_ROOT, RESQ_ROOT
+from bbq_env import CONDA_ROOT, RABITQ_SSD_ROOT, RESQ_ROOT
+import bbq_data
 import argparse
 import csv
 import json
@@ -35,14 +36,18 @@ SUMMARY = RESULT_ROOT / "summary_t1.csv"
 STATUS = RESULT_ROOT / "queue_status.json"
 SEARCH_THREADS = 1
 
-EXTERNAL_MOUNT = Path(BBQ_DATA)
-WORK_ROOT = EXTERNAL_MOUNT / "diskveclab_full_matrix_mrq_rabitq_ssd"
+EXTERNAL_MOUNT = bbq_data.DATA
+# Owned roots of every transient this runner removes: per-dataset work under $BBQ_DATA/<key>/index, the RESQ build tree
+# under $BBQ_WORK.
+WORK_ROOT = bbq_data.DATA
+MRQ_TAG = "mrq_ssd"
+RABITQ_TAG = "rabitq_ssd"
 ROOT_MOUNT = Path("/")
 DEFAULT_EXTERNAL_FLOOR_GIB = 25.0
 DEFAULT_ROOT_FLOOR_GIB = 3.0
 
 RESQ_REPO = Path(RESQ_ROOT)
-RESQ_BUILD = WORK_ROOT / "_resq_build"
+RESQ_BUILD = bbq_data.WORK / "_resq_build"
 RESQ_PREPARE = RESQ_REPO / "script/RESQ/prepare_qwen1024_ssd.py"
 RESQ_INDEX = RESQ_BUILD / "src/res_ssd_index"
 RESQ_SEARCH = RESQ_BUILD / "src/res_ssd_search"
@@ -249,10 +254,10 @@ def method_complete(dataset: str, method: str, points: int, test_queries: int) -
 
 
 def safe_cleanup(path: Path) -> None:
-    resolved_root = WORK_ROOT.resolve()
     resolved = path.resolve()
-    if resolved == resolved_root or resolved_root not in resolved.parents:
-        raise RuntimeError(f"refusing cleanup outside owned work root: {resolved}")
+    roots = (WORK_ROOT.resolve(), bbq_data.WORK.resolve())
+    if resolved in roots or not any(root in resolved.parents for root in roots):
+        raise RuntimeError(f"refusing cleanup outside owned work roots: {resolved}")
     if resolved.exists():
         before = sum(item.stat().st_size for item in resolved.rglob("*") if item.is_file())
         shutil.rmtree(resolved)
@@ -404,11 +409,11 @@ def dataset_info(key: str) -> tuple[registry.Dataset, object, int, int]:
 def run_mrq(key: str, args: argparse.Namespace) -> None:
     dataset, split, nb, dim = dataset_info(key)
     if method_complete(key, "mrq_ssd", len(MRQ_PROBES), split.test_rows):
-        safe_cleanup(WORK_ROOT / "mrq" / key)
+        safe_cleanup(bbq_data.get(key).index(MRQ_TAG))
         print(f"REUSE completed MRQ-SSD summary: {key}", flush=True)
         return
 
-    work = WORK_ROOT / "mrq" / key
+    work = bbq_data.get(key).index(MRQ_TAG)
     mrq_name = f"diskveclab_{key}"
     manifest_path = work / "prepare_manifest.json"
     required = [
@@ -588,15 +593,16 @@ def run_rabitq(key: str, args: argparse.Namespace) -> None:
     nlist = (nb + 1023) // 1024
     nprobes = nprobes_for(nlist)
     if method_complete(key, "rabitq_ssd", len(nprobes), split.test_rows):
-        safe_cleanup(WORK_ROOT / "rabitq" / key)
+        safe_cleanup(bbq_data.get(key).index(RABITQ_TAG))
         print(f"REUSE completed RaBitQ-SSD summary: {key}", flush=True)
         return
 
-    method_work = WORK_ROOT / "rabitq" / key
-    if method_work.exists():
-        safe_cleanup(method_work)
+    # The RaBitQ-SSD build script writes <INDEX_ROOT>/<key>/idx_*; everything is under the dataset's index dir.
+    index_root = bbq_data.get(key).index(RABITQ_TAG)
+    method_work = index_root / key
+    if index_root.exists():
+        safe_cleanup(index_root)
     method_work.mkdir(parents=True, exist_ok=True)
-    index_root = WORK_ROOT / "rabitq"
     clustering = method_work / "clustering"
     logs = RESULT_ROOT / key / "rabitq_ssd/logs"
     raw_results = RESULT_ROOT / key / "rabitq_ssd/raw"
@@ -716,7 +722,7 @@ def run_rabitq(key: str, args: argparse.Namespace) -> None:
         preserve_failure_logs(method_work, logs / "failed_work")
         raise
     finally:
-        safe_cleanup(method_work)
+        safe_cleanup(index_root)
 
 
 def parse_args() -> argparse.Namespace:
@@ -754,7 +760,6 @@ def main() -> int:
     SEARCH_THREADS = args.search_threads
     SUMMARY = RESULT_ROOT / f"summary_t{SEARCH_THREADS}.csv"
     RESULT_ROOT.mkdir(parents=True, exist_ok=True)
-    WORK_ROOT.mkdir(parents=True, exist_ok=True)
     if args.wait_pid is not None:
         wait_for_process(args.wait_pid, args.wait_start_ticks, args.wait_poll_seconds)
     datasets = args.datasets or list(matrix.CALIBRATION_ROWS)

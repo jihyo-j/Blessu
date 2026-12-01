@@ -7,11 +7,23 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
+    ./exp/sec5_1_query_bits/run.sh
+
+It runs, in order:
+
+- `exp/data_prep/prepare.py`
 - `exp/scripts/run_nq_quora_query_bitwidth_sweep_t1.py`
 - `exp/scripts/run_nq_quora_query_bitwidth_int_path_t1.py`
 - `exp/scripts/faiss_fpgraph_packed_asym_bq_hnsw_intquery.cpp`
+- `exp/scripts/(built`
+- `exp/scripts/by`
+- `exp/scripts/`make`
+- `exp/scripts/workspace``
+- `exp/scripts/as`
+- `exp/sec5_1_query_bits/adcbq_optimized/faiss_adcbq_hnsw_intquery)`
+- `exp/sec5_1_query_bits/plot/regen.sh`
 
 ## Stored results
 

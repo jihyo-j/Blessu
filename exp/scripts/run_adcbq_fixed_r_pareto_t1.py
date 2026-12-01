@@ -26,98 +26,50 @@ import sys
 import time
 from pathlib import Path
 
-from bbq_env import ANN_BENCH_DATA, BBQ_DATA
+import bbq_data
 
-EXP = Path(__file__).resolve().parent
-REPO = EXP.parent
+REPO = Path(__file__).resolve().parents[1]
+EXP = REPO / "experiment"          # the workspace of `make workspace`: binaries and result roots
 BIN = EXP / "adcbq_optimized/faiss_adcbq_hnsw_calibrated"
 OUT = EXP / "adcbq_fixed_r_pareto_t1"
-SIDECAR_TMP = Path(BBQ_DATA) / "adcbq_fixed_r_pareto_t1/sidecars"
-NV = Path(BBQ_DATA)
 DVL = EXP / "diskveclab_full_matrix/calibrated_adcbq_pool_top10_target99_per_ef"
-SPL = EXP / "adcbq_calibrated_threshold_overlap/splits"
-OAI = EXP / "openai_beir_11methods_t1/four_methods"
 RS = (10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 160, 200)
 
-
-def oai(key: str) -> dict:
-    d = NV / "openai_beir_11methods_t1"
-    sp = OAI / key / "adcbq_pool_top10_target99_per_ef_raw/splits" / key
-    q = next(sp.glob("*.test.query.fbin"))
-    return dict(train=d / f"data/{key}/{key}.train.fbin", query=q, gt=Path(str(q).replace(".query.fbin", ".gt.ibin")),
-                index=d / f"indexes/{key}/{key}.adcbq.M24.efC200.faiss",
-                sidecar=d / f"data/{key}/{key}.train.row_aligned4k.fbin", transient=False,
-                tau=lambda ef: OAI / key / "adcbq_pool_top10_target99_per_ef" / key / f"pool_top10_target99.ef{ef}.json")
-
-
-def dvl(key: str, train: str, index: str, tag: str, gt: Path | None = None) -> dict:
-    q = SPL / key / f"{tag}.test.query.fbin"
-    return dict(train=Path(train), query=q, gt=gt or SPL / key / f"{tag}.test.gt.ibin", index=Path(index),
-                sidecar=SIDECAR_TMP / f"{key}.fp32.aligned4k.fbin", transient=True,
-                tau=lambda ef: DVL / key / "calibration" / f"pool_top10_target99.ef{ef}.json")
-
-
-DATASETS = {
-    "sieun_msmarco_openai1536": lambda: oai("sieun_msmarco_openai1536"),
-    # MS MARCO Qwen-1024 is scored against the exact cosine GT
-    "msmarco_qwen1024": lambda: dvl(
-        "msmarco_qwen1024", f"{NV}/qwen/msmarco-1m__vanilla-qwen06b_train.fbin",
-        f"{NV}/msmarco_qwen1024_scale_v014/indexes/faiss_adcbq/msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw.n1000000.d1024.M24.efC200.faiss",
-        "seed11.cal1000.test5980",
-        EXP / "gt_exact_fix/msmarco_qwen1024/seed11.cal1000.test5980.test.gt_exact_cos.k100.ibin"),
-    "dbpedia_qwen1024": lambda: dvl(
-        "dbpedia_qwen1024", f"{NV}/qwen/dbpedia-entity__vanilla-qwen06b_train.fbin",
-        f"{REPO}/indexes/dbpedia_graph_build_bq_adcbq/dbpedia_qwen1024.fp_graph_bq_storage.n1000000.d1024.M24.efC200.faiss",
-        "seed11.cal100.test300"),
+# The MS MARCO / DBpedia arms of Fig 9 and the result root of the calibrated BBQ curve whose per-ef tau is reused:
+# the main matrix (run_diskveclab_full_matrix_adcbq_pool_top10_per_ef.py) or a four-method campaign
+# (run_openai_beir_11methods_t1.py, run_{msmarco,dbpedia}_bgem3_campaign.py).
+TAU_SOURCE = {
+    "sieun_msmarco_openai1536": "openai_beir_11methods_t1",
+    "msmarco_bgem3_1024": "msmarco_bgem3_campaign",
+    "msmarco_qwen1024": None,
+    "msmarco_e5mistral4096": None,
+    "sieun_dbpedia_entity_openai1536": "openai_beir_11methods_t1",
+    "dbpedia_bgem3_1024": "dbpedia_bgem3_campaign",
+    "dbpedia_qwen1024": None,
+    "dbpedia_e5mistral4096": None,
 }
 
-# These five configurations use graphs built here (same code, M=24, efC=200, FP-built), not the figure's graphs;
-# the `calib` measurement with the stored per-ef tau against the figure's calibrated curve quantifies the drift
-# between the two builds.  rebuilt=True marks them in the summary.
-REBUILT_IDX = NV / "adcbq_fixed_r_pareto_t1/indexes"
-_DVL_TRAIN = {
-    "msmarco_bge1024": (f"{ANN_BENCH_DATA}/msmarco/1m/bge_1m/msmarco-bge-1024-train.fbin", "seed11.cal1000.test9000"),
-    "msmarco_e5mistral4096": (f"{NV}/e5/msmarco-1m__vanilla-e5mistral_train.fbin", "seed11.cal1000.test5980"),
-    "dbpedia_e5mistral4096": (f"{NV}/e5/dbpedia-entity__vanilla-e5mistral_train.fbin", "seed11.cal100.test300"),
-}
-for _k, (_t, _tag) in _DVL_TRAIN.items():
-    DATASETS[_k] = (lambda k, t, tag: lambda: {**dvl(k, t, str(REBUILT_IDX / f"{k}.adcbq.M24.efC200.faiss"), tag), "rebuilt": True})(_k, _t, _tag)
+
+def tau_path(key: str, ef: int) -> Path:
+    campaign = TAU_SOURCE[key]
+    if campaign is None:
+        return DVL / key / "calibration" / f"pool_top10_target99.ef{ef}.json"
+    return (EXP / campaign / "four_methods" / key / "adcbq_pool_top10_target99_per_ef" / key
+            / f"pool_top10_target99.ef{ef}.json")
 
 
-def _oai_rebuilt():
-    return {**oai("sieun_dbpedia_entity_openai1536"),
-            "index": REBUILT_IDX / "sieun_dbpedia_entity_openai1536.adcbq.M24.efC200.faiss", "rebuilt": True}
+def spec(key: str) -> dict:
+    """Registry inputs: base vectors, held-out test split, the dataset's shared FP-built ADC-BQ graph and its
+    4 KiB-aligned FP32 copy (the binary writes the copy on first use)."""
+    import run_v051_ssd_odirect_multidataset as registry
+
+    ds = bbq_data.require(key)
+    split = ds.split()
+    return dict(train=ds.base, query=split.test_query, gt=split.test_gt, index=registry.DATASETS[key].adcbq_index,
+                sidecar=ds.aligned, tau=lambda ef: tau_path(key, ef))
 
 
-def _beir():
-    key = "sieun_dbpedia_entity_bge_large1024_beir400"; root = EXP / "dbpedia_bge_beir_existing5_t1/four_methods" / key
-    q = next((root / "adcbq_pool_top10_target99_per_ef_raw/splits" / key).glob("*.test.query.fbin"))
-    d = NV / "openai_beir_11methods_t1"
-    # graph built by the 2x2 experiment (quant_x_rerank_2x2_t1)
-    return dict(train=d / f"data/{key}/{key}.train.fbin", query=q, gt=Path(str(q).replace(".query.fbin", ".gt.ibin")),
-                index=NV / f"quant_x_rerank_2x2_t1/indexes/{key}/{key}.adcbq.M24.efC200.faiss",
-                sidecar=d / f"data/{key}/{key}.train.row_aligned4k.fbin", transient=False, rebuilt=True,
-                tau=lambda ef: root / "adcbq_pool_top10_target99_per_ef" / key / f"pool_top10_target99.ef{ef}.json")
-
-
-DATASETS["sieun_dbpedia_entity_openai1536"] = _oai_rebuilt
-DATASETS["sieun_dbpedia_entity_bge_large1024_beir400"] = _beir
-
-
-def _bgem3(key: str, campaign: str) -> dict:
-    """BGE-M3 arms (run_{msmarco,dbpedia}_bgem3_campaign.py): the campaign removed its graph and sidecar after the
-    run, so the graph is rebuilt here (same code, M=24, efC=200, FP-built) and the sidecar is transient."""
-    root = EXP / campaign / "four_methods" / key
-    q = next((root / "adcbq_pool_top10_target99_per_ef_raw/splits" / key).glob("*.test.query.fbin"))
-    return dict(train=NV / campaign / f"data/{key}/{key}.train.fbin", query=q,
-                gt=Path(str(q).replace(".query.fbin", ".gt.ibin")),
-                index=REBUILT_IDX / f"{key}.adcbq.M24.efC200.faiss",
-                sidecar=SIDECAR_TMP / f"{key}.fp32.aligned4k.fbin", transient=True, rebuilt=True,
-                tau=lambda ef: root / "adcbq_pool_top10_target99_per_ef" / key / f"pool_top10_target99.ef{ef}.json")
-
-
-DATASETS["msmarco_bgem3_1024"] = lambda: _bgem3("msmarco_bgem3_1024", "msmarco_bgem3_campaign")
-DATASETS["dbpedia_bgem3_1024"] = lambda: _bgem3("dbpedia_bgem3_1024", "dbpedia_bgem3_campaign")
+DATASETS = {key: (lambda k: lambda: spec(k))(key) for key in TAU_SOURCE}
 
 
 def build_index(key: str, s: dict) -> None:
@@ -191,7 +143,7 @@ def summarize():
                              recall_at_10=float(r["recall_at_k"]), qps=float(r["qps"]), qps_median=float(r["qps_median"]),
                              fp_vectors_per_query=float(r["adaptive_rerank_count_mean"]) if policy == "calibrated" else int(r["rerank_n"]),
                              fp_4k_pages_per_query=sub / 4096, rounds=int(r["rounds"]), nq=int(r["nq"]), search_threads=1,
-                             graph="rebuilt" if DATASETS[key]().get("rebuilt") else "original",
+                             graph="original",
                              raw_csv=str(p.relative_to(REPO))))
     with open(OUT / "summary_t1.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
@@ -214,7 +166,6 @@ def main():
     for r in csv.DictReader(open(printed)):
         if r["method"] == "BBQ (calibrated ADC-BQ)":
             efs.setdefault(r["dataset"], set()).add(int(float(r["search_parameter_value"])))
-    SIDECAR_TMP.mkdir(parents=True, exist_ok=True)
     for key in args.datasets:
         s = DATASETS[key]()
         for k in ("train", "query", "gt"):
@@ -223,19 +174,14 @@ def main():
         nq = int(np.fromfile(s["query"], dtype=np.int32, count=1)[0])
         grid = sorted(efs[key])
         print(f"DATASET {key} nq={nq} efs={grid}", flush=True)
-        try:
-            for ef in grid:
-                tau = json.loads(s["tau"](ef).read_text())["tau"]
-                if run_one(key, s, ef, ef, float(tau), OUT / "raw" / key / f"calib.ef{ef}.csv", args, nq):
-                    print(f"  calib ef={ef} done", flush=True)
-                for R in [R for R in RS if R <= ef]:
-                    if run_one(key, s, ef, R, None, OUT / "raw" / key / f"fixed.ef{ef}.R{R}.csv", args, nq):
-                        r = list(csv.DictReader(open(OUT / "raw" / key / f"fixed.ef{ef}.R{R}.csv")))[0]
-                        print(f"  fixed ef={ef} R={R} recall={float(r['recall_at_k']):.4f} qps={float(r['qps']):.0f}", flush=True)
-        finally:
-            if s["transient"] and s["sidecar"].exists():
-                n = s["sidecar"].stat().st_size; s["sidecar"].unlink()
-                print(f"REMOVED transient sidecar bytes={n}: {s['sidecar']}", flush=True)
+        for ef in grid:
+            tau = json.loads(s["tau"](ef).read_text())["tau"]
+            if run_one(key, s, ef, ef, float(tau), OUT / "raw" / key / f"calib.ef{ef}.csv", args, nq):
+                print(f"  calib ef={ef} done", flush=True)
+            for R in [R for R in RS if R <= ef]:
+                if run_one(key, s, ef, R, None, OUT / "raw" / key / f"fixed.ef{ef}.R{R}.csv", args, nq):
+                    r = list(csv.DictReader(open(OUT / "raw" / key / f"fixed.ef{ef}.R{R}.csv")))[0]
+                    print(f"  fixed ef={ef} R={R} recall={float(r['recall_at_k']):.4f} qps={float(r['qps']):.0f}", flush=True)
         summarize()
     print("ALL DONE", flush=True)
 

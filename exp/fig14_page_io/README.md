@@ -7,13 +7,18 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
-- `exp/scripts/run_page_io_text_embedding_3_small_rerun.py`
-- `exp/scripts/plot_page_io_text_embedding_3_small.py`
+    ./exp/fig14_page_io/run.sh
+
+It runs, in order:
+
+- `exp/data_prep/prepare.py`
+- `exp/fig09_21_overall_t1/run.sh`
+- `exp/scripts/run_bbq_calibrated_io_modes_t1.py`
 - `exp/scripts/plot_msmarco_four_method_page_io.py`
-- `exp/scripts/run_onebit_disk_baselines_t1.py`
-- `exp/scripts/run_openai_beir_11methods_t1.py`
+- `exp/scripts/plot_page_io_text_embedding_3_small.py`
+- `exp/fig14_page_io/plot/regen.sh`
 
 ## Stored results
 

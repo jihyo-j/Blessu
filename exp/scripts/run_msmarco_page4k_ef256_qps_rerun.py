@@ -9,7 +9,6 @@ independent observations are retained for every layout/RAM setting.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -30,12 +29,8 @@ RESULT_ROOT = REPO / "experiment/msmarco_page4k_ef256_qps_rerun_alllevels_allhit
 FIGURE_ROOT = REPO / (
     "experiment/figures/msmarco_page4k_ef256_qps_rerun_alllevels_allhitfast_async_qd16"
 )
-FP_ROOT = Path(
-    f"{BBQ_DATA}/msmarco_page4k_ef256_qps_rerun"
-)
-RABITQ_PAGED_ROOT = Path(
-    f"{BBQ_DATA}/msmarco_page_memory_sweep_alllevels_hybrid"
-)
+# All-level RaBitQ paged layouts under $BBQ_DATA/<key>/index/.
+RABITQ_PAGED_ROOT = base.DATA.index("rabitq_page_memory_sweep_alllevels")
 RABITQ_BINARIES = {
     page: REPO
     / f"experiment/rabitq_paged_adaptive_{page // 1024}k_alllevels_batchcache_benchmark"
@@ -120,7 +115,7 @@ def read_csv(path: Path) -> list[dict[str, str]]:
 
 
 def rabitq_paged_path(layout: str) -> Path:
-    return RABITQ_PAGED_ROOT / base.DATASET.key / (
+    return RABITQ_PAGED_ROOT / (
         f"{base.DATASET.key}.rabitq_b1.alllevels.{layout}.paged{PAGE // 1024}k"
     )
 
@@ -622,9 +617,10 @@ def main() -> None:
     if not RABITQ_BINARIES[PAGE].exists():
         raise FileNotFoundError(RABITQ_BINARIES[PAGE])
 
-    sidecar = FP_ROOT / base.DATASET.key / f"{base.DATASET.key}.fp32.aligned4k.fbin"
+    sidecar = base.shared_fp_path()
     sidecar_existed = sidecar.exists()
     base.adc.prepare_aligned_fp(sidecar, base.DATASET)
+    base.ensure_rabitq_base_index(sidecar)
     builds = {layout: prepare_rabitq_layout(layout) for layout in base.LAYOUTS}
     write_progress(builds, tau)
 

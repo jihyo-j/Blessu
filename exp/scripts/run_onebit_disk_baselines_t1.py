@@ -2,8 +2,9 @@
 """Run the four disk baselines with a one-bit-equivalent routing-code budget.
 
 The campaign covers four corpora (MS MARCO, DBpedia, Quora, and NQ) and four
-embedding families (OpenAI text-embedding-3-small 1536D, BGE 1024D, Qwen
-1024D, and E5-Mistral 4096D).  DiskANN-PQ and SPANN-PQ receive exactly
+embedding families (OpenAI text-embedding-3-small 1536D, BGE-M3 1024D, Qwen
+1024D, and E5-Mistral 4096D); the two BGE-M3 arms of MS MARCO and DBpedia are measured by
+run_msmarco_bgem3_campaign.py / run_dbpedia_bgem3_campaign.py, so DATASET_KEYS holds the other 14.  DiskANN-PQ and SPANN-PQ receive exactly
 ``dimension / 8`` PQ bytes per vector.  DiskANN-RaBitQ and PipeANN keep their
 native one-bit database codes; their per-vector metadata is reported
 separately.
@@ -16,7 +17,7 @@ the delegated runners after durable result CSVs have been written.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, CONDA_ROOT
+from bbq_env import CONDA_ROOT
 import argparse
 import csv
 import hashlib
@@ -33,10 +34,6 @@ from typing import Iterable
 REPO = Path(__file__).resolve().parents[1]
 EXP = REPO / "experiment"
 RESULT_ROOT = EXP / "onebit_disk_baselines_t1"
-EXTERNAL_ROOT = Path(f"{BBQ_DATA}/onebit_disk_baselines_t1")
-OPENAI_ROOT = Path(f"{BBQ_DATA}/openai_beir_11methods_t1")
-EXTRA_MANIFEST = OPENAI_ROOT / "dataset_manifest.json"
-PREPARE = EXP / "prepare_openai_beir_11methods_inputs.py"
 OLD_ROOT = EXP / "diskveclab_full_matrix"
 PYTHON = Path(f"{CONDA_ROOT}/envs/rabitq-cfr/bin/python")
 SYSTEM_PYTHON = Path("/usr/bin/python3")
@@ -47,16 +44,13 @@ OPENAI_KEYS = (
     "sieun_quora_openai1536",
     "sieun_nq_openai1536",
 )
-DBPEDIA_BGE_KEY = "sieun_dbpedia_entity_bge_large1024_beir400"
-NEW_KEYS = (*OPENAI_KEYS, DBPEDIA_BGE_KEY)
+NEW_KEYS = OPENAI_KEYS
 
 DATASET_KEYS = (
     "sieun_msmarco_openai1536",
-    "msmarco_bge1024",
     "msmarco_qwen1024",
     "msmarco_e5mistral4096",
     "sieun_dbpedia_entity_openai1536",
-    DBPEDIA_BGE_KEY,
     "dbpedia_qwen1024",
     "dbpedia_e5mistral4096",
     "sieun_quora_openai1536",
@@ -71,7 +65,6 @@ DATASET_KEYS = (
 
 EXISTING_KEYS = tuple(key for key in DATASET_KEYS if key not in NEW_KEYS)
 SPANN_REUSABLE_KEYS = (
-    "msmarco_bge1024",
     "msmarco_qwen1024",
     "dbpedia_qwen1024",
     "quora_bge_m3_vanilla",
@@ -141,40 +134,9 @@ def valid_curve(
         return False
 
 
-def prepare_inputs(threads: int) -> None:
-    command = [
-        str(PYTHON), "-u", str(PREPARE),
-        "--output-root", str(OPENAI_ROOT),
-        "--dims", "1536",
-        "--threads", str(threads),
-    ]
-    print(f"RUN {shlex.join(command)}", flush=True)
-    subprocess.run(command, cwd=REPO, check=True)
-
-
-def validate_extra_manifest() -> dict[str, object]:
-    payload = json.loads(EXTRA_MANIFEST.read_text(encoding="utf-8"))
-    specs = payload.get("datasets", [])
-    keys = {str(item["key"]) for item in specs}
-    if keys != set(NEW_KEYS):
-        raise RuntimeError(
-            f"OpenAI/BEIR manifest must contain exactly {sorted(NEW_KEYS)}, got {sorted(keys)}"
-        )
-    by_key = {str(item["key"]): item for item in specs}
-    for key in OPENAI_KEYS:
-        spec = by_key[key]
-        if spec.get("model") != "OpenAI text-embedding-3-small" or int(spec["dim"]) != 1536:
-            raise RuntimeError(f"not latest OpenAI 1536 input: {key}: {spec}")
-    dbpedia_bge = by_key[DBPEDIA_BGE_KEY]
-    if "BEIR-400" not in str(dbpedia_bge.get("model", "")) or int(dbpedia_bge["dim"]) != 1024:
-        raise RuntimeError(f"not BEIR DBpedia BGE input: {dbpedia_bge}")
-    return payload
-
-
 def campaign_env() -> dict[str, str]:
     return {
         **os.environ,
-        "DISKVECLAB_EXTRA_DATASETS_MANIFEST": str(EXTRA_MANIFEST),
         "DISKVECLAB_DATASETS": ",".join(DATASET_KEYS),
         "DISKVECLAB_RESULT_ROOT": str(RESULT_ROOT),
         "OMP_NUM_THREADS": "1",
@@ -355,7 +317,6 @@ def run_diskann(
             "--rounds", str(rounds),
             "--build-threads", str(build_threads),
             "--pq-code-budget", "one-bit",
-            "--external-root", str(EXTERNAL_ROOT / "diskann"),
         ],
         env,
     )
@@ -372,7 +333,6 @@ def run_spann_pipeann(
         "--heldout-matrix",
         "--pq-code-budget", "one-bit",
         "--result-root", str(RESULT_ROOT / "spann_pipeann"),
-        "--external-root", str(EXTERNAL_ROOT / "spann_pipeann"),
     ]
     for key in dataset_keys:
         command.extend(("--dataset", key))
@@ -509,7 +469,6 @@ def main() -> int:
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--build-threads", type=int, default=24)
     parser.add_argument("--skip-reuse", action="store_true")
-    parser.add_argument("--skip-prepare", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--datasets", nargs="+", choices=DATASET_KEYS)
     parser.add_argument(
@@ -521,7 +480,7 @@ def main() -> int:
         parser.error("rounds must be positive and build threads must be 24")
 
     selected = tuple(dict.fromkeys(args.datasets or DATASET_KEYS))
-    segment_name = args.segment_name or ("all16" if selected == DATASET_KEYS else "selected")
+    segment_name = args.segment_name or ("all14" if selected == DATASET_KEYS else "selected")
     if not segment_name or any(not (character.isalnum() or character in "_-") for character in segment_name):
         parser.error("segment-name must contain only letters, digits, '_' or '-'")
 
@@ -536,7 +495,7 @@ def main() -> int:
                 {
                     "datasets": selected,
                     "segment_name": segment_name,
-                    "new_inputs": NEW_KEYS,
+                    "no_reuse": NEW_KEYS,
                     "reuse": {
                         "diskann_rabitq": [key for key in selected if key in EXISTING_KEYS] if compatible_rounds else [],
                         "pipeann": [key for key in selected if key in EXISTING_KEYS] if compatible_rounds else [],
@@ -565,15 +524,12 @@ def main() -> int:
         atomic_json(
             status,
             {
-                "stage": "preparing_inputs",
+                "stage": "starting",
                 "updated_at": now(),
                 "current_segment": segment_name,
                 "datasets": list(selected),
             },
         )
-        if not args.skip_prepare:
-            prepare_inputs(args.build_threads)
-        validate_extra_manifest()
         env = campaign_env()
         metadata = dataset_metadata(env, DATASET_KEYS)
         atomic_json(status, {"stage": "importing_compatible_results", "updated_at": now()})

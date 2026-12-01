@@ -32,20 +32,16 @@ COMBINED_CSV = ROOT / "recall_qps_all_14methods_16datasets_t1.csv"
 OUTPUT_FULL = ROOT / "recall_qps_all_14methods_16datasets_t1_full"
 OUTPUT_ZOOM = ROOT / "recall_qps_all_14methods_16datasets_t1_zoom90"
 
+# The main-matrix datasets (OpenAI and MS MARCO / DBpedia BGE-M3 arms have their own campaigns).
 PANELS = (
     ("nq_bge_m3_vanilla", "NQ · BGE-M3 (1024D)"),
     ("nq_qwen06_1024", "NQ · Qwen-0.6B (1024D)"),
-    ("nq_nemotron4096", "NQ · Nemotron (4096D)"),
     ("nq_e5mistral4096", "NQ · E5-Mistral (4096D)"),
     ("quora_bge_m3_vanilla", "Quora · BGE-M3 (1024D)"),
     ("quora_qwen1024", "Quora · Qwen-0.6B (1024D)"),
-    ("quora_nemotron4096", "Quora · Nemotron (4096D)"),
     ("quora_e5mistral4096", "Quora · E5-Mistral (4096D)"),
-    ("msmarco_bge1024", "MS MARCO · BGE (1024D)"),
     ("msmarco_qwen1024", "MS MARCO · Qwen-0.6B (1024D)"),
     ("msmarco_e5mistral4096", "MS MARCO · E5-Mistral (4096D)"),
-    ("dbpedia_openai1536", "DBpedia · OpenAI (1536D)"),
-    ("dbpedia_bge1024", "DBpedia · BGE (1024D)"),
     ("dbpedia_qwen1024", "DBpedia · Qwen-0.6B (1024D)"),
     ("dbpedia_e5mistral4096", "DBpedia · E5-Mistral (4096D)"),
 )

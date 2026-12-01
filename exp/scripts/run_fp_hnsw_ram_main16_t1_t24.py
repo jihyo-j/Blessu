@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Benchmark in-RAM FP32 HNSW on the 16 main dataset/encoder arms.
+"""Benchmark in-RAM FP32 HNSW on the main dataset/encoder arms.
 
 The benchmark attaches normalized FP32 vectors to the exact FP-built HNSW
-topology used by the full16 campaign.  T=1 and T=24 use identical held-out
-queries, efSearch grids, and three-round measurement protocol.
+topology used by BBQ (the dataset's shared ADC-BQ graph; built here with the
+ADC-BQ binary when absent).  T=1 and T=24 use identical held-out queries,
+efSearch grids, and three-round measurement protocol.
+
+Datasets: FP_HNSW_DATASETS (comma-separated registry keys; default: the 14 arms
+measured by the main matrix; the BGE-M3 campaigns pass their own key).
 """
 
 from __future__ import annotations
@@ -19,17 +23,23 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from bbq_env import BBQ_DATA, CONDA_ROOT, FAISS_ROOT
+from bbq_env import FAISS_BUILD, FAISS_ROOT
+import bbq_data
 
 
 REPO = Path(__file__).resolve().parents[1]
 EXP = REPO / "experiment"
-MANIFEST = Path(os.environ.get("FP_HNSW_MANIFEST") or EXP / "full16_12methods_t24/dataset_manifest.json")
+MAIN14 = (
+    "sieun_msmarco_openai1536", "msmarco_qwen1024", "msmarco_e5mistral4096",
+    "sieun_dbpedia_entity_openai1536", "dbpedia_qwen1024", "dbpedia_e5mistral4096",
+    "sieun_quora_openai1536", "quora_bge_m3_vanilla", "quora_qwen1024", "quora_e5mistral4096",
+    "sieun_nq_openai1536", "nq_bge_m3_vanilla", "nq_qwen06_1024", "nq_e5mistral4096",
+)
+DATASETS = tuple(
+    key.strip() for key in (os.environ.get("FP_HNSW_DATASETS") or ",".join(MAIN14)).split(",") if key.strip()
+)
 RESULT_ROOT = Path(os.environ.get("FP_HNSW_RESULT_ROOT") or EXP / "fp_hnsw_ram_main16_t1_t24")
-EXTERNAL_ROOT = Path(os.environ.get("FP_HNSW_EXTERNAL_ROOT") or f"{BBQ_DATA}/fp_hnsw_ram_main16_t1_t24")
-EXPECTED_ARMS = int(os.environ.get("FP_HNSW_EXPECTED_ARMS") or 16)
-SPLIT_ROOT = Path(os.environ.get("FP_HNSW_SPLIT_ROOT") or EXP / "adcbq_calibrated_threshold_overlap/splits")
-GRAPH_ROOT = EXTERNAL_ROOT / "graphs"
+EXTERNAL_ROOT = bbq_data.DATA          # the graphs live in $BBQ_DATA/<key>/index
 STATUS = RESULT_ROOT / "status.json"
 SOURCE = EXP / "faiss_fp_hnsw_resident_from_binary_graph.cpp"
 BINARY = EXP / "faiss_fp_hnsw_resident_from_binary_graph"
@@ -120,6 +130,7 @@ def matrix_shape(path: Path) -> tuple[int, int]:
 def canonical_corpus(value: object) -> str:
     names = {
         "msmarco": "MSMARCO",
+        "ms marco": "MSMARCO",
         "dbpedia": "DBpedia",
         "nq": "NQ",
         "quora": "Quora",
@@ -129,54 +140,64 @@ def canonical_corpus(value: object) -> str:
 
 
 def load_specs() -> list[Spec]:
-    payload = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    items = payload.get("datasets", [])
-    if len(items) != EXPECTED_ARMS:
-        raise RuntimeError(f"expected {EXPECTED_ARMS} main arms, found {len(items)}")
+    import run_v051_ssd_odirect_multidataset as registry
+
     specs: list[Spec] = []
-    for item in items:
-        key = str(item["key"])
-        train = Path(str(item["train"]))
-        source_query = Path(str(item["query"]))
+    for key in DATASETS:
+        ds = bbq_data.require(key)
+        train = ds.base
         nb, dim = matrix_shape(train)
-        query_rows, query_dim = matrix_shape(source_query)
+        query_dim = matrix_shape(ds.query)[1]
         if query_dim != dim:
             raise RuntimeError(f"query dimension mismatch: {key}")
         payload_bytes = nb * dim * 4
         if train.stat().st_size != 8 + payload_bytes:
             raise RuntimeError(f"FP-HNSW runner requires standard 8-byte fbin: {train}")
-        calibration_rows = int(item["calibration_rows"])
-        test_rows = query_rows - calibration_rows
-        split_stem = (
-            SPLIT_ROOT / key
-            / f"seed11.cal{calibration_rows}.test{test_rows}.test"
-        )
-        query = Path(str(split_stem) + ".query.fbin")
-        gt = Path(str(split_stem) + ".gt.ibin")
-        graph = GRAPH_ROOT / f"{key}.adcbq.M24.efC200.faiss"
+        split = ds.split()
+        query, gt = split.test_query, split.test_gt
         for path in (train, query, gt):
             if not path.is_file():
                 raise FileNotFoundError(path)
         test_nq, test_dim = matrix_shape(query)
-        if test_nq != test_rows or test_dim != dim:
+        if test_nq != split.test_rows or test_dim != dim:
             raise RuntimeError(f"held-out split mismatch: {key}")
         specs.append(
             Spec(
                 key=key,
-                corpus=canonical_corpus(item["corpus"]),
-                model=str(item["model"]),
+                corpus=canonical_corpus(ds.corpus),
+                model=ds.model,
                 train=train,
                 query=query,
                 gt=gt,
-                graph=graph,
+                graph=registry.DATASETS[key].adcbq_index,
                 nb=nb,
                 nq=test_nq,
                 dim=dim,
             )
         )
-    if len({spec.key for spec in specs}) != EXPECTED_ARMS:
-        raise RuntimeError("duplicate dataset key in full16 manifest")
+    if len({spec.key for spec in specs}) != len(specs):
+        raise RuntimeError("duplicate dataset key in FP_HNSW_DATASETS")
     return specs
+
+
+def ensure_graph(spec: Spec) -> None:
+    """Build the dataset's FP-built ADC-BQ HNSW graph (M=24, efC=200) with the ADC-BQ binary when it is absent."""
+    if spec.graph.is_file():
+        return
+    import run_adcbq_calibrated_threshold_overlap as calibration
+    import run_v051_ssd_odirect_multidataset as registry
+
+    calibration.ensure_binary()
+    split = bbq_data.get(spec.key).split()
+    spec.graph.parent.mkdir(parents=True, exist_ok=True)
+    out = RESULT_ROOT / "graph_build" / f"{spec.key}.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    command = calibration.common_command(
+        registry.DATASETS[spec.key], split.cal_query, split.cal_gt, out, 64, 1, 1, 24
+    )
+    calibration.run(command, 24)
+    if not spec.graph.is_file():
+        raise RuntimeError(f"graph build did not write {spec.graph}")
 
 
 def compile_binary() -> None:
@@ -184,13 +205,14 @@ def compile_binary() -> None:
         if BINARY.stat().st_mtime_ns >= SOURCE.stat().st_mtime_ns:
             return
     faiss_root = Path(FAISS_ROOT)
-    faiss_build = faiss_root / "build_hnsw_conda/faiss"
-    conda_lib = Path(f"{CONDA_ROOT}/envs/hnsw/lib")
+    faiss_build = Path(FAISS_BUILD)
+    blas_lib = os.environ.get("BLAS_LIB") or os.environ.get("CONDA_LIB") or ""
+    lib_dirs = [f"-L{faiss_build}"] + ([f"-L{blas_lib}"] if blas_lib else [])
+    rpath = ":".join([str(faiss_build)] + ([blas_lib] if blas_lib else []))
     command = [
         "g++", "-std=c++17", "-O3", "-DNDEBUG", "-march=native",
         "-fopenmp", f"-I{faiss_root}", f"-I{faiss_build}", str(SOURCE),
-        f"-L{faiss_build}", f"-L{conda_lib}",
-        f"-Wl,-rpath,{faiss_build}:{conda_lib}",
+        *lib_dirs, f"-Wl,-rpath,{rpath}",
         "-lfaiss_avx2", "-lopenblas", "-o", str(BINARY),
     ]
     subprocess.run(command, cwd=REPO, check=True)
@@ -282,8 +304,7 @@ def run_one(
     if result_valid(output, spec, threads, rounds):
         print(f"REUSE {spec.key} T={threads}: {output}", flush=True)
         return output
-    if not spec.graph.is_file():
-        raise FileNotFoundError(spec.graph)
+    ensure_graph(spec)
     wait_for_resources(spec, poll_seconds)
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = output.with_suffix(output.suffix + f".tmp.{os.getpid()}")
@@ -406,7 +427,6 @@ def main() -> int:
     selected_threads = tuple(dict.fromkeys(args.threads))
     compile_binary()
     complete_tasks: list[str] = []
-    removed_graphs: list[str] = []
     for spec in specs:
         for threads in selected_threads:
             run_one(
@@ -420,18 +440,6 @@ def main() -> int:
                 completed_count=len(complete_tasks),
                 expected_count=len(specs) * len(THREADS),
                 combined_csv=str(combined),
-            )
-        all_threads_complete = all(
-            result_valid(raw_path(spec, threads), spec, threads, args.rounds)
-            for threads in THREADS
-        )
-        if spec.graph.is_file() and all_threads_complete:
-            size = spec.graph.stat().st_size
-            spec.graph.unlink()
-            removed_graphs.append(spec.key)
-            print(
-                f"REMOVED completed graph hardlink bytes={size}: {spec.graph}",
-                flush=True,
             )
     combined = write_combined(specs, args.rounds)
     rows = read_csv(combined)
@@ -465,7 +473,6 @@ def main() -> int:
         selected_threads=list(selected_threads),
         selected_rows=len(selected_rows),
         combined_csv=str(combined),
-        removed_graph_hardlinks=removed_graphs,
     )
     print(
         f"COMPLETE FP-HNSW RAM threads={selected_threads}: {combined}",

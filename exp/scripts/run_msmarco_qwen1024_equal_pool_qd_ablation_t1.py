@@ -20,11 +20,8 @@ import run_msmarco_qwen1024_recall_ablation_t1 as base
 REPO = Path(__file__).resolve().parents[1]
 BINARY = REPO / "experiment/adcbq_optimized/faiss_adcbq_hnsw_equal_pool_qd"
 RESULT_ROOT = REPO / "experiment/msmarco_qwen1024_equal_pool_qd_ablation_t1"
-REFERENCE_ROOT = (
-    REPO
-    / "experiment/msmarco_qwen1024_recall_ablation_t1/"
-    "clean_rerun_20261117_cpu39_v6/raw"
-)
+# raw outputs of run_msmarco_qwen1024_recall_ablation_t1.py (default --result-root) over the same efSearch list
+REFERENCE_ROOT = base.RESULT_ROOT / "raw"
 DEFAULT_EFS = (80, 100, 120, 140, 160, 180, 200, 220, 240, 256, 320, 512, 1024)
 
 
@@ -255,6 +252,7 @@ def main() -> int:
     if not BINARY.is_file():
         raise FileNotFoundError(f"build the fair-pool binary first: {BINARY}")
     base.ADCBQ_BINARY = BINARY
+    base.ensure_inputs()
     validate_inputs(efs)
 
     nq = 5980 if args.max_queries == 0 else min(args.max_queries, 5980)

@@ -13,7 +13,7 @@ safe resume after interruption without recreating the index.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA2
+import bbq_data
 import argparse
 import csv
 import json
@@ -42,10 +42,12 @@ except ImportError as exc:  # pragma: no cover - actionable CLI error
     ) from exc
 
 
-DATA_ROOT = Path(f"{BBQ_DATA2}/msmarco-qwen1024")
-BASE_PATH = DATA_ROOT / "msmarco-1m_base.fbin"
-QUERY_PATH = DATA_ROOT / "msmarco-1m_query.fbin"
-GT_PATH = DATA_ROOT / "msmarco-1m_gt.ibin"
+# Registry dataset msmarco_qwen1024 (exp/data_prep/prepare.py); queries are its held-out test split.
+_DATASET = bbq_data.get("msmarco_qwen1024")
+_SPLIT = _DATASET.split()
+BASE_PATH = _DATASET.base
+QUERY_PATH = _SPLIT.test_query
+GT_PATH = _SPLIT.test_gt
 RESULT_DIR = REPO / "experiment/elasticsearch_bbq_msmarco_qwen1024_1m"
 
 DEFAULT_URL = "http://127.0.0.1:19255"

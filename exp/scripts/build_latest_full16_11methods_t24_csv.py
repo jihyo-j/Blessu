@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Export the completed 16-dataset, 11-method T24 comparison."""
+"""Export the completed 11-method T24 comparison of the datasets of run_full16_12methods_t24.py.
+
+The MS MARCO / DBpedia BGE-M3 rows are added afterwards by apply_bgem3_swap.py (16 datasets in the paper table)."""
 from __future__ import annotations
 
 import collections
@@ -18,8 +20,17 @@ OUT = base.EXP / "latest_full16_11methods_t24"
 METHODS = {**base.METHODS, FP_METHOD: "FP32 HNSW RAM"}
 
 
+def metadata() -> tuple[list[str], dict[str, dict[str, object]]]:
+    """Datasets of the T24 campaign (its dataset_manifest.json); nq is the held-out test count."""
+    items = json.loads((ROOT / "dataset_manifest.json").read_text(encoding="utf-8"))["datasets"]
+    specs = {str(item["key"]): {"dataset": str(item["key"]), "corpus": item["corpus"], "model": item["model"],
+                                "dim": int(item["dim"]), "nb": int(item["nb"]),
+                                "nq": int(item["nq"]) - int(item["calibration_rows"])} for item in items}
+    return list(specs), specs
+
+
 def main() -> None:
-    order, specs = base.metadata()
+    order, specs = metadata()
     rows = []
 
     def add(path: Path, method: str | None = None, *, fp: bool = False) -> None:
@@ -96,7 +107,7 @@ def main() -> None:
         for source in row["source_measurement_csv"].split(";"):
             assert (base.REPO / source).is_file(), source
         grouped[(row["dataset"], row["canonical_method"])].append(row)
-    assert len(rows) == 3520 and len(grouped) == 176
+    assert len(rows) == len(order) * len(METHODS) * 20 and len(grouped) == len(order) * len(METHODS)
     coverage = []
     for key in order:
         for method, label in METHODS.items():
@@ -109,10 +120,10 @@ def main() -> None:
     base.atomic_csv(OUT / "recall_qps_all_latest_t24.csv", FIELDS, rows)
     base.atomic_csv(OUT / "coverage_latest_t24.csv", base.COVERAGE_FIELDS, coverage)
     manifest = {"generated_at": datetime.now().astimezone().isoformat(), "threads": 24,
-                "datasets": 16, "methods": 11, "result_rows": len(rows),
+                "datasets": len(order), "methods": len(METHODS), "result_rows": len(rows),
                 "complete_20_point_curves": len(coverage), "missing_curves": 0,
                 "excluded_methods": ["SPANN", "Elasticsearch BBQ"],
-                "notes": ["DBpedia BGE uses the 1M BEIR-400 dataset (200 calibration / 200 test queries).",
+                "notes": [
                           "All curves contain 20 distinct requested search settings and 3 rounds.",
                           "QPS retains each source's reported statistic; FP HNSW RAM uses median-round QPS."]}
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

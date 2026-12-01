@@ -14,7 +14,7 @@ traversal.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import json
@@ -37,9 +37,6 @@ SOURCE = REPO / "experiment/faiss_fpgraph_packed_asym_bq_hnsw.cpp"
 BUILD_SCRIPT = REPO / "experiment/adcbq_optimized/build.sh"
 BIN = REPO / "experiment/adcbq_optimized/faiss_adcbq_hnsw_calibrated"
 RESULT_DIR = REPO / "experiment/adcbq_calibrated_threshold_overlap"
-ALIGNED_FP_ROOT = Path(
-    f"{BBQ_DATA}/adcbq_calibrated_threshold_aligned4k"
-)
 DEFAULT_DATASETS = (
     "msmarco_qwen1024",
     "nq_qwen06_1024",
@@ -96,7 +93,7 @@ def make_split(
         test_ids = test_ids[:max_test_queries]
 
     tag = f"seed{seed}.cal{calibration_rows}.test{len(test_ids)}"
-    root = RESULT_DIR / "splits" / dataset.key
+    root = bbq_data.get(dataset.key).dir / "splits"   # same files as exp/data_prep/prepare.py writes
     paths = SplitFiles(
         root / f"{tag}.cal.query.fbin",
         root / f"{tag}.cal.gt.ibin",
@@ -436,8 +433,8 @@ def main() -> None:
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--search-threads", type=int, default=1)
     parser.add_argument("--build-threads", type=int, default=min(48, os.cpu_count() or 1))
-    parser.add_argument("--aligned-fp-root", type=Path, default=ALIGNED_FP_ROOT)
-    parser.add_argument("--keep-aligned-fp", action="store_true")
+    parser.add_argument("--remove-aligned-fp", action="store_true",
+                        help="delete the 4 KiB-aligned copy of the base vectors after the run")
     parser.add_argument("--keep-candidates", action="store_true")
     parser.add_argument(
         "--optimized-calibrated-only",
@@ -460,7 +457,6 @@ def main() -> None:
         parser.error("--calibration-reference-ef must be included in --efs")
     ensure_binary()
     RESULT_DIR.mkdir(parents=True, exist_ok=True)
-    args.aligned_fp_root.mkdir(parents=True, exist_ok=True)
 
     comparison: list[dict[str, object]] = []
     for dataset_key in args.datasets:
@@ -472,7 +468,7 @@ def main() -> None:
             args.seed,
             args.max_test_queries,
         )
-        sidecar = args.aligned_fp_root / f"{dataset.key}.fp32.aligned4k.fbin"
+        sidecar = bbq_data.get(dataset.key).aligned
         sidecar_existed = sidecar.exists()
         if not args.optimized_calibrated_only:
             calibration_path = RESULT_DIR / dataset.key / (
@@ -636,7 +632,7 @@ def main() -> None:
             if not args.optimized_calibrated_only:
                 calibration_path.parent.mkdir(parents=True, exist_ok=True)
                 calibration_path.write_text(json.dumps(calibrations, indent=2) + "\n")
-            if not args.keep_aligned_fp and not sidecar_existed and sidecar.exists():
+            if args.remove_aligned_fp and not sidecar_existed and sidecar.exists():
                 size = sidecar.stat().st_size
                 sidecar.unlink()
                 print(f"REMOVED transient sidecar ({size} bytes): {sidecar}", flush=True)

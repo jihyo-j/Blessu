@@ -10,7 +10,6 @@ policy and sweeps efSearch.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
 import argparse
 import csv
 import os
@@ -51,18 +50,6 @@ RERANKS = {
     "rabitq1": (10, 20, 30, 40, 60, 80, 120),
 }
 DEFAULT_EFS = (32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024)
-FP_FALLBACK = {
-    "msmarco_qwen1024": Path(
-        f"{BBQ_DATA}/nq_quora_c16_rabitq/"
-        "aligned_fp/msmarco_qwen1024.fp32.header4096.fbin"
-    ),
-    "nq_qwen1024": Path(
-        f"{BBQ_DATA}/nq_quora_c16_rabitq/"
-        "aligned_fp/nq_qwen06_1024.fp32.header4096.fbin"
-    ),
-}
-
-
 def selected_result_root(args: argparse.Namespace) -> Path:
     if args.result_root is not None:
         return args.result_root
@@ -124,9 +111,9 @@ def run_fixed_one(
     args: argparse.Namespace,
 ) -> Path:
     dataset = base.DATASETS[dataset_key]
-    fp_sidecar = dataset.fp_sidecar if dataset.fp_sidecar.exists() else FP_FALLBACK[dataset_key]
+    fp_sidecar = dataset.fp_sidecar
     codec, meta = base.codec_paths(dataset_key, method)
-    sidecar = base.SIDECAR_ROOT / dataset_key / f"{dataset_key}.{method}.pages4k"
+    sidecar = base.index_root(dataset_key) / f"{dataset_key}.{method}.pages4k"
     output = output_path(dataset_key, method, rerank_n, args)
     rerank_qd = max(rerank_n, args.fp_rerank_qd)
     if not args.force and complete(
@@ -140,6 +127,7 @@ def run_fixed_one(
         print(f"REUSE {output}", flush=True)
         return output
 
+    base.ensure_bbq_inputs(dataset.registry_key)
     required = (dataset.query, dataset.gt, dataset.graph, fp_sidecar, codec)
     for path in required:
         if not path.exists():

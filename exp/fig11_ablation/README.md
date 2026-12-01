@@ -7,10 +7,20 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
+    ./exp/fig11_ablation/run.sh
+
+It runs, in order:
+
+- `exp/data_prep/prepare.py`
+- `exp/scripts/run_faiss_exact_matched_budget_compare.py`
+- `exp/scripts/--methods`
+- `exp/scripts/symbq1`
 - `exp/scripts/run_msmarco_qwen1024_recall_ablation_t1.py`
 - `exp/scripts/run_msmarco_qwen1024_equal_pool_qd_ablation_t1.py`
+- `exp/scripts/run_msmarco_qwen1024_calibration_analysis.py`
+- `exp/fig11_ablation/plot/regen.sh`
 
 ## Stored results
 

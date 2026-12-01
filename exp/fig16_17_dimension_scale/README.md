@@ -7,20 +7,20 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
+    ./exp/fig16_17_dimension_scale/run.sh
+
+It runs, in order:
+
+- `exp/data_prep/prepare.py`
 - `exp/scripts/run_four_methods_series_t1.py`
-- `exp/scripts/run_nq_qwen_multidim_calibrated_adcbq_tq_t1.py`
-- `exp/scripts/prepare_nq_qwen8_mrl_inputs.py`
-- `exp/scripts/prepare_msmarco_qwen1024_100m_scalability_inputs.py`
-- `exp/scripts/run_qdrant_native_nq_qwen8_mrl_fixed_r_t1.py`
+- `exp/fig16_17_dimension_scale/plot/regen.sh`
 
 ## Stored results
 
 Result files behind the figure:
 
-- `results/alt_qdrant_native_tq1/fixed_r_summary_t1.csv`
-- `results/alt_qdrant_native_tq1/selected_r_by_dimension.csv`
 - `results/msmarco100m/msmarco_qwen1024_v2_100m/summary_t1.csv`
 - `results/msmarco100m/msmarco_qwen1024_v2_10m/summary_t1.csv`
 - `results/msmarco100m/msmarco_qwen1024_v2_50m/summary_t1.csv`
@@ -57,5 +57,5 @@ Result files behind the figure:
 
 ## Notes
 
-- Fig. 16 uses the DiskVecLab TurboQuant arm (`turboquant_tq1`); a Qdrant-native TQ1 fixed-R run is in `results/alt_qdrant_native_tq1/`.
+- Fig. 16 uses the DiskVecLab TurboQuant arm (`turboquant_tq1`).
 - Fig. 17: TurboQuant's best QPS at Recall@10 >= 0.99 is 237 / 457 / 273 at 10M / 50M / 100M. The 105.1 GiB RaBitQ-7bit footprint is `index_bytes` in the 100M summary.

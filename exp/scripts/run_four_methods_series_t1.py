@@ -8,18 +8,21 @@ Methods:
   * RaBitQ 1-bit c16 with official adaptive exact-FP refinement.
   * RaBitQ total-7-bit c16 in RAM.
 
+Inputs are registry datasets (exp/scripts/bbq_data.py, built by exp/data_prep/prepare.py):
+nq_qwen8_mrl<d> for the MRL campaign and msmarco_qwen1024_v2_{10m,50m,100m} for the
+scale campaign.  Indexes are built under $BBQ_DATA/<key>/index/.
+
 The runner is restartable and removes only explicitly owned indexes after a
 complete durable result curve has been written.
 """
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, BBQ_DATA2, CONDA_ROOT
+import bbq_data
 import argparse
 import csv
 import json
 import os
-import subprocess
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -57,18 +60,9 @@ DEFAULT_EFS = (
     512,
     1024,
 )
-DEFAULT_EXTERNAL = Path(
-    f"{BBQ_DATA}/four_methods_scalability_mrl_t1"
-)
-DEFAULT_RESULT = REPO / "experiment/four_methods_scalability_mrl_t1"
-PREPARE_100M = REPO / "experiment/prepare_msmarco_qwen1024_100m_scalability_inputs.py"
-SOURCE_100M = Path(f"{BBQ_DATA2}/qwen100m")
-MSMARCO_EXTERNAL = Path(
-    f"{BBQ_DATA}/msmarco_qwen1024_100m_scalability_t1"
-)
-MSMARCO_PREFIX = MSMARCO_EXTERNAL / "data/msmarco_qwen1024_v2_permuted_prefix.aligned4k.fbin"
-MRL_EXTERNAL = Path(f"{BBQ_DATA}/nq_qwen8_mrl_four_methods_t1")
-MRL_PREPARE = REPO / "experiment/prepare_nq_qwen8_mrl_inputs.py"
+DEFAULT_RESULT = bbq_data.WORK / "four_methods_scalability_mrl_t1"
+MSMARCO_SCALES = (10_000_000, 50_000_000, 100_000_000)
+WORK_SUBDIR = "four_methods_t1"     # per-dataset scratch (TQ work files) under $BBQ_DATA/<key>/index/
 LARGE_FP_CACHE_EVICT_BYTES = 256 * 1024**3
 
 
@@ -100,83 +94,47 @@ def read_csv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
-def run(command: list[str], threads: int) -> None:
-    log("RUN " + " ".join(command))
-    environment = {
-        **os.environ,
-        "OMP_NUM_THREADS": str(threads),
-        "OPENBLAS_NUM_THREADS": "1",
-        "MKL_NUM_THREADS": "1",
-    }
-    subprocess.run(command, cwd=REPO, env=environment, check=True)
-
-
-def msmarco_spec(scale: int, build_threads: int) -> dict[str, object]:
-    if scale not in (10_000_000, 50_000_000, 100_000_000):
-        raise ValueError(f"unsupported MSMARCO scale: {scale}")
-    split_root = (
-        REPO / "experiment/msmarco_qwen1024_100m_scalability_t1/inputs"
-    )
-    run(
-        [
-            f"{CONDA_ROOT}/envs/hnsw/bin/python3.11",
-            str(PREPARE_100M),
-            "--target-rows",
-            str(scale),
-            "--output",
-            str(MSMARCO_PREFIX),
-            "--split-dir",
-            str(split_root),
-            "--threads",
-            str(build_threads),
-            "--reserve-gib",
-            "20",
-        ],
-        build_threads,
-    )
-    tag = f"{scale // 1_000_000}m"
-    index_root = MSMARCO_EXTERNAL / "indexes" / tag
+def dataset_spec(key: str, corpus: str, model: str) -> dict[str, object]:
+    """Registry inputs of one dataset and the owned c16/ADC-BQ indexes of this campaign."""
+    data = bbq_data.require(key)
     return {
-        "key": f"msmarco_qwen1024_v2_{tag}",
-        "corpus": "MSMARCO",
-        "model": f"Qwen3-Embedding-0.6B 1024D ({tag.upper()})",
-        "dim": 1024,
-        "train": str(MSMARCO_PREFIX),
-        "query": str(SOURCE_100M / "insert_exp/queries/queries.fbin"),
-        "gt": str(SOURCE_100M / f"insert_exp/gt/gt_{scale}.ibin"),
-        "fp_sidecar": str(MSMARCO_PREFIX),
-        "adcbq_index": str(index_root / f"{tag}.adcbq.M24.efC200.faiss"),
-        "b1_index": str(index_root / f"{tag}.rabitq_b1_c16.M24.efC200.index"),
-        "b7_index": str(index_root / f"{tag}.rabitq_b7_c16.M24.efC200.index"),
+        "key": key,
+        "corpus": corpus,
+        "model": model,
+        "dim": data.dim,
+        "train": str(data.base),
+        "query": str(data.query),
+        "gt": str(data.gt),
+        # 4 KiB-aligned FP32 copy; the ADC-BQ binary writes it on first use.
+        "fp_sidecar": str(data.aligned),
+        "adcbq_index": str(data.index(f"{key}.adcbq.M24.efC200.faiss")),
+        "b1_index": str(data.index(f"{key}.rabitq_b1_c16.M24.efC200.index")),
+        "b7_index": str(data.index(f"{key}.rabitq_b7_c16.M24.efC200.index")),
         "owned_indexes": True,
-        "scale_rows": scale,
+        "owned_root": str(data.index_dir),
+        "external_root": str(data.index(WORK_SUBDIR)),
+        "calibration_rows": data.calibration_rows,
     }
 
 
-def mrl_specs(build_threads: int) -> list[dict[str, object]]:
-    manifest = MRL_EXTERNAL / "dataset_manifest.json"
-    run(
-        [
-            # Use the runner environment here: its FAISS is linked against
-            # the bundled OpenBLAS.  The hnsw environment resolves a
-            # mixed-version system MKL and fails during larger exact searches.
-            sys.executable,
-            str(MRL_PREPARE),
-            "--output-root",
-            str(MRL_EXTERNAL),
-            "--threads",
-            str(build_threads),
-            "--dims",
-            "256",
-            "512",
-            "1024",
-            "2560",
-            "4096",
-        ],
-        build_threads,
+def msmarco_spec(scale: int) -> dict[str, object]:
+    if scale not in MSMARCO_SCALES:
+        raise ValueError(f"unsupported MSMARCO scale: {scale}")
+    tag = f"{scale // 1_000_000}m"
+    spec = dataset_spec(
+        f"msmarco_qwen1024_v2_{tag}",
+        "MSMARCO",
+        f"Qwen3-Embedding-0.6B 1024D ({tag.upper()})",
     )
-    payload = json.loads(manifest.read_text(encoding="utf-8"))
-    return list(payload["datasets"])
+    spec["scale_rows"] = scale
+    return spec
+
+
+def mrl_specs(dims: list[int]) -> list[dict[str, object]]:
+    return [
+        dataset_spec(f"nq_qwen8_mrl{dim}", "NQ", f"Qwen3-Embedding-8B MRL-{dim}")
+        for dim in dims
+    ]
 
 
 def register(spec: dict[str, object]) -> registry.Dataset:
@@ -197,9 +155,6 @@ def register(spec: dict[str, object]) -> registry.Dataset:
     matrix.registry.DATASETS[dataset.key] = dataset
     matrix.CALIBRATION_ROWS[dataset.key] = int(spec.get("calibration_rows", 1000))
     registry.validate(dataset)
-    fp_sidecar = Path(str(spec["fp_sidecar"]))
-    if not fp_sidecar.is_file():
-        raise FileNotFoundError(fp_sidecar)
     return dataset
 
 
@@ -351,7 +306,6 @@ def run_one(
     spec: dict[str, object],
     *,
     result_base: Path,
-    external_base: Path,
     efs: tuple[int, ...],
     rounds: int,
     pilot_rounds: int,
@@ -374,7 +328,8 @@ def run_one(
     dataset = register(spec)
     fp_sidecar = Path(str(spec["fp_sidecar"]))
     result_root = result_base / dataset.key
-    external_root = external_base / dataset.key
+    external_root = Path(str(spec["external_root"]))
+    external_base = Path(str(spec["owned_root"]))     # every owned index lives below it
     result_root.mkdir(parents=True, exist_ok=True)
     external_root.mkdir(parents=True, exist_ok=True)
     dataset.adcbq_index.parent.mkdir(parents=True, exist_ok=True)
@@ -549,9 +504,12 @@ def main() -> int:
     parser.add_argument("--search-threads", type=int, default=1)
     parser.add_argument("--cpu", type=int, default=39)
     parser.add_argument("--result-root", type=Path, default=DEFAULT_RESULT)
-    parser.add_argument("--external-root", type=Path, default=DEFAULT_EXTERNAL)
     parser.add_argument("--keep-indexes", action="store_true")
-    parser.add_argument("--remove-final-prefix", action="store_true")
+    parser.add_argument(
+        "--remove-final-prefix",
+        action="store_true",
+        help="after the 100M scale, delete its 4 KiB-aligned FP32 copy",
+    )
     args = parser.parse_args()
     if (
         args.rounds < 1
@@ -568,11 +526,10 @@ def main() -> int:
     if args.campaign == "msmarco100m":
         scales = list(dict.fromkeys(args.scales))
         for scale in scales:
-            spec = msmarco_spec(scale, args.build_threads)
+            spec = msmarco_spec(scale)
             summary = run_one(
                 spec,
                 result_base=args.result_root / "msmarco100m",
-                external_base=MSMARCO_EXTERNAL,
                 efs=efs,
                 rounds=args.rounds,
                 pilot_rounds=args.pilot_rounds,
@@ -583,15 +540,13 @@ def main() -> int:
             )
             summaries.append(str(summary))
         if args.remove_final_prefix and scales and max(scales) == 100_000_000:
-            remove_owned(MSMARCO_PREFIX, MSMARCO_EXTERNAL)
+            final = bbq_data.get("msmarco_qwen1024_v2_100m")
+            remove_owned(final.aligned, final.dir)
     else:
-        wanted = set(args.dims)
-        specs = [spec for spec in mrl_specs(args.build_threads) if int(spec["dim"]) in wanted]
-        for spec in specs:
+        for spec in mrl_specs(list(dict.fromkeys(args.dims))):
             summary = run_one(
                 spec,
                 result_base=args.result_root / "nq_mrl",
-                external_base=MRL_EXTERNAL,
                 efs=efs,
                 rounds=args.rounds,
                 pilot_rounds=args.pilot_rounds,

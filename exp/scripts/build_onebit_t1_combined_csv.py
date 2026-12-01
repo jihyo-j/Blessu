@@ -73,7 +73,6 @@ ACTIVE_BACKFILL_DATASETS = {
     "quora_e5mistral4096",
     "nq_e5mistral4096",
 }
-BEIR_BGE = "sieun_dbpedia_entity_bge_large1024_beir400"
 
 FIELDS = (
     "dataset",
@@ -479,8 +478,6 @@ def build(strict: bool) -> tuple[Path, Path]:
                     )
                 elif dataset in ACTIVE_BACKFILL_DATASETS:
                     status = "pending_active_faiss_d8_backfill"
-                elif dataset == BEIR_BGE:
-                    status = "missing_exact_faiss_t1_beir_bge"
                 else:
                     status = "missing"
                 if count == 0:

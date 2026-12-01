@@ -14,7 +14,8 @@ skipped when its CSV already contains all requested efSearch values.
 
 from __future__ import annotations
 
-from bbq_env import ANN_BENCH_DATA, BBQ_DATA, CONDA_ROOT
+from bbq_env import CONDA_ROOT
+import bbq_data
 import argparse
 import csv
 import gc
@@ -35,9 +36,6 @@ RABITQ_BINDING_DIR = REPO / "experiment/rabitq_v051_adaptive_odirect_build/rabit
 ADCBQ_BIN = REPO / "experiment/faiss_fpgraph_packed_asym_bq_hnsw"
 CLUSTER_HELPER = REPO / "experiment/cluster_fbin_ivf256.py"
 CLUSTER_PYTHON = Path(f"{CONDA_ROOT}/bin/python")
-NVME_INDEX_ROOT = Path(
-    f"{BBQ_DATA}/rabitq_v051_ssd_multidataset_indexes"
-)
 RESULT_DIR = REPO / "experiment/v051_ssd_odirect_multidataset"
 FIGURE_DIR = REPO / "experiment/figures/v051_ssd_odirect_multidataset"
 DEFAULT_EFS = [64, 128, 256, 512, 1024]
@@ -59,40 +57,9 @@ class Dataset:
     index_provenance: str = "existing-compatible"
 
 
-OPENAI_ROOT = Path(f"{ANN_BENCH_DATA}/deep_1B/3072/openai")
-QWEN_ROOT = Path(f"{BBQ_DATA}/qwen")
-E5_ROOT = Path(f"{BBQ_DATA}/e5")
-DBP_BGE_ROOT = Path(
-    f"{ANN_BENCH_DATA}/deep_1B/3072/dbpedia-100k/bge"
-)
-MS_BGE_ROOT = Path(f"{ANN_BENCH_DATA}/msmarco/1m/bge_1m")
-QUORA_BENCH_ROOT = Path(
-    f"{BBQ_DATA}/quora_sieun_adcbq_rabitq"
-)
-NQ_BENCH_ROOT = Path(
-    f"{BBQ_DATA}/nq_sieun_adcbq_rabitq"
-)
-JINA_BENCH_ROOT = Path(
-    f"{BBQ_DATA}/jina_sieun_adcbq_rabitq"
-)
-MSCOCO_BENCH_ROOT = Path(
-    f"{BBQ_DATA}/mscoco_sieun_adcbq_rabitq"
-)
-FEVER_BENCH_ROOT = Path(
-    f"{BBQ_DATA}/fever_sieun_adcbq_rabitq"
-)
-
-
 def generated_index(key: str, kind: str, dim: int) -> Path:
-    root = NVME_INDEX_ROOT / key
     suffix = "index" if kind.startswith("rabitq_") else "faiss"
-    path = root / f"{key}.{kind}.d{dim}.M24.efC200.{suffix}"
-    # A generated RaBitQ file with a .faiss suffix is used when the .index file
-    # is absent; new builds use .index.
-    legacy = root / f"{key}.{kind}.d{dim}.M24.efC200.faiss"
-    if suffix == "index" and legacy.exists() and not path.exists():
-        return legacy
-    return path
+    return bbq_data.get(key).index(f"{key}.{kind}.d{dim}.M24.efC200.{suffix}")
 
 
 def ds(
@@ -128,382 +95,12 @@ def add(dataset: Dataset) -> None:
     DATASETS[dataset.key] = dataset
 
 
-def load_extra_datasets_from_manifest() -> None:
-    """Register experiment-local datasets without changing the base matrix.
-
-    The manifest is opt-in through an environment variable, so runs without it
-    use the base registry unchanged.  It serves campaigns whose large converted
-    inputs are created separately from the base matrix.
-    """
-    raw_path = os.environ.get("DISKVECLAB_EXTRA_DATASETS_MANIFEST", "").strip()
-    if not raw_path:
-        return
-    path = Path(raw_path)
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    allow_override = os.environ.get(
-        "DISKVECLAB_ALLOW_DATASET_OVERRIDE", ""
-    ).strip().lower() in {"1", "true", "yes"}
-    for item in payload.get("datasets", []):
-        key = str(item["key"])
-        dim = int(item["dim"])
-        dataset = ds(
-            key,
-            str(item["corpus"]),
-            str(item["model"]),
-            dim,
-            Path(str(item["train"])),
-            Path(str(item["query"])),
-            Path(str(item["gt"])),
-            Path(str(item["b1_index"])),
-            Path(str(item["b7_index"])),
-            Path(str(item["adcbq_index"])),
-        )
-        if key in DATASETS and not allow_override:
-            raise ValueError(f"extra dataset key collides with registry: {key}")
-        add(dataset)
-
-
-# DBpedia OpenAI: the local 999K set is the DBpedia 1M embedding set.
-for dim in (1536, 3072):
-    stem = f"openai-{dim}-1M"
-    rabitq_root = Path(f"{BBQ_DATA}/openai{dim}_bits/rabitq_indexes")
-    adc = (
-        Path(
-            f"{BBQ_DATA}/fpgraph_adcbq_indexes/"
-            "openai-1536-1M.fpgraph_pgbit_binary_hnsw.n999000.d1536.M24.efC200.faiss"
-        )
-        if dim == 1536
-        else None
-    )
-    add(
-        ds(
-            f"dbpedia_openai{dim}",
-            "DBpedia",
-            f"OpenAI-{dim}",
-            dim,
-            OPENAI_ROOT / f"{stem}-train.fbin",
-            OPENAI_ROOT / f"{stem}-query.fbin",
-            OPENAI_ROOT / f"{stem}.ibin",
-            rabitq_root / f"{stem}-rabitq-hnsw-b1-c256-M24-efC200.index",
-            rabitq_root / f"{stem}-rabitq-hnsw-b7-c256-M24-efC200.index",
-            adc,
-        )
-    )
-
-# DBpedia and MSMARCO Qwen.
-for corpus, prefix in (("DBpedia", "dbpedia-entity"), ("MSMARCO", "msmarco-1m")):
-    for dim, tag in ((1024, "qwen06b"), (2560, "qwen4b"), (4096, "qwen8b")):
-        stem = f"{prefix}__vanilla-{tag}"
-        key = f"{corpus.lower()}_qwen{dim}"
-        rabitq_root = QWEN_ROOT / "indexes/rabitq"
-        adc: Path | None = None
-        if corpus == "DBpedia" and dim == 1024:
-            adc = (
-                REPO
-                / "indexes/dbpedia_graph_build_bq_adcbq/"
-                "dbpedia_qwen1024.fp_graph_bq_storage.n1000000.d1024.M24.efC200.faiss"
-            )
-        if corpus == "MSMARCO" and dim == 1024:
-            adc = Path(
-                f"{BBQ_DATA}/msmarco_qwen1024_scale_v014/"
-                "indexes/faiss_adcbq/"
-                "msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw.n1000000.d1024.M24.efC200.faiss"
-            )
-        add(
-            ds(
-                key,
-                corpus,
-                f"Qwen-{dim}",
-                dim,
-                QWEN_ROOT / f"{stem}_train.fbin",
-                QWEN_ROOT / f"{stem}_query.fbin",
-                QWEN_ROOT / f"{stem}_neighbors.ibin",
-                rabitq_root
-                / f"{stem}.rabitq_b1_c256.n1000000.d{dim}.M24.efC200.index",
-                rabitq_root
-                / f"{stem}.rabitq_b7_c256.n1000000.d{dim}.M24.efC200.index",
-                adc,
-            )
-        )
-
-# DBpedia and MSMARCO BGE.
-for corpus in ("DBpedia", "MSMARCO"):
-    for dim in (768, 1024):
-        key = f"{corpus.lower()}_bge{dim}"
-        if corpus == "DBpedia":
-            train = DBP_BGE_ROOT / f"bge-{dim}-100k_train.fbin"
-            query = DBP_BGE_ROOT / f"bge-{dim}-100k_query.fbin"
-            gt = DBP_BGE_ROOT / f"bge-{dim}-100k.ibin"
-            b1 = (
-                REPO
-                / "indexes/dbpedia_v051_rabitq1_adcbq_rerank/"
-                "dbpedia_bge768.rabitq_v051_b1_c256.n99000.d768.M24.efC200.index"
-                if dim == 768
-                else None
-            )
-            b7 = None
-            adc = (
-                REPO
-                / "indexes/dbpedia_graph_build_bq_adcbq/"
-                "dbpedia_bge768.fp_graph_bq_storage.n99000.d768.M24.efC200.faiss"
-                if dim == 768
-                else None
-            )
-        else:
-            train = MS_BGE_ROOT / f"msmarco-bge-{dim}-train.fbin"
-            query = MS_BGE_ROOT / f"msmarco-bge-{dim}-query.fbin"
-            gt = MS_BGE_ROOT / f"msmarco-bge-{dim}-neighbors.ibin"
-            rabitq_root = Path(
-                f"{BBQ_DATA}/rabitq_bge{dim}_indexes"
-            )
-            b1 = rabitq_root / (
-                f"msmarco-bge-{dim}-1M.rabitq_b1_c256.n1000000.d{dim}.M24.efC200.index"
-            )
-            b7 = rabitq_root / (
-                f"msmarco-bge-{dim}-1M.rabitq_b7_c256.n1000000.d{dim}.M24.efC200.index"
-            )
-            adc = Path(
-                f"{BBQ_DATA}/fpgraph_adcbq_indexes/"
-                f"msmarco-bge-{dim}-1M.fpgraph_pgbit_binary_hnsw."
-                f"n1000000.d{dim}.M24.efC200.faiss"
-            )
-        add(ds(key, corpus, f"BGE-{dim}", dim, train, query, gt, b1, b7, adc))
-
-# DBpedia and MSMARCO E5-Mistral (4096D).
-for corpus, prefix in (("DBpedia", "dbpedia-entity"), ("MSMARCO", "msmarco-1m")):
-    stem = f"{prefix}__vanilla-e5mistral"
-    key = f"{corpus.lower()}_e5mistral4096"
-    rabitq_root = E5_ROOT / "indexes/rabitq"
-    add(
-        ds(
-            key,
-            corpus,
-            "E5-Mistral-4096",
-            4096,
-            E5_ROOT / f"{stem}_train.fbin",
-            E5_ROOT / f"{stem}_query.fbin",
-            E5_ROOT / f"{stem}_neighbors.ibin",
-            rabitq_root
-            / f"{stem}.rabitq_b1_c256.n1000000.d4096.M24.efC200.index",
-            rabitq_root
-            / f"{stem}.rabitq_b7_c256.n1000000.d4096.M24.efC200.index",
-            None,
-        )
-    )
-
-# MSMARCO OpenAI text-embedding-3-small (BEIR, 1M; prepare_openai_beir_11methods_inputs.py). The Fig 19 colocation
-# runner uses this entry.
-TE3_SMALL_ROOT = Path(f"{BBQ_DATA}/openai_beir_11methods_t1")
-add(
-    ds(
-        "sieun_msmarco_openai1536",
-        "MSMARCO",
-        "OpenAI text-embedding-3-small",
-        1536,
-        TE3_SMALL_ROOT / "data/sieun_msmarco_openai1536/sieun_msmarco_openai1536.train.fbin",
-        TE3_SMALL_ROOT / "data/sieun_msmarco_openai1536/sieun_msmarco_openai1536.query.fbin",
-        TE3_SMALL_ROOT / "data/sieun_msmarco_openai1536/sieun_msmarco_openai1536.gt100.ibin",
-        None,
-        None,
-        TE3_SMALL_ROOT / "indexes/sieun_msmarco_openai1536/sieun_msmarco_openai1536.adcbq.M24.efC200.faiss",
-    )
-)
-
-# Quora BGE-M3 embeddings.  Both arms contain the same Quora documents
-# and queries; the SYN arm applies an adapter trained on MSMARCO.
-for arm, model in (
-    ("vanilla", "BGE-M3 vanilla"),
-    ("syn", "BGE-M3 SYN (MSMARCO adapter)"),
-):
-    add(
-        ds(
-            f"quora_bge_m3_{arm}",
-            "Quora",
-            model,
-            1024,
-            QUORA_BENCH_ROOT / f"quora_{arm}_train.fbin",
-            QUORA_BENCH_ROOT / f"quora_{arm}_query.fbin",
-            QUORA_BENCH_ROOT / f"quora_{arm}_neighbors_top100.ibin",
-            None,
-            None,
-            None,
-        )
-    )
-
-# Quora Qwen3 embeddings.
-for arm, dim, model in (
-    ("vanilla-qw06", 1024, "Qwen3-Embedding-0.6B"),
-    ("vanilla-qw4", 2560, "Qwen3-Embedding-4B"),
-    ("vanilla-qw8", 4096, "Qwen3-Embedding-8B"),
-):
-    add(
-        ds(
-            f"quora_qwen{dim}",
-            "Quora",
-            model,
-            dim,
-            QUORA_BENCH_ROOT / f"quora_{arm}_train.fbin",
-            QUORA_BENCH_ROOT / f"quora_{arm}_query.fbin",
-            QUORA_BENCH_ROOT / f"quora_{arm}_neighbors_top100.ibin",
-            None,
-            None,
-            None,
-        )
-    )
-
-# Jina v2 base-en embeddings.
-for key, corpus, stem in (
-    ("dbpedia_jina768", "DBpedia", "dbpedia-entity_vanilla-jina"),
-    ("msmarco_jina768", "MSMARCO", "msmarco-1m_vanilla-jina"),
-):
-    add(
-        ds(
-            key,
-            corpus,
-            "Jina-v2-base-en",
-            768,
-            JINA_BENCH_ROOT / f"{stem}_train.fbin",
-            JINA_BENCH_ROOT / f"{stem}_query.fbin",
-            JINA_BENCH_ROOT / f"{stem}_neighbors_top100.ibin",
-            None,
-            None,
-            None,
-        )
-    )
-
-# MSMARCO Jina v4 Matryoshka embeddings.  The prepared fbin files
-# contain the first k components of the 2048D output; every benchmark path
-# normalizes those prefixes before cosine/IP indexing and search.
-for dim in (512, 1024, 2048):
-    stem = f"msmarco-1m_vanilla-jv4-d{dim}"
-    add(
-        ds(
-            f"msmarco_jina_v4_{dim}",
-            "MSMARCO",
-            f"Jina-v4 Matryoshka-{dim}",
-            dim,
-            JINA_BENCH_ROOT / f"{stem}_train.fbin",
-            JINA_BENCH_ROOT / f"{stem}_query.fbin",
-            JINA_BENCH_ROOT / f"{stem}_neighbors_top100.ibin",
-            None,
-            None,
-            None,
-        )
-    )
-
-# Natural Questions BGE-M3 embeddings.  The SYN arm uses the same
-# MSMARCO-trained adapter as the Quora SYN arm.
-for arm, model in (
-    ("vanilla", "BGE-M3 vanilla"),
-    ("syn", "BGE-M3 SYN (MSMARCO adapter)"),
-):
-    add(
-        ds(
-            f"nq_bge_m3_{arm}",
-            "NQ",
-            model,
-            1024,
-            NQ_BENCH_ROOT / f"nq_{arm}_train.fbin",
-            NQ_BENCH_ROOT / f"nq_{arm}_query.fbin",
-            NQ_BENCH_ROOT / f"nq_{arm}_neighbors_top100.ibin",
-            None,
-            None,
-            None,
-        )
-    )
-
-# Natural Questions Qwen3 embeddings.  The 4B-1024 arm is the
-# separately materialized Matryoshka-truncated output from the 2560D model.
-for key, arm, dim, model in (
-    ("nq_qwen06_1024", "vanilla-qw06", 1024, "Qwen3-Embedding-0.6B"),
-    ("nq_qwen4_2560", "vanilla-qw4", 2560, "Qwen3-Embedding-4B"),
-    ("nq_qwen8_4096", "vanilla-qw8", 4096, "Qwen3-Embedding-8B"),
-    (
-        "nq_qwen4_mrl1024",
-        "vanilla-qw4-1024",
-        1024,
-        "Qwen3-Embedding-4B MRL-1024",
-    ),
-):
-    add(
-        ds(
-            key,
-            "NQ",
-            model,
-            dim,
-            NQ_BENCH_ROOT / f"nq_{arm}_train.fbin",
-            NQ_BENCH_ROOT / f"nq_{arm}_query.fbin",
-            NQ_BENCH_ROOT / f"nq_{arm}_neighbors_top100.ibin",
-            None,
-            None,
-            None,
-        )
-    )
-
-# 4096D modern-encoder panel for NQ and Quora.  ``vanilla-nem8``
-# is NVIDIA llama-embed-nemotron-8b and ``vanilla-e5m7`` is the
-# E5-Mistral-7B arm.  The same registry entries are consumed by the calibrated
-# ADC-BQ, RaBitQ, DiskANN, SPANN/PipeANN, and Elasticsearch runners.
-for corpus, prefix, root in (
-    ("NQ", "nq", NQ_BENCH_ROOT),
-    ("Quora", "quora", QUORA_BENCH_ROOT),
-):
-    for suffix, arm, model in (
-        ("nemotron4096", "vanilla-nem8", "NVIDIA Nemotron-8B"),
-        ("e5mistral4096", "vanilla-e5m7", "E5-Mistral-7B"),
-    ):
-        # Nemotron files live with the corpus-specific NQ/Quora panel, while
-        # the E5-Mistral panel is stored under the shared E5 root.
-        data_root = E5_ROOT if suffix == "e5mistral4096" else root
-        add(
-            ds(
-                f"{corpus.lower()}_{suffix}",
-                corpus,
-                model,
-                4096,
-                data_root / f"{prefix}_{arm}_train.fbin",
-                data_root / f"{prefix}_{arm}_query.fbin",
-                data_root / f"{prefix}_{arm}_neighbors_top100.ibin",
-                None,
-                None,
-                None,
-            )
-        )
-
-# MS COCO and FEVER BGE-M3 embeddings.  MS COCO only has a vanilla
-# arm; FEVER also has the MSMARCO-trained SYN adapter arm.
-add(
-    ds(
-        "mscoco_bge_m3_vanilla",
-        "MS COCO",
-        "BGE-M3 vanilla",
-        1024,
-        MSCOCO_BENCH_ROOT / "mscoco_vanilla_train.fbin",
-        MSCOCO_BENCH_ROOT / "mscoco_vanilla_query.fbin",
-        MSCOCO_BENCH_ROOT / "mscoco_vanilla_neighbors_top100.ibin",
-        None,
-        None,
-        None,
-    )
-)
-for arm, model in (
-    ("vanilla", "BGE-M3 vanilla"),
-    ("syn", "BGE-M3 SYN (MSMARCO adapter)"),
-):
-    add(
-        ds(
-            f"fever_bge_m3_{arm}",
-            "FEVER",
-            model,
-            1024,
-            FEVER_BENCH_ROOT / f"fever_{arm}_train.fbin",
-            FEVER_BENCH_ROOT / f"fever_{arm}_query.fbin",
-            FEVER_BENCH_ROOT / f"fever_{arm}_neighbors_top100.ibin",
-            None,
-            None,
-            None,
-        )
-    )
+# Every dataset of the registry (exp/scripts/bbq_data.py); files come from exp/data_prep/prepare.py and indexes are
+# built on first use under $BBQ_DATA/<key>/index.
+for _key, _d in bbq_data.DATASETS.items():
+    if _d.source.get("kind") == "dynamic":
+        continue
+    add(ds(_key, _d.corpus, _d.model, _d.dim, _d.base, _d.query, _d.gt, None, None, None))
 
 
 def matrix_shape(path: Path) -> tuple[int, int]:
@@ -612,7 +209,7 @@ def validate(dataset: Dataset) -> None:
 
 
 def cluster_files(dataset: Dataset) -> tuple[Path, Path]:
-    root = NVME_INDEX_ROOT / dataset.key
+    root = bbq_data.get(dataset.key).index_dir
     return root / "centroids_c256.npy", root / "cluster_ids_c256.npy"
 
 

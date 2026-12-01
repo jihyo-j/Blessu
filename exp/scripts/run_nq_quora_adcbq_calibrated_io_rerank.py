@@ -21,20 +21,17 @@ import math
 from pathlib import Path
 from types import SimpleNamespace
 
+import bbq_data
 import run_adcbq_calibrated_threshold_overlap as calibration
 import run_v051_ssd_odirect_multidataset as base
 
 
-RESULT_ROOT = Path(__file__).resolve().parent / "nq_quora_adcbq_calibrated_io_rerank"
+RESULT_ROOT = Path(__file__).resolve().parents[1] / "experiment/nq_quora_adcbq_calibrated_io_rerank"
 TARGETS = (
     "nq_bge_m3_vanilla",
     "nq_qwen06_1024",
-    "nq_qwen4_2560",
-    "nq_qwen8_4096",
     "quora_bge_m3_vanilla",
     "quora_qwen1024",
-    "quora_qwen2560",
-    "quora_qwen4096",
 )
 EFS = (
     64, 72, 80, 88, 96, 104, 112, 120, 128, 144,
@@ -266,53 +263,46 @@ def run_dataset(
         force=force,
         build_threads=build_threads,
     )
-    sidecar = calibration.ALIGNED_FP_ROOT / f"{dataset.key}.fp32.aligned4k.fbin"
-    sidecar_existed = sidecar.exists()
-    try:
-        for threads in THREADS:
-            args = SimpleNamespace(
-                force=force,
-                fixed_r=FIXED_R,
-                rounds=rounds,
-                search_threads=threads,
-                build_threads=build_threads,
+    sidecar = bbq_data.get(dataset.key).aligned     # bbq_hnsw writes it on first use
+    for threads in THREADS:
+        args = SimpleNamespace(
+            force=force,
+            fixed_r=FIXED_R,
+            rounds=rounds,
+            search_threads=threads,
+            build_threads=build_threads,
+        )
+        variant = f".single_tau_ef{REFERENCE_EF}.t{threads}"
+        for ef in EFS:
+            result_path = calibration.benchmark_policy(
+                dataset,
+                split,
+                ef,
+                "calibrated",
+                tau,
+                sidecar,
+                args,
+                variant,
             )
-            variant = f".single_tau_ef{REFERENCE_EF}.t{threads}"
-            for ef in EFS:
-                result_path = calibration.benchmark_policy(
-                    dataset,
-                    split,
-                    ef,
-                    "calibrated",
-                    tau,
-                    sidecar,
-                    args,
-                    variant,
-                )
-                row = summarize(
-                    dataset,
-                    split,
-                    ef=ef,
-                    threads=threads,
-                    rounds=rounds,
-                    tau=tau,
-                    result_path=result_path,
-                )
-                rows_by_key[(dataset.key, threads, ef)] = row
-                save_progress(list(rows_by_key.values()))
-                print(
-                    f"RESULT {dataset.key} T={threads} ef={ef} "
-                    f"recall={float(row['recall_at_10']):.6f} "
-                    f"qps={float(row['qps']):.2f} "
-                    f"rerank={float(row['rerank_vectors_per_query_mean']):.2f} "
-                    f"pages={float(row['fp_submitted_4k_pages_per_query_mean']):.2f}",
-                    flush=True,
-                )
-    finally:
-        if not sidecar_existed and sidecar.exists():
-            size = sidecar.stat().st_size
-            sidecar.unlink()
-            print(f"REMOVED transient sidecar bytes={size}: {sidecar}", flush=True)
+            row = summarize(
+                dataset,
+                split,
+                ef=ef,
+                threads=threads,
+                rounds=rounds,
+                tau=tau,
+                result_path=result_path,
+            )
+            rows_by_key[(dataset.key, threads, ef)] = row
+            save_progress(list(rows_by_key.values()))
+            print(
+                f"RESULT {dataset.key} T={threads} ef={ef} "
+                f"recall={float(row['recall_at_10']):.6f} "
+                f"qps={float(row['qps']):.2f} "
+                f"rerank={float(row['rerank_vectors_per_query_mean']):.2f} "
+                f"pages={float(row['fp_submitted_4k_pages_per_query_mean']):.2f}",
+                flush=True,
+            )
 
 
 def main() -> None:
@@ -326,7 +316,6 @@ def main() -> None:
         parser.error("rounds and build-threads must be positive")
 
     calibration.ensure_binary()
-    calibration.ALIGNED_FP_ROOT.mkdir(parents=True, exist_ok=True)
     RESULT_ROOT.mkdir(parents=True, exist_ok=True)
     (RESULT_ROOT / "complete.json").unlink(missing_ok=True)
     rows_by_key: dict[tuple[str, int, int], dict[str, object]] = {}

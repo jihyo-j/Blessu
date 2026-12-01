@@ -4,11 +4,9 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 R=../results
-# GT=gtfix (default): MS MARCO Qwen-1024 recall re-scored against the corrected exact GT (2026-11-28); QPS/pages unchanged.
-GT=${GT:-gtfix}; S=; [[ $GT == gtfix ]] && S=.gtfix
 # update_recall-qps_full16.py reads every panel range from ONE panels file, so the Fig 20 (a-h) and Fig 9 (i-p)
 # panel files are joined for the run and split again afterwards. Markers/curves follow the builder docstring
-# (Pareto frontier, monotone trend); the measured values themselves are in $R/recall_qps_all_latest_t1.csv.
+# (Pareto frontier, monotone trend); the measured values themselves are in $R/recall_qps_as_printed_t1.csv.
 tmp=$(mktemp -d); trap "rm -rf $tmp" EXIT
 python3 - "$tmp" <<PY
 import re, sys
@@ -17,13 +15,13 @@ open(sys.argv[1] + "/md_head.gp", "w").write(re.split(r"(?m)^(?=# \\([a-p]\\)\\n
 parts = [p for p in re.split(r"(?m)^(?=# \\([a-p]\\)\\n)", d) if re.match(r"# \\([i-p]\\)\\n", p)]
 open("recall-qps_main_panels.gp", "w").write(m.rstrip("\\n") + "\\n\\n" + "".join(parts))
 PY
-# The paper figure was drawn from recall_qps_as_printed_t1.csv; recall_qps_all_latest_t1.csv is the later table in
-# which 4 curves were re-measured with 20 points (see README). Pass that file instead to draw the rerun.
+# The paper figure is drawn from recall_qps_as_printed_t1.csv.
 # BBQ fixed-R: every (efSearch, R) point of the fixed-R sweep; the builder keeps their Pareto frontier
 FIX=$R/bbq_fixed_r_pareto_t1.csv
-python3 - "$FIX" <<'PY2'
+FIXED_R_SUMMARY=${FIXED_R_SUMMARY:-../../experiment/adcbq_fixed_r_pareto_t1/summary_t1.csv}
+[[ -f "$FIXED_R_SUMMARY" ]] && python3 - "$FIX" "$FIXED_R_SUMMARY" <<'PY2'
 import csv, sys
-src = "/home/jihyo/workspace/RaBitQ-Library/experiment/adcbq_fixed_r_pareto_t1/summary_t1.csv"
+src = sys.argv[2]
 rows = [r for r in csv.DictReader(open(src)) if r["policy"] == "fixed"]
 with open(sys.argv[1], "w", newline="") as f:
     w = csv.DictWriter(f, fieldnames=["dataset", "method", "search_threads", "search_parameter", "search_parameter_value",
@@ -35,7 +33,7 @@ with open(sys.argv[1], "w", newline="") as f:
                         recall_at_10=r["recall_at_10"], qps=r["qps"], fp_vectors_per_query=r["fp_vectors_per_query"],
                         fp_4k_pages_per_query=r["fp_4k_pages_per_query"], raw_csv=r["raw_csv"]))
 PY2
-python3 update_recall-qps_full16.py ${CSV:-$R/recall_qps_as_printed_t1$S.csv} $FIX
+python3 update_recall-qps_full16.py ${CSV:-$R/recall_qps_as_printed_t1.csv} $FIX
 python3 - "$tmp" <<PY
 import re, sys
 c = open("recall-qps_main_panels.gp").read()

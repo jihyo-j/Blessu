@@ -1,13 +1,25 @@
 #!/usr/bin/env python3
-"""Restartable OpenAI/BGE BEIR main experiment with 12 methods."""
+"""Restartable OpenAI text-embedding-3-small BEIR main experiment with 12 methods (T=1).
+
+The stored tables come from two runs: the default datasets (MS MARCO, DBpedia) into
+experiment/openai_beir_11methods_t1, and ``--datasets sieun_quora_openai1536 sieun_nq_openai1536
+--result-root experiment/openai_nq_quora_12methods_t1``.
+
+Inputs are the registry datasets sieun_{msmarco,dbpedia_entity,quora,nq}_openai1536 (exp/data_prep/prepare.py).
+``dataset_spec(key)`` describes a registry dataset in the form the four-method runner and the campaign runners take;
+``ensure_aligned(key)`` writes its 4 KiB-aligned copy (bbq_data ``aligned``) when absent.
+"""
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, CONDA_ROOT
+from bbq_env import CONDA_ROOT
+import bbq_data
 import argparse
 import json
 import os
 import shlex
+import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -17,9 +29,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 EXPERIMENT = REPO / "experiment"
 RESULT_ROOT = EXPERIMENT / "openai_beir_11methods_t1"
-EXTERNAL_ROOT = Path(f"{BBQ_DATA}/openai_beir_11methods_t1")
-MANIFEST = EXTERNAL_ROOT / "dataset_manifest.json"
-PREPARE = EXPERIMENT / "prepare_openai_beir_11methods_inputs.py"
+MANIFEST = RESULT_ROOT / "dataset_manifest.json"
 HNSW_PYTHON = Path(f"{CONDA_ROOT}/envs/rabitq-cfr/bin/python")
 RABITQ_PYTHON = Path(f"{CONDA_ROOT}/envs/rabitq-cfr/bin/python")
 # The vendored Elasticsearch bulk serializer contains a CPython 3.12 orjson
@@ -31,8 +41,85 @@ EFS = (
     64, 72, 80, 88, 96, 104, 112, 120, 128, 144,
     160, 176, 192, 208, 224, 240, 256, 320, 512, 1024,
 )
+OPENAI_KEYS = (
+    "sieun_msmarco_openai1536",
+    "sieun_dbpedia_entity_openai1536",
+    "sieun_quora_openai1536",
+    "sieun_nq_openai1536",
+)
 ONEBIT_ROOT = EXPERIMENT / "onebit_disk_baselines_t1"
 ONEBIT_STATUS = ONEBIT_ROOT / "campaign_status.json"
+PAGE_BYTES = 4096
+
+
+def fbin_shape(path: Path) -> tuple[int, int]:
+    with path.open("rb") as handle:
+        return struct.unpack("<ii", handle.read(8))
+
+
+def ensure_aligned(key: str) -> Path:
+    """The dataset's 4 KiB-aligned FP32 copy: a 4096-byte header (rows, dim), then the rows of base.fbin."""
+    ds = bbq_data.require(key)
+    path = ds.aligned
+    rows, dim = fbin_shape(ds.base)
+    if path.is_file() and path.stat().st_size == PAGE_BYTES + rows * dim * 4 and fbin_shape(path) == (rows, dim):
+        return path
+    temporary = path.with_name(f"{path.name}.tmp.{os.getpid()}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with ds.base.open("rb") as source, temporary.open("wb") as target:
+            target.write(source.read(8) + bytes(PAGE_BYTES - 8))
+            shutil.copyfileobj(source, target, 16 * 1024 * 1024)
+        if temporary.stat().st_size != PAGE_BYTES + rows * dim * 4:
+            raise RuntimeError(f"short copy of {ds.base}")
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    print(f"WROTE aligned FP copy {path}", flush=True)
+    return path
+
+
+def c16_index(key: str, bits: int) -> Path:
+    """RaBitQ C16 HNSW index of a registry dataset (same name as run_nq_quora_c16_rabitq.index_path)."""
+    ds = bbq_data.get(key)
+    rows, dim = fbin_shape(ds.base)
+    return ds.index(f"{key}.rabitq_b{bits}_c16.n{rows}.d{dim}.M24.efC200.index")
+
+
+def dataset_spec(key: str) -> dict[str, object]:
+    """A registry dataset in the form taken by run_four_methods_series_t1.run_one and the campaign runners."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import run_v051_ssd_odirect_multidataset as registry
+
+    ds = bbq_data.require(key)
+    nb, dim = fbin_shape(ds.base)
+    nq, _ = fbin_shape(ds.query)
+    return {
+        "key": key,
+        "corpus": ds.corpus,
+        "model": ds.model,
+        "dim": dim,
+        "nb": nb,
+        "nq": nq,
+        "calibration_rows": ds.calibration_rows,
+        "train": str(ds.base),
+        "query": str(ds.query),
+        "gt": str(ds.gt),
+        "fp_sidecar": str(ensure_aligned(key)),
+        "adcbq_index": str(registry.DATASETS[key].adcbq_index),
+        "b1_index": str(c16_index(key, 1)),
+        "b7_index": str(c16_index(key, 7)),
+        "owned_indexes": True,
+    }
+
+
+def write_manifest(path: Path, specs: list[dict[str, object]]) -> None:
+    """Record the datasets of a campaign (read by the table builders); every path is a registry path."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps({"format": "registry-datasets-v1", "datasets": specs}, indent=2) + "\n",
+                         encoding="utf-8")
+    os.replace(temporary, path)
 
 
 def now() -> str:
@@ -84,16 +171,8 @@ class Campaign:
         self.mark(phase)
 
     def environment(self) -> dict[str, str]:
-        if not MANIFEST.is_file():
-            raise FileNotFoundError(MANIFEST)
-        payload = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        available = {str(item["key"]) for item in payload["datasets"]}
-        missing = set(self.selected_keys) - available
-        if missing:
-            raise RuntimeError(f"selected datasets missing from manifest: {sorted(missing)}")
         return {
             **os.environ,
-            "DISKVECLAB_EXTRA_DATASETS_MANIFEST": str(MANIFEST),
             "DISKVECLAB_DATASETS": ",".join(self.selected_keys),
             "DISKVECLAB_RESULT_ROOT": str(RESULT_ROOT / "native_matrix"),
             "OMP_NUM_THREADS": "1",
@@ -129,20 +208,9 @@ class Campaign:
         print(f"[{now()}] DONE {phase}", flush=True)
 
     def prepare(self) -> None:
-        if self.args.skip_prepare:
-            self.environment()
-            if not self.complete("prepare_inputs_and_exact_gt"):
-                self.state["reused_input_manifest"] = str(MANIFEST)
-                self.mark("prepare_inputs_and_exact_gt")
-            return
-        self.run(
-            "prepare_inputs_and_exact_gt",
-            [
-                str(HNSW_PYTHON), str(PREPARE),
-                "--output-root", str(EXTERNAL_ROOT),
-                "--threads", str(self.args.build_threads),
-            ],
-        )
+        """Describe the selected registry datasets (and write their aligned copies) in MANIFEST."""
+        self.specs = [dataset_spec(key) for key in self.selected_keys]
+        write_manifest(MANIFEST, self.specs)
 
     def four_methods(self) -> None:
         phase = "adcbq_turboquant_rabitq1_rabitq7"
@@ -153,14 +221,11 @@ class Campaign:
         os.environ.update(self.environment())
         import run_four_methods_series_t1 as four
 
-        payload = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        for spec in payload["datasets"]:
-            if str(spec["key"]) not in self.selected_keys:
-                continue
+        for spec in self.specs:
             four.run_one(
                 dict(spec),
                 result_base=RESULT_ROOT / "four_methods",
-                external_base=EXTERNAL_ROOT,
+                external_base=bbq_data.DATA,
                 efs=EFS,
                 rounds=self.args.rounds,
                 pilot_rounds=self.args.pilot_rounds,
@@ -172,33 +237,7 @@ class Campaign:
             for name in ("b1_index", "b7_index"):
                 path = Path(str(spec[name]))
                 if path.is_file():
-                    four.remove_owned(path, EXTERNAL_ROOT)
-        self.mark(phase)
-
-    def cleanup_shared_graphs(self) -> None:
-        phase = "cleanup_shared_adcbq_graphs"
-        if self.complete(phase):
-            return
-        payload = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        for spec in payload["datasets"]:
-            if str(spec["key"]) not in self.selected_keys:
-                continue
-            path = Path(str(spec["adcbq_index"]))
-            resolved = path.resolve()
-            if EXTERNAL_ROOT.resolve() not in resolved.parents:
-                raise RuntimeError(f"refusing cleanup outside OpenAI root: {resolved}")
-            if path.is_file():
-                size = path.stat().st_size
-                path.unlink()
-                print(f"REMOVED shared graph bytes={size}: {path}", flush=True)
-            sidecar = Path(str(spec["fp_sidecar"]))
-            resolved_sidecar = sidecar.resolve()
-            if EXTERNAL_ROOT.resolve() not in resolved_sidecar.parents:
-                raise RuntimeError(f"refusing sidecar cleanup outside OpenAI root: {resolved_sidecar}")
-            if sidecar.is_file() and sidecar != Path(str(spec["train"])):
-                size = sidecar.stat().st_size
-                sidecar.unlink()
-                print(f"REMOVED completed FP sidecar bytes={size}: {sidecar}", flush=True)
+                    four.remove_owned(path, bbq_data.DATA)
         self.mark(phase)
 
     def native_methods(self) -> None:
@@ -214,11 +253,9 @@ class Campaign:
                 "--build-threads", str(self.args.build_threads),
                 "--cpu", str(self.args.cpu),
                 "--result-root", str(RESULT_ROOT / "faiss_pq_opq_calibrated"),
-                "--external-root", str(EXTERNAL_ROOT / "faiss_pq_opq_work"),
             ],
             env,
         )
-        self.cleanup_shared_graphs()
         onebit_complete = False
         onebit_status = (
             ONEBIT_ROOT / "segments" / f"{self.args.onebit_segment_name}.json"
@@ -252,7 +289,6 @@ class Campaign:
                     "--rounds", str(self.args.rounds),
                     "--build-threads", str(self.args.build_threads),
                     "--pq-code-budget", "one-bit",
-                    "--external-root", str(EXTERNAL_ROOT / "diskann_onebit_work"),
                 ],
                 env,
             )
@@ -264,7 +300,6 @@ class Campaign:
             "--search-threads", "1",
             "--heldout-matrix",
             "--result-root", str(RESULT_ROOT / "spann"),
-            "--external-root", str(EXTERNAL_ROOT / "spann_work"),
         ]
         for key in keys:
             spann_command.extend(("--dataset", key))
@@ -285,7 +320,6 @@ class Campaign:
             "--search-threads", "1",
             "--heldout-matrix",
             "--result-root", str(RESULT_ROOT / "pipeann_rabitq"),
-            "--external-root", str(EXTERNAL_ROOT / "pipeann_rabitq_work"),
         ]
         for key in keys:
             pipeann_command.extend(("--dataset", key))
@@ -307,7 +341,6 @@ class Campaign:
             "--heldout-matrix",
             "--cleanup-after-search",
             "--result-root", str(RESULT_ROOT / "elasticsearch_bbq"),
-            "--external-root", str(EXTERNAL_ROOT / "elasticsearch_bbq"),
         ]
         for key in keys:
             elastic_command.extend(("--dataset", key))
@@ -343,19 +376,17 @@ class Campaign:
 
 
 def main() -> int:
-    global RESULT_ROOT, EXTERNAL_ROOT, MANIFEST
+    global RESULT_ROOT, MANIFEST
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--pilot-rounds", type=int, default=1)
     parser.add_argument("--build-threads", type=int, default=24)
     parser.add_argument("--cpu", type=int, default=39)
     parser.add_argument("--result-root", type=Path, default=RESULT_ROOT)
-    parser.add_argument("--external-root", type=Path, default=EXTERNAL_ROOT)
-    parser.add_argument("--manifest", type=Path, default=MANIFEST)
-    parser.add_argument("--skip-prepare", action="store_true")
     parser.add_argument(
         "--datasets",
         nargs="+",
+        choices=OPENAI_KEYS,
         default=[
             "sieun_msmarco_openai1536",
             "sieun_dbpedia_entity_openai1536",
@@ -369,8 +400,7 @@ def main() -> int:
     if min(args.rounds, args.pilot_rounds, args.build_threads, args.cpu) < 1:
         parser.error("numeric arguments must be positive")
     RESULT_ROOT = args.result_root.resolve()
-    EXTERNAL_ROOT = args.external_root.resolve()
-    MANIFEST = args.manifest.resolve()
+    MANIFEST = RESULT_ROOT / "dataset_manifest.json"
     Campaign(args).execute()
     return 0
 

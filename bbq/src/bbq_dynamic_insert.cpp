@@ -75,19 +75,20 @@ const char* dynamic_graph_add_mode_name(DynamicGraphAddMode mode) {
     throw std::runtime_error("invalid dynamic graph add mode");
 }
 
-// Default inputs live under $BBQ_DATA2 (exp/DATA.md); each can be overridden on the command line.
-std::string data2_path(const char* rel) {
-    const char* root = std::getenv("BBQ_DATA2");
+// Default inputs are the registry files under $BBQ_DATA (exp/DATA.md); each can be overridden on the command line.
+// The Fig 18 runners pass every path explicitly.
+std::string data_path(const char* rel) {
+    const char* root = std::getenv("BBQ_DATA");
     return std::string(root && *root ? root : "data") + "/" + rel;
 }
 
 struct DynamicArgs {
     std::string dataset = "msmarco-qwen1024-1m-to-5m";
-    std::string base_train = data2_path("msmarco-qwen1024/msmarco-1m_base.fbin");
-    std::string larger_train = data2_path("msmarco-qwen1024/msmarco-5m_base.fbin");
-    std::string query = data2_path("msmarco-qwen1024/msmarco-5m_query.fbin");
+    std::string base_train = data_path("msmarco_qwen1024/base.fbin");
+    std::string larger_train;   // --larger-train: the base rows followed by the inserted rows
+    std::string query = data_path("msmarco_qwen1024_dynamic_101m/query.fbin");
     std::string calibration_query;
-    std::string base_gt = data2_path("msmarco-qwen1024/msmarco-1m_gt.ibin");
+    std::string base_gt = data_path("msmarco_qwen1024_dynamic_101m/gt.ibin");
     std::string base_to_larger_ids;
     std::string selected_ids;
     std::string gt_dir;
@@ -2620,6 +2621,9 @@ int main(int argc, char** argv) {
         std::unique_ptr<FbinMmap> larger_file;
         std::unique_ptr<DynamicRowSource> larger_source_owner;
         if (args.insert_emb_root.empty()) {
+            if (args.larger_train.empty()) {
+                throw std::runtime_error("--larger-train (or --insert-emb-root) is required");
+            }
             larger_file = std::make_unique<FbinMmap>(args.larger_train);
             larger_source_owner =
                     std::make_unique<DynamicFbinRowSource>(*larger_file);

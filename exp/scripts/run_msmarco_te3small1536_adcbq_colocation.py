@@ -8,7 +8,7 @@ existing batch-cache QD16 implementation. RaBitQ is intentionally absent.
 """
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import collections
 from dataclasses import replace
@@ -28,16 +28,17 @@ import run_nq_qwen_multidim_calibrated_adcbq_tq_t1 as per_ef
 import run_msmarco_page4k_ef256_qps_rerun as search
 
 REPO = Path(__file__).resolve().parents[1]
-ROOT = REPO / "experiment/msmarco_te3small1536_adcbq_colocation_ef256_t24"
-EXTERNAL = Path(f"{BBQ_DATA}/msmarco_te3small1536_adcbq_colocation_ef256_t24")
+ROOT = bbq_data.WORK / "msmarco_te3small1536_adcbq_colocation_ef256_t24"
 KEY = "sieun_msmarco_openai1536"
+DATA = bbq_data.get(KEY)
+EXTERNAL = DATA.index("adcbq_colocation_ef256_t24")   # graph, paged layouts and the shared colocation map
 EF = 256
 THREADS = 24
 PAGES = (4096, 8192, 16384)
 RATIOS = (0.10, 0.25, 0.50, 0.75)
 LAYOUTS = ("baseline", "coloc")
 TRIALS = (0, 1, 2, 3)  # Discard trial zero; use three fresh measured processes.
-SIDE = EXTERNAL / "fp32.header4096.fbin"
+SIDE = DATA.aligned
 MAP = EXTERNAL / "layouts/shared.ldg20.p64.map"
 STATUS = ROOT / "status.json"
 base = search.base
@@ -54,13 +55,12 @@ def status(stage: str, **extra: object) -> None:
 
 
 def dataset():
-    manifest = REPO / "experiment/full16_12methods_t24/dataset_manifest.json"
-    spec = next(x for x in json.loads(os.path.expandvars(manifest.read_text()))["datasets"] if x["key"] == KEY)
-    assert spec["model"] == "OpenAI text-embedding-3-small" and int(spec["dim"]) == 1536
+    spec = bbq_data.require(KEY)
+    assert spec.model == "OpenAI text-embedding-3-small" and spec.dim == 1536
     item = replace(base.datasets_base.DATASETS[KEY],
-                   key=KEY, corpus=spec["corpus"], model=spec["model"],
+                   key=KEY, corpus=spec.corpus, model=spec.model,
                    title="MSMARCO text-embedding-3-small 1536D",
-                   train=Path(spec["train"]), query=Path(spec["query"]), gt=Path(spec["gt"]),
+                   train=spec.base, query=spec.query, gt=spec.gt,
                    adcbq_index=EXTERNAL / "indexes" / f"{KEY}.adcbq.M24.efC200.faiss",
                    b1_index=EXTERNAL / "unused.rabitq_b1.index", b7_index=EXTERNAL / "unused.rabitq_b7.index",
                    index_provenance="fresh graph for text-embedding-3-small colocation")

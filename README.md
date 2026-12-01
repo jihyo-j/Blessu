@@ -24,6 +24,10 @@ make faiss     # fetch and build upstream FAISS 46def469 (AVX2) into third_party
                # needs OpenBLAS: `apt install libopenblas-dev`, or first `export BLAS_LIB=<dir holding libopenblas.so>`
 make test      # AVX-512 sign-packing unit test
 make smoke     # ~1 min, no dataset needed: build BBQ, search, calibrate tau, serve with R(q), then read FP32 from SSD
+
+make workspace # build the runners' binaries and the compared systems' dependencies into exp/experiment/
+make data      # download the cited corpora (BEIR, ANN-Benchmarks, MS MARCO v2.1), encode them, write $BBQ_DATA (exp/DATA.md)
+make reproduce # re-run every experiment: exp/<figure>/run.sh, one per figure
 ```
 
 `make smoke` runs the whole BBQ path on a 20k-vector synthetic corpus and prints, for example:
@@ -50,7 +54,8 @@ The graph is built with 8 threads, so recall and mean R(q) can differ slightly b
 ## Paper -> experiment
 
 [`exp/MATRIX.md`](exp/MATRIX.md) maps each figure, table and text result to a directory under `exp/`. Each
-directory's README names the runner scripts, the stored result files and the claims checked against them.
+directory has a `run.sh` that re-runs it, and a README naming the runner scripts, the stored result files and the claims
+checked against them.
 [`exp/README.md`](exp/README.md) describes the three levels of reproduction (check numbers, re-draw figures, re-run),
 and [`exp/DATA.md`](exp/DATA.md) the datasets, which are not part of the repository, with the
 [references](exp/DATA.md#references) for every corpus and encoder.
@@ -63,6 +68,7 @@ and [`exp/DATA.md`](exp/DATA.md) the datasets, which are not part of the reposit
 | `make plots` | gnuplot >= 5.4 with the Liberation Sans font, python3 with numpy |
 | `make faiss` | git, cmake >= 3.24, OpenMP, OpenBLAS (Ubuntu: `apt install libopenblas-dev`; or set `BLAS_LIB` to a directory holding `libopenblas`) |
 | `make test`, `make smoke` | Linux, g++ >= 11, liburing (`liburing-dev`), an AVX-512 CPU, python3 with numpy |
+| `make data` | the conda env of `exp/envs/encode.yml`, a GPU for the Hugging Face encoders, `OPENAI_API_KEY` for the text-embedding-3 rows |
 | Re-running the paper's experiments | the testbed and datasets described in `exp/README.md` and `exp/DATA.md` |
 
 If `make faiss` stops at the CMake step with `Could NOT find BLAS (missing: BLAS_LIBRARIES)`, OpenBLAS is not on the
@@ -79,4 +85,4 @@ Keep `BLAS_LIB` exported for `make bbq`, `make test`, `make smoke` and `make wor
 and records it in the binaries' rpath.
 
 All locations (FAISS, compared systems, datasets) are set in [`exp/env.sh`](exp/env.sh) and default to `third_party/`
-and `data/` inside the repository; export a variable before `source exp/env.sh` to override it.
+and `data/` inside the repository; export a variable (e.g. `BBQ_DATA`) before `source exp/env.sh` to override it.

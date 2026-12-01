@@ -3,9 +3,8 @@
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
-from pathlib import Path
 from types import SimpleNamespace
 
 import diskveclab_full_matrix as matrix
@@ -17,7 +16,7 @@ DEFAULT_EFS = (
     192, 224, 256, 288, 320, 384, 448, 512, 768, 1024,
 )
 
-NVME_ROOT = Path(BBQ_DATA).resolve()
+NVME_ROOT = bbq_data.DATA.resolve()   # the b7 index lives in $BBQ_DATA/<key>/index
 
 
 def cleanup_b7_index(dataset: object) -> None:

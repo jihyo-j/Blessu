@@ -15,7 +15,7 @@ disjoint calibration split by run_diskveclab_full_matrix_adcbq_pool_top10_per_ef
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import json
@@ -23,6 +23,8 @@ import os
 import statistics
 import subprocess
 from pathlib import Path
+
+import run_faiss_hnsw_bq_budget_paged_codes as paged
 
 
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib-msmarco-recall-ablation")
@@ -36,33 +38,18 @@ ADCBQ_BINARY = (
 )
 SYMBQ_BINARY = REPO / "experiment/faiss_hnsw_bq_budget_paged_codes"
 
-TRAIN = Path(
-    f"{BBQ_DATA}/qwen/"
-    "msmarco-1m__vanilla-qwen06b_train.fbin"
-)
-GRAPH = Path(
-    f"{BBQ_DATA}/msmarco_qwen1024_scale_v014/"
-    "indexes/faiss_adcbq/"
-    "msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw."
-    "n1000000.d1024.M24.efC200.faiss"
-)
-SYMBQ_CODEC = Path(
-    f"{BBQ_DATA}/"
-    "faiss_exact_matched_budget_compare_results/indexes/"
-    "msmarco_qwen1024/msmarco_qwen1024.symbq1.faiss"
-)
-FP_SIDECAR = Path(
-    f"{BBQ_DATA}/nq_quora_c16_rabitq/"
-    "aligned_fp/msmarco_qwen1024.fp32.header4096.fbin"
-)
-SPLIT_ROOT = (
-    REPO
-    / "experiment/calibrated_adcbq_ivf_vs_rabitq_ssd/splits/msmarco_qwen1024"
-)
-CAL_QUERY = SPLIT_ROOT / "seed11.cal1000.test5980.cal.query.fbin"
-CAL_GT = SPLIT_ROOT / "seed11.cal1000.test5980.cal.gt.ibin"
-TEST_QUERY = SPLIT_ROOT / "seed11.cal1000.test5980.test.query.fbin"
-TEST_GT = SPLIT_ROOT / "seed11.cal1000.test5980.test.gt.ibin"
+DATASET = "msmarco_qwen1024"
+TRAIN = bbq_data.get(DATASET).base
+# the common FP-built M=24/efC=200 graph and the 4 KiB-aligned FP32 copy (ensure_inputs builds both)
+GRAPH = paged.registry.DATASETS[DATASET].adcbq_index
+FP_SIDECAR = bbq_data.get(DATASET).aligned
+# Sym-BQ codec of run_faiss_exact_matched_budget_compare.py (--datasets msmarco_qwen1024 --methods symbq1)
+SYMBQ_CODEC = paged.codec_paths(DATASET, "symbq1")[0]
+SPLIT = bbq_data.get(DATASET).split(1000)      # seed 11: 1,000 calibration + 5,980 test queries
+CAL_QUERY = SPLIT.cal_query
+CAL_GT = SPLIT.cal_gt
+TEST_QUERY = SPLIT.test_query
+TEST_GT = SPLIT.test_gt
 CALIBRATION_ROOT = (
     REPO
     / "experiment/diskveclab_full_matrix/"
@@ -108,6 +95,16 @@ def run(command: list[str], cpu: int) -> None:
         },
         check=True,
     )
+
+
+def ensure_inputs() -> None:
+    paged.ensure_bbq_inputs(DATASET)
+    paged.compile_binary()
+    if not SYMBQ_CODEC.is_file():
+        raise FileNotFoundError(
+            f"{SYMBQ_CODEC}: run run_faiss_exact_matched_budget_compare.py "
+            "--datasets msmarco_qwen1024 --methods symbq1"
+        )
 
 
 def validate_inputs(efs: list[int]) -> None:
@@ -668,6 +665,7 @@ def main() -> int:
     if args.rounds < 1 or args.max_queries < 0:
         parser.error("rounds must be positive and max-queries nonnegative")
     # Static files must exist before missing calibration points can be fit.
+    ensure_inputs()
     validate_inputs([ef for ef in efs if (CALIBRATION_ROOT / f"pool_top10_target99.ef{ef}.json").is_file()])
     fit_missing_calibrations(efs, args.cpu)
     validate_inputs(efs)

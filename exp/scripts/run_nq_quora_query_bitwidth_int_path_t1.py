@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-EXPERIMENT = Path(__file__).resolve().parent
+EXPERIMENT = Path(__file__).resolve().parents[1] / "experiment"   # runner layout of `make workspace`
 sys.path.insert(0, str(EXPERIMENT))
 
 import run_nq_quora_query_bitwidth_sweep_t1 as sweep  # noqa: E402  (re-execs under python3.11)
@@ -97,8 +97,11 @@ def main() -> None:
     dataset_map = sweep.datasets()
     summaries: list[dict[str, object]] = []
     per_query: list[dict[str, object]] = []
+    import run_faiss_hnsw_bq_budget_paged_codes as paged
+
     for key in args.datasets:
         dataset = dataset_map[key]
+        paged.ensure_bbq_inputs(key, aligned=False)     # common graph, built unpinned
         for bits in BITS:
             CURRENT_BITS["bits"] = bits
             print(f"INT-PATH SWEEP {key} {sweep.bit_label(bits)}", flush=True)

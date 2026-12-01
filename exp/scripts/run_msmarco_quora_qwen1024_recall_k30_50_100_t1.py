@@ -22,7 +22,7 @@ restartable: complete raw files are reused unless --force is supplied.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import json
@@ -33,7 +33,6 @@ import struct
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -57,8 +56,6 @@ from _rabitqlib import HnswIndex  # type: ignore  # noqa: E402
 RESULT_ROOT = REPO / "experiment/nq_msmarco_qwen1024_recall_k30_50_100_t1"
 FIGURE_ROOT = REPO / "experiment/figures/nq_msmarco_qwen1024_recall_k30_50_100_t1"
 RAW_ROOT = RESULT_ROOT / "raw"
-SPLIT_ROOT = RESULT_ROOT / "splits"
-TQ_INDEX_ROOT = RESULT_ROOT / "tq_indexes"
 SUMMARY_CSV = RESULT_ROOT / "nq_msmarco_qwen1024_recall_k30_50_100_t1.csv"
 ADC_PROTOCOL = "per-ef-pool-topk-split-conformal"
 ADC_RAW_NAME = "adc_per_ef_pool_topk_target99"
@@ -71,40 +68,10 @@ TQ_TARGET_RECALL = 0.99
 TQ_PARETO_EFS = (32, 48, 64, 80, 96, 128, 160, 192, 256, 320, 384, 512, 768, 1024)
 ADC_TARGET_COVERAGE = 0.99
 PAGE_BYTES = 4096
-ALIGNED_FP_ROOT = Path(f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp")
-MSMARCO_TOP100_GT = (
-    REPO
-    / "experiment/msmarco_quora_qwen1024_recall_k30_50_100_t1/"
-    "msmarco_qwen1024_exact_top100.ibin"
-)
 ADC_BIN = REPO / "experiment/adcbq_optimized/faiss_adcbq_hnsw_same_pool_calibration"
 
-RABITQ_INDEXES = {
-    "nq_qwen06_1024": Path(
-        f"{BBQ_DATA}/nq_quora_c16_rabitq/indexes/"
-        "nq_qwen06_1024.rabitq_b1_c16.n1000000.d1024.M24.efC200.index"
-    ),
-    "msmarco_qwen1024": Path(
-        f"{BBQ_DATA}/nq_quora_c16_rabitq/indexes/"
-        "msmarco_qwen1024.rabitq_b1_c16.n1000000.d1024.M24.efC200.index"
-    ),
-    "quora_qwen1024": Path(
-        f"{BBQ_DATA}/nq_quora_c16_rabitq/indexes/"
-        "quora_qwen1024.rabitq_b1_c16.n522931.d1024.M24.efC200.index"
-    ),
-}
-
-
-@dataclass(frozen=True)
-class Split:
-    calibration_query: Path
-    calibration_gt: Path
-    test_query: Path
-    test_gt: Path
-    calibration_rows: int
-    test_rows: int
-    dim: int
-    gt_dim: int
+# Calibration/test split of the registry (seed 11, exact top-100 GT).
+Split = bbq_data.SplitFiles
 
 
 def matrix_header(path: Path) -> tuple[int, int]:
@@ -113,15 +80,6 @@ def matrix_header(path: Path) -> tuple[int, int]:
     if len(raw) != 8:
         raise ValueError(f"bad matrix header: {path}")
     return struct.unpack("ii", raw)
-
-
-def write_matrix(path: Path, rows: np.ndarray) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    with temporary.open("wb") as handle:
-        handle.write(struct.pack("ii", *rows.shape))
-        rows.tofile(handle)
-    os.replace(temporary, path)
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -160,177 +118,42 @@ def run(command: list[str], *, threads: int = 1) -> None:
     subprocess.run(command, cwd=REPO, env=environment, check=True)
 
 
-def ensure_exact_msmarco_top100(build_threads: int, force: bool) -> Path:
-    dataset = registry.DATASETS["msmarco_qwen1024"]
-    nq, dim = matrix_header(dataset.query)
-    nb, train_dim = matrix_header(dataset.train)
-    if dim != train_dim:
-        raise RuntimeError("MS MARCO train/query dimension mismatch")
-    if not force and MSMARCO_TOP100_GT.is_file():
-        if matrix_header(MSMARCO_TOP100_GT) == (nq, 100):
-            print(f"REUSE {MSMARCO_TOP100_GT}", flush=True)
-            return MSMARCO_TOP100_GT
-
-    try:
-        import faiss  # type: ignore
-    except ModuleNotFoundError as exc:
-        raise RuntimeError(
-            "exact top-100 generation requires the hnsw conda Python with faiss"
-        ) from exc
-
-    partial_path = MSMARCO_TOP100_GT.with_suffix(".partial.i32")
-    progress_path = MSMARCO_TOP100_GT.with_suffix(".progress.json")
-    MSMARCO_TOP100_GT.parent.mkdir(parents=True, exist_ok=True)
-    expected_partial_bytes = nq * 100 * np.dtype(np.int32).itemsize
-    if force:
-        partial_path.unlink(missing_ok=True)
-        progress_path.unlink(missing_ok=True)
-
-    print(
-        f"BUILD exact MS MARCO top-100: nq={nq} nb={nb} dim={dim} "
-        f"threads={build_threads}",
-        flush=True,
-    )
-    faiss.omp_set_num_threads(build_threads)
-    train = np.memmap(
-        dataset.train, dtype=np.float32, mode="r", offset=8, shape=(nb, dim)
-    )
-    queries = np.memmap(
-        dataset.query, dtype=np.float32, mode="r", offset=8, shape=(nq, dim)
-    )
-    index = faiss.IndexFlatIP(dim)
-    add_batch = 100_000
-    for start in range(0, nb, add_batch):
-        stop = min(nb, start + add_batch)
-        train_values = np.array(train[start:stop], dtype=np.float32, copy=True, order="C")
-        normalize_rows_inplace(train_values)
-        index.add(train_values)
-        print(f"  exact-GT add {stop}/{nb}", flush=True)
-    resume_row = 0
-    if partial_path.is_file() and partial_path.stat().st_size == expected_partial_bytes:
-        try:
-            resume_row = int(json.loads(progress_path.read_text(encoding="utf-8"))["rows"])
-        except (FileNotFoundError, KeyError, ValueError, json.JSONDecodeError):
-            resume_row = 0
-    mode = "r+" if partial_path.is_file() and partial_path.stat().st_size == expected_partial_bytes else "w+"
-    ids = np.memmap(partial_path, dtype=np.int32, mode=mode, shape=(nq, 100))
-    if mode == "w+":
-        ids[:] = -1
-        ids.flush()
-    if resume_row:
-        print(f"  exact-GT resume at {resume_row}/{nq}", flush=True)
-    query_batch = 64
-    for start in range(resume_row, nq, query_batch):
-        stop = min(nq, start + query_batch)
-        query_values = np.array(queries[start:stop], dtype=np.float32, copy=True, order="C")
-        normalize_rows_inplace(query_values)
-        # Avoid the MKL tiny-tail path: the final MS MARCO batch has only four
-        # queries and has triggered an AVX-512 loader failure on this host.
-        if stop - start < query_batch:
-            padded = np.zeros((query_batch, dim), dtype=np.float32)
-            padded[: stop - start] = query_values
-            query_values = padded
-        _, batch_ids = index.search(query_values, 100)
-        ids[start:stop] = batch_ids[: stop - start].astype(np.int32, copy=False)
-        if stop == nq or stop % 512 == 0:
-            ids.flush()
-            progress_path.write_text(
-                json.dumps({"rows": stop, "nq": nq, "k": 100}) + "\n",
-                encoding="utf-8",
-            )
-        print(f"  exact-GT search {stop}/{nq}", flush=True)
-    old_nq, old_k = matrix_header(dataset.gt)
-    old_gt = np.memmap(
-        dataset.gt,
-        dtype=np.int32,
-        mode="r",
-        offset=8,
-        shape=(old_nq, old_k),
-    )
-    overlap = np.mean(
-        [
-            len(set(map(int, ids[qi, :10])).intersection(map(int, old_gt[qi, :10])))
-            / 10.0
-            for qi in range(nq)
-        ]
-    )
-    # The k=10 ground-truth file differs slightly from an exhaustive
-    # IndexFlatIP run (about 0.26% of neighbours), likely from
-    # numeric/tie-handling differences in its generator.  The k=100 file
-    # computed here is exhaustive over the FP32 corpus, so the k=10 file is
-    # used only as a high-overlap consistency check, not as ground truth.
-    if overlap < 0.995:
-        raise RuntimeError(f"new MS MARCO GT disagrees with existing top-10: {overlap}")
-    write_matrix(MSMARCO_TOP100_GT, ids)
-    del ids
-    partial_path.unlink(missing_ok=True)
-    progress_path.unlink(missing_ok=True)
-    print(f"WROTE {MSMARCO_TOP100_GT}; top10 overlap={overlap:.6f}", flush=True)
-    return MSMARCO_TOP100_GT
-
-
-def dataset_with_top100(key: str, build_threads: int, force_gt: bool):
+def dataset_with_top100(key: str):
     dataset = registry.DATASETS[key]
-    gt = (
-        ensure_exact_msmarco_top100(build_threads, force_gt)
-        if key == "msmarco_qwen1024"
-        else dataset.gt
-    )
-    nq, gt_dim = matrix_header(gt)
+    nq, gt_dim = matrix_header(dataset.gt)
     if gt_dim < max(KS):
         raise RuntimeError(f"{key} GT has only {gt_dim} neighbours")
     if nq != matrix_header(dataset.query)[0]:
         raise RuntimeError(f"{key} query/GT row mismatch")
-    return replace(dataset, gt=gt)
+    return dataset
 
 
 def make_split(dataset) -> Split:
-    nq, dim = matrix_header(dataset.query)
-    ng, gt_dim = matrix_header(dataset.gt)
-    test_rows = nq - CALIBRATION_ROWS
-    if nq != ng or test_rows <= 0:
-        raise RuntimeError(f"invalid split inputs for {dataset.key}")
-    permutation = np.random.default_rng(SEED).permutation(nq)
-    calibration_ids = permutation[:CALIBRATION_ROWS]
-    test_ids = permutation[CALIBRATION_ROWS:]
-    tag = f"seed{SEED}.cal{CALIBRATION_ROWS}.test{test_rows}.top100"
-    root = SPLIT_ROOT / dataset.key
-    split = Split(
-        root / f"{tag}.cal.query.fbin",
-        root / f"{tag}.cal.gt.ibin",
-        root / f"{tag}.test.query.fbin",
-        root / f"{tag}.test.gt.ibin",
-        CALIBRATION_ROWS,
-        test_rows,
-        dim,
-        gt_dim,
-    )
-    expected = {
-        split.calibration_query: (CALIBRATION_ROWS, dim),
-        split.calibration_gt: (CALIBRATION_ROWS, gt_dim),
-        split.test_query: (test_rows, dim),
-        split.test_gt: (test_rows, gt_dim),
-    }
-    if all(path.is_file() and matrix_header(path) == shape for path, shape in expected.items()):
-        return split
-    queries = np.memmap(
-        dataset.query, dtype=np.float32, mode="r", offset=8, shape=(nq, dim)
-    )
-    gt = np.memmap(
-        dataset.gt, dtype=np.int32, mode="r", offset=8, shape=(nq, gt_dim)
-    )
-    write_matrix(split.calibration_query, np.asarray(queries[calibration_ids]))
-    write_matrix(split.calibration_gt, np.asarray(gt[calibration_ids]))
-    write_matrix(split.test_query, np.asarray(queries[test_ids]))
-    write_matrix(split.test_gt, np.asarray(gt[test_ids]))
-    print(f"WROTE held-out split for {dataset.key}", flush=True)
+    split = bbq_data.get(dataset.key).split(CALIBRATION_ROWS, SEED)
+    for path in (split.cal_query, split.cal_gt, split.test_query, split.test_gt):
+        if not path.is_file():
+            raise FileNotFoundError(f"{path} (run exp/data_prep/prepare.py {dataset.key})")
     return split
 
 
 def aligned_fp(key: str) -> Path:
-    path = ALIGNED_FP_ROOT / f"{key}.fp32.header4096.fbin"
+    """4 KiB-aligned FP32 copy of the base vectors (built with the common ADC-BQ graph on first use)."""
+    import run_faiss_hnsw_bq_budget_paged_codes as paged
+
+    paged.ensure_bbq_inputs(key)
+    return bbq_data.get(key).aligned
+
+
+def rabitq_index(key: str, build_threads: int) -> Path:
+    """RaBitQ-Library 1-bit c16 HNSW (run_nq_quora_c16_rabitq.py), built on first use."""
+    import run_nq_quora_c16_rabitq as c16
+
+    path = c16.index_path(registry.DATASETS[key], 1)
     if not path.is_file():
-        raise FileNotFoundError(path)
+        c16.build_dataset(
+            registry.DATASETS[key],
+            SimpleNamespace(force=False, build_threads=build_threads, only_bits=(1,)),
+        )
     return path
 
 
@@ -724,9 +547,17 @@ def run_adc_curve(
     return output_rows
 
 
+def _tq_codec_paths(dataset_key: str, method_key: str) -> tuple[Path, Path]:
+    # this run's codecs (train size 50,000) sit next to the dataset's other indexes
+    root = bbq_data.get(dataset_key).index_dir
+    stem = f"{dataset_key}.{method_key}.train50k"
+    suffix = "tqdata" if method_key == "qdranttq1" else "faiss"
+    return root / f"{stem}.{suffix}", root / f"{stem}.meta"
+
+
 def configure_tq() -> None:
     tq.RESULT_ROOT = RESULT_ROOT / "tq_work"
-    tq.INDEX_ROOT = TQ_INDEX_ROOT
+    tq.codec_paths = _tq_codec_paths
     tq.SIDECAR_ROOT = RESULT_ROOT / "unused_tq_sidecars"
     tq.EXTERNAL_ROOT = RESULT_ROOT
     tq.EXTERNAL_FLOOR_GIB = 1.0
@@ -1054,7 +885,7 @@ def run_rabitq_curve(
     if not args.force and rabitq_raw_complete(path, dataset.key, k, efs, args.rounds):
         raw_rows = read_csv(path)
     else:
-        index_path = RABITQ_INDEXES[dataset.key]
+        index_path = rabitq_index(dataset.key, args.build_threads)
         if not index_path.is_file():
             raise FileNotFoundError(index_path)
         queries = registry.read_fbin(split.test_query).copy()
@@ -1275,7 +1106,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--cpu", type=int, default=39)
     parser.add_argument("--build-threads", type=int, default=24)
     parser.add_argument("--force", action="store_true")
-    parser.add_argument("--force-gt", action="store_true")
     parser.add_argument("--keep-candidates", action="store_true")
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--plot-only", action="store_true")
@@ -1290,11 +1120,10 @@ def main() -> None:
         return
     if not ADC_BIN.is_file():
         raise FileNotFoundError(ADC_BIN)
-    datasets = {
-        key: dataset_with_top100(key, args.build_threads, args.force_gt)
-        for key in DATASET_KEYS
-    }
+    datasets = {key: dataset_with_top100(key) for key in DATASET_KEYS}
     splits = {key: make_split(dataset) for key, dataset in datasets.items()}
+    for key in DATASET_KEYS:      # common graph + aligned FP copy, built unpinned before the pinned runs
+        aligned_fp(key)
     codecs = {
         key: ensure_tq_codec(key, args.build_threads) for key in DATASET_KEYS
     }

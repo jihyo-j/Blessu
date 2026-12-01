@@ -3,7 +3,8 @@
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA2
+import bbq_data
+import prepare_msmarco_qwen1024_101m_dynamic_inputs as dyn
 import csv
 import ctypes
 import json
@@ -18,22 +19,21 @@ import numpy as np
 
 
 REPO = Path(__file__).resolve().parents[1]
-EXP = REPO / "experiment/dynamic_insert_101m"
-INPUTS = EXP / "inputs"
+EXP = bbq_data.WORK / "dynamic_insert_101m"
+DATA = bbq_data.get(dyn.KEY)
 FFI = REPO / "experiment/qdrant_tq_ffi/target/release/libqdrant_tq_ffi.so"
 FFI_DIR = REPO / "experiment/qdrant_tq_ffi"
 BUILD = REPO / "experiment/build_adcbq_fpgraph_dynamic_101m.sh"
 DYNAMIC = REPO / "experiment/adcbq_fpgraph_dynamic_101m"
-BASE = Path(f"{BBQ_DATA2}/msmarco-qwen1024/msmarco-1m_base.fbin")
-INSERT_EMB_ROOT = Path(f"{BBQ_DATA2}/qwen100m/emb")
-INSERT_PERMUTATION = Path(
-    f"{BBQ_DATA2}/qwen100m/insert_exp/gt/perm.npy"
-)
-QUERY = INPUTS / "seed11.test1000.query.fbin"
-CAL_QUERY = INPUTS / "seed11.cal100.query.fbin"
-BASE_GT = INPUTS / "seed11.test1000.base1m.gt_k10.ibin"
-BASE_MAP = INPUTS / "base_1m_to_combined_ids.i64bin"
-SELECTED = INPUTS / "new_100m_selected_ids.i64bin"
+PREPARE = REPO / "experiment/prepare_msmarco_qwen1024_101m_dynamic_inputs.py"
+BASE = DATA.base
+COMBINED = dyn.combined_path()
+QUERY = DATA.split().test_query
+CAL_QUERY = DATA.split().cal_query
+BASE_GT = DATA.split().test_gt
+BASE_MAP = dyn.base_map_path()
+SELECTED = dyn.selected_ids_path()
+STAGE_GT = dyn.stage_gt_dir()
 TQ_CODES = EXP / "tq1plus_frozen_base1m.tqdata"
 TQ_META = EXP / "tq1plus_frozen_base1m.meta"
 FIXED_OUTPUT = EXP / "tq1plus_r60_random_independent_t32.csv"
@@ -232,6 +232,7 @@ def main() -> None:
             env | {"CARGO_TERM_COLOR": "never"},
         )
         run(["bash", str(BUILD)], env)
+        run([sys.executable, str(PREPARE), "--threads", str(THREADS)], env)
         lib = load_ffi()
         ensure_base_codec(lib)
 
@@ -250,23 +251,19 @@ def main() -> None:
                     else "msmarco-qwen1024-v1-1m-plus-v2-100m-tq1plus-r60"
                 ),
                 "--base-train", str(BASE),
-                # Chunked mode reads the 100M vectors directly from the source
-                # npy files, so larger-train is only a small interface fallback.
-                "--larger-train", str(BASE),
+                "--larger-train", str(COMBINED),
                 "--query", str(QUERY),
                 "--base-gt", str(BASE_GT),
                 "--base-to-larger-ids", str(BASE_MAP),
                 "--selected-ids", str(SELECTED),
-                "--gt-dir", str(INPUTS),
+                "--gt-dir", str(STAGE_GT),
                 "--out", str(OUTPUT),
                 "--policy", "random",
                 "--fp-rerank-source", "mmap",
-                "--fp-rerank-path", str(BASE),
+                "--fp-rerank-path", str(COMBINED),
                 "--online-graph-add", "tq1",
                 "--tq-code-path", str(TQ_CODES),
                 "--tq-meta-path", str(TQ_META),
-                "--insert-emb-root", str(INSERT_EMB_ROOT),
-                "--insert-permutation", str(INSERT_PERMUTATION),
                 "--insert-sizes", *map(str, INSERTS),
                 "--efs", *map(str, EFS),
                 "--m", "24",

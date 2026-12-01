@@ -1,7 +1,7 @@
 """Machine-specific locations used by the runners.
 
 Every value comes from the environment (set them in exp/env.sh, then `source exp/env.sh`). The defaults below are
-repository-relative, so nothing points at the authors' machine. exp/DATA.md describes what each data root holds.
+repository-relative, so nothing points at the authors' machine. exp/DATA.md describes the data.
 """
 import os
 from pathlib import Path
@@ -14,12 +14,9 @@ def _env(name: str, default) -> str:
     return os.environ.get(name) or str(default)
 
 
-# Data: embeddings, ground truth, splits and indexes. Put them on the NVMe SSD under test.
-BBQ_DATA_ROOT = _env("BBQ_DATA_ROOT", ROOT / "data")
-BBQ_DATA = _env("BBQ_DATA", BBQ_DATA_ROOT)
-BBQ_DATA2 = _env("BBQ_DATA2", BBQ_DATA_ROOT)
-BBQ_DATA3 = _env("BBQ_DATA3", BBQ_DATA_ROOT)
-ANN_BENCH_DATA = _env("ANN_BENCH_DATA", Path(BBQ_DATA_ROOT) / "ann-benchmark-data")
+# Data: datasets, splits and indexes (exp/DATA.md). Runners resolve every input through bbq_data.py.
+BBQ_DATA = _env("BBQ_DATA", ROOT / "data")
+BBQ_WORK = _env("BBQ_WORK", EXP / "experiment")
 
 # Toolchain and compared systems (exp/baselines/README.md pins each commit).
 THIRD_PARTY = _env("THIRD_PARTY", ROOT / "third_party")
@@ -30,6 +27,7 @@ PIPEANN_ROOT = _env("PIPEANN_ROOT", Path(THIRD_PARTY) / "PipeANN")
 SPTAG_ROOT = _env("SPTAG_ROOT", Path(THIRD_PARTY) / "SPTAG")
 RABITQ_SSD_ROOT = _env("RABITQ_SSD_ROOT", Path(THIRD_PARTY) / "RaBitQ-SSD")
 RESQ_ROOT = _env("RESQ_ROOT", Path(THIRD_PARTY) / "RESQ")
+DISKANN_ROOT = _env("DISKANN_ROOT", Path(THIRD_PARTY) / "DiskANN-rerank80")
 QDRANT_ROOT = _env("QDRANT_ROOT", Path(THIRD_PARTY) / "qdrant")
 RABITQ_LIB_ROOT = _env("RABITQ_LIB_ROOT", EXP / "experiment" / "_deps" / "RaBitQ-Library")
 

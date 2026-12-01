@@ -7,12 +7,39 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
-- `exp/scripts/rerun_calibrated_adcbq_ssd_vs_fp_hnsw_ram_t1.py`
+    ./exp/sec6_3_traversal_efficiency/run.sh
+
+It runs, in order:
+
+- `exp/data_prep/prepare.py`
+- `exp/scripts/run_faiss_hnsw_bq_budget_paged_codes.ensure_bbq_inputs`
+- `exp/scripts/(graphs`
+- `exp/scripts/+`
+- `exp/scripts/aligned`
+- `exp/scripts/FP32`
+- `exp/scripts/copies)`
 - `exp/scripts/run_adcbq_vs_fp_hnsw_fullvec_ram.py`
-- `exp/scripts/plot_calibrated_adcbq_hnsw_ssd_vs_fp_hnsw_ram_t1.py`
 - `exp/scripts/faiss_fp_hnsw_resident_from_binary_graph.cpp`
+- `exp/scripts/(compiled`
+- `exp/scripts/by`
+- `exp/scripts/run_adcbq_vs_fp_hnsw_fullvec_ram.py)`
+- `exp/scripts/rerun_calibrated_adcbq_ssd_vs_fp_hnsw_ram_t1.py`
+- `exp/sec6_3_traversal_efficiency/adcbq_optimized/faiss_adcbq_hnsw_calibrated`
+- `exp/scripts/+`
+- `exp/scripts/faiss_fp_hnsw_resident_from_binary_graph`
+- `exp/scripts/(step`
+- `exp/scripts/5`
+- `exp/scripts/of`
+- `exp/scripts/run.sh:`
+- `exp/scripts/matched-recall`
+- `exp/scripts/profile,`
+- `exp/scripts/via`
+- `exp/scripts/rerun_calibrated_adcbq_ssd_vs_fp_hnsw_ram_t1.py`
+- `exp/scripts/command`
+- `exp/scripts/builders)`
+- `exp/sec6_3_traversal_efficiency/plot/regen.sh`
 
 ## Stored results
 

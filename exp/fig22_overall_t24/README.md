@@ -7,16 +7,27 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
-- `exp/scripts/build_latest_full16_11methods_t24_csv.py`
+    ./exp/fig22_overall_t24/run.sh
+
+It runs, in order:
+
+- `exp/data_prep/prepare.py`
 - `exp/scripts/run_full16_12methods_t24.py`
+- `exp/scripts/run_four_methods_series_t1.py`
+- `exp/scripts/run_openai_pq_opq_calibrated_selected_r_t1.py`
+- `exp/scripts/run_diskveclab_full_matrix_diskann.py`
+- `exp/scripts/run_nq_quora_spann_pipeann.py`
+- `exp/scripts/run_diskveclab_full_matrix_mrq_rabitq_ssd.py`
 - `exp/scripts/run_fp_hnsw_ram_main16_t1_t24.py`
-- `exp/scripts/summarize_full16.py`
 - `exp/scripts/run_msmarco_bgem3_campaign.py`
 - `exp/scripts/run_dbpedia_bgem3_campaign.py`
+- `exp/scripts/build_latest_full16_11methods_t24_csv.py`
 - `exp/scripts/build_bgem3_swap_rows.py`
 - `exp/scripts/apply_bgem3_swap.py`
+- `exp/fig22_overall_t24/plot/regen.sh`
+- `exp/scripts/summarize_full16.py`
 
 ## Stored results
 

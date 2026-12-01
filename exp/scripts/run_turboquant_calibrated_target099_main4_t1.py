@@ -10,7 +10,7 @@ reranks only the query-specific prefix selected by the fitted margin.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import dataclasses
@@ -131,33 +131,18 @@ def meta_args(meta: Path) -> list[str]:
 PAGE_BYTES = 4096
 TQ_INLINE_HNSW = False
 
-FP_SIDECARS = {
-    "nq_qwen06_1024": Path(
-        f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/"
-        "nq_qwen06_1024.fp32.header4096.fbin"
-    ),
-    "dbpedia_qwen1024": Path(
-        f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/"
-        "dbpedia_qwen1024.fp32.header4096.fbin"
-    ),
-    "msmarco_qwen1024": Path(
-        f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/"
-        "msmarco_qwen1024.fp32.header4096.fbin"
-    ),
-    "quora_qwen1024": Path(
-        f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/"
-        "quora_qwen1024.fp32.header4096.fbin"
-    ),
-}
+# 4 KiB-aligned FP32 copies of the base vectors (search.ensure_bbq_inputs builds them on first use)
+FP_SIDECARS = {key: bbq_data.get(key).aligned for key in DATASETS}
 
-QUORA_CODEC = (
-    REPO
-    / "experiment/msmarco_quora_qwen1024_recall_k30_50_100_t1/tq_indexes/"
-    "quora_qwen1024/quora_qwen1024.qdranttq1.tqdata",
-    REPO
-    / "experiment/msmarco_quora_qwen1024_recall_k30_50_100_t1/tq_indexes/"
-    "quora_qwen1024/quora_qwen1024.qdranttq1.meta",
-)
+# Quora TurboQuant uses the train-size-50,000 codec of the Recall@k runner
+# (run_msmarco_quora_qwen1024_recall_k30_50_100_t1.py), at the same path.
+QUORA_TQ_TRAIN_SIZE = 50_000
+
+
+def quora_codec_paths() -> tuple[Path, Path]:
+    root = bbq_data.get("quora_qwen1024").index_dir
+    stem = "quora_qwen1024.qdranttq1.train50k"
+    return root / f"{stem}.tqdata", root / f"{stem}.meta"
 
 
 def update_status(**updates: object) -> None:
@@ -222,7 +207,7 @@ def run(command: list[str], cpu: int) -> None:
 
 def codec_paths(dataset_key: str) -> tuple[Path, Path]:
     if METHOD == "qdranttq1" and dataset_key == "quora_qwen1024":
-        return QUORA_CODEC
+        return quora_codec_paths()
     return tq.codec_paths(dataset_key, METHOD)
 
 
@@ -233,21 +218,26 @@ def ensure_codec(dataset_key: str, build_threads: int) -> tuple[Path, Path]:
             and (meta.is_file() or not needs_meta)):
         print(f"REUSE_CODEC {dataset_key} {codec}", flush=True)
         return codec, meta
-    if METHOD == "qdranttq1" and dataset_key == "quora_qwen1024":
-        raise FileNotFoundError(codec)
+    quora_tq = METHOD == "qdranttq1" and dataset_key == "quora_qwen1024"
     # OPQ uses the same 25-iteration rotation training as the main-matrix
     # fixed-R OPQ baseline; the setting is ignored by TQ and plain PQ.
     build_args = SimpleNamespace(
         build_threads=build_threads,
-        train_size=100_000,
+        train_size=QUORA_TQ_TRAIN_SIZE if quora_tq else 100_000,
         opq_niter=25 if METHOD == "opq8m128" else 1,
         opq_blas_threads=8 if METHOD == "opq8m128" else 1,
     )
-    tq.build_codec(
-        dataset_key,
-        tq.Method(METHOD, METHODS[METHOD][1], 80),
-        build_args,
-    )
+    default_paths = tq.codec_paths
+    if quora_tq:
+        tq.codec_paths = lambda key, method: codec_paths(key)
+    try:
+        tq.build_codec(
+            dataset_key,
+            tq.Method(METHOD, METHODS[METHOD][1], 80),
+            build_args,
+        )
+    finally:
+        tq.codec_paths = default_paths
     if not codec.is_file() or (needs_meta and not meta.is_file()):
         raise RuntimeError(f"failed to build {METHOD} codec for {dataset_key}")
     return codec, meta
@@ -926,6 +916,7 @@ def main() -> int:
         for dataset_key in args.datasets:
             dataset = matrix.registry.DATASETS[dataset_key]
             matrix.registry.validate(dataset)
+            search.ensure_bbq_inputs(dataset_key, args.build_threads)
             split = matrix.split_for(dataset_key)
             for required in (
                 split.calibration_query,

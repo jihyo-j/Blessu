@@ -7,10 +7,17 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
+    ./exp/fig20_equal_memory/run.sh
+
+It runs, in order:
+
+- `exp/data_prep/prepare.py`
 - `exp/scripts/run_qwen1024_equal_dram_t1.py`
+- `exp/scripts/build_equal_memory_index_sizes.py`
 - `exp/scripts/summarize_equal_memory_bbq.py`
+- `exp/fig20_equal_memory/plot/regen.sh`
 
 ## Stored results
 

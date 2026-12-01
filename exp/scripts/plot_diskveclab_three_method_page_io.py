@@ -30,20 +30,16 @@ REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "experiment/diskveclab_full_matrix"
 OUT = ROOT / "page_io_3methods"
 
+# The main-matrix datasets (OpenAI and MS MARCO / DBpedia BGE-M3 arms have their own campaigns).
 PANELS = (
     ("nq_bge_m3_vanilla", "NQ · BGE-M3 (1024D)"),
     ("nq_qwen06_1024", "NQ · Qwen-0.6B (1024D)"),
-    ("nq_nemotron4096", "NQ · Nemotron (4096D)"),
     ("nq_e5mistral4096", "NQ · E5-Mistral (4096D)"),
     ("quora_bge_m3_vanilla", "Quora · BGE-M3 (1024D)"),
     ("quora_qwen1024", "Quora · Qwen-0.6B (1024D)"),
-    ("quora_nemotron4096", "Quora · Nemotron (4096D)"),
     ("quora_e5mistral4096", "Quora · E5-Mistral (4096D)"),
-    ("msmarco_bge1024", "MS MARCO · BGE (1024D)"),
     ("msmarco_qwen1024", "MS MARCO · Qwen-0.6B (1024D)"),
     ("msmarco_e5mistral4096", "MS MARCO · E5-Mistral (4096D)"),
-    ("dbpedia_openai1536", "DBpedia · OpenAI (1536D)"),
-    ("dbpedia_bge1024", "DBpedia · BGE (1024D)"),
     ("dbpedia_qwen1024", "DBpedia · Qwen-0.6B (1024D)"),
     ("dbpedia_e5mistral4096", "DBpedia · E5-Mistral (4096D)"),
 )
@@ -166,7 +162,7 @@ def validate(rows: list[dict[str, object]]) -> None:
     if len(rows) != expected:
         raise RuntimeError(f"expected {expected} rows, found {len(rows)}")
     counts = Counter((str(row["dataset"]), str(row["method_key"])) for row in rows)
-    if any(count != 20 for count in counts.values()) or len(counts) != 48:
+    if any(count != 20 for count in counts.values()) or len(counts) != len(PANELS) * len(METHODS):
         raise RuntimeError(f"curve coverage mismatch: {counts}")
     split = {row["dataset"]: int(row["test_queries"]) for row in read_csv(ROOT / "split_manifest.csv")}
     for row in rows:

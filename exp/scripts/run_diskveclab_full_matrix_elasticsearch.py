@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
 import argparse
 import subprocess
 import sys
@@ -15,9 +14,7 @@ import diskveclab_full_matrix as matrix
 REPO = Path(__file__).resolve().parents[1]
 RUNNER = REPO / "experiment/run_nq_quora_elasticsearch_bbq_rerank80.py"
 RESULT_ROOT = matrix.RESULT_ROOT / "elasticsearch_bbq"
-EXTERNAL_ROOT = Path(
-    f"{BBQ_DATA}/diskveclab_full_matrix_elasticsearch_bbq"
-)
+# The node data of each dataset goes to $BBQ_DATA/<key>/index/elasticsearch_bbq (runner default).
 
 
 def main() -> int:
@@ -47,7 +44,6 @@ def main() -> int:
         "--search-concurrency", "1",
         "--rounds", str(args.rounds),
         "--result-root", str(RESULT_ROOT),
-        "--external-root", str(EXTERNAL_ROOT),
         "--reset-incomplete",
     ]
     if not args.keep_index and args.phase in {"search", "all"}:

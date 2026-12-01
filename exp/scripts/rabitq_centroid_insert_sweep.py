@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA2, CONDA_ROOT, FAISS_BUILD
+from bbq_env import CONDA_ROOT, FAISS_BUILD
+import bbq_data
 import argparse
 import csv
 import json
@@ -16,10 +17,10 @@ import numpy as np
 
 
 REPO = Path(__file__).resolve().parents[1]
-DEFAULT_TRAIN = Path(f"{BBQ_DATA2}/msmarco-qwen1024/msmarco-1m_base.fbin")
-DEFAULT_QUERY = Path(f"{BBQ_DATA2}/msmarco-qwen1024/msmarco-1m_query.fbin")
-DEFAULT_OUT = Path("/tmp/rabitq_centroid_insert_sweep.csv")
-DEFAULT_INDEX_DIR = Path("/tmp/rabitq_centroid_insert_indexes")
+DEFAULT_TRAIN = bbq_data.get("msmarco_qwen1024").base
+DEFAULT_QUERY = bbq_data.get("msmarco_qwen1024").query
+DEFAULT_OUT = bbq_data.WORK / "rabitq_centroid_insert_sweep" / "rabitq_centroid_insert_sweep.csv"
+DEFAULT_INDEX_DIR = bbq_data.get("msmarco_qwen1024").index_dir / "rabitq_centroid_insert"
 DEFAULT_EFS = [64, 128, 256, 512]
 DEFAULT_POLICIES = ["none", "random", "near", "far", "far-balanced"]
 

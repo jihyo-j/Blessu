@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Export matched T1 curves, including FP32 HNSW RAM.
 
-Reuse the source selection for the ten-method export, including the 1M
-DBpedia BGE BEIR-400 backfill. SPANN and Elasticsearch BBQ are excluded.
+Reuse the source selection for the ten-method export. SPANN and Elasticsearch BBQ are excluded.
+The MS MARCO / DBpedia BGE-M3 rows are added afterwards by apply_bgem3_swap.py.
 """
 
 from __future__ import annotations
@@ -31,24 +31,6 @@ FIELDS = base.FIELDS + (
 def main() -> None:
     rows, coverage = base.build()
     order, specs = base.metadata()
-    backfill_root = base.EXP / "t1_20point_backfill_after_t24" / "tasks"
-    expected_efs = [64, 72, 80, 88, 96, 104, 112, 120, 128, 144,
-                    160, 176, 192, 208, 224, 240, 256, 320, 512, 1024]
-    for path in sorted(backfill_root.glob("*.csv")):
-        replacement = base.read_csv(path)
-        assert len(replacement) == 20, path
-        key = (replacement[0]["dataset"], replacement[0]["canonical_method"])
-        assert [int(r["search_parameter_value"]) for r in replacement] == expected_efs
-        assert all((r["dataset"], r["canonical_method"]) == key
-                   and int(r["search_threads"]) == 1 and int(r["rounds"]) == 3
-                   for r in replacement)
-        assert any((r["dataset"], r["canonical_method"]) == key for r in rows)
-        rows = [r for r in rows if (r["dataset"], r["canonical_method"]) != key]
-        rows.extend(replacement)
-        for item in coverage:
-            if (item["dataset"], item["canonical_method"]) == key:
-                item.update(available_points=20, status="complete", reason="",
-                            source_summary_csv=base.rel(path))
     fp_rows = []
     for src in base.read_csv(FP_SOURCE):
         if int(src["search_threads"]) != 1:
@@ -80,7 +62,7 @@ def main() -> None:
             "source_summary_csv": base.rel(FP_SOURCE),
             "source_measurement_csv": base.rel(Path(src["source_csv"])),
         })
-    assert len(fp_rows) == 16 * 20
+    assert len(fp_rows) == len(order) * 20
     counts = collections.Counter(row["dataset"] for row in fp_rows)
     for dataset in order:
         assert counts[dataset] == 20
@@ -121,7 +103,7 @@ def main() -> None:
         for source in str(row["source_measurement_csv"]).split(";"):
             if source:
                 assert (base.REPO / source).is_file(), source
-    assert len(coverage) == 16 * 11
+    assert len(coverage) == len(order) * 11
     assert all(int(row["available_points"]) > 0 for row in coverage)
     results = OUT / "recall_qps_all_latest_t1.csv"
     coverage_path = OUT / "coverage_latest_t1.csv"
@@ -129,14 +111,13 @@ def main() -> None:
     base.atomic_csv(coverage_path, base.COVERAGE_FIELDS, coverage)
     payload = {
         "generated_at": datetime.now().astimezone().isoformat(),
-        "threads": 1, "datasets": 16, "methods": 11,
+        "threads": 1, "datasets": len(order), "methods": 11,
         "result_rows": len(rows),
         "complete_20_point_curves": sum(row["status"] == "complete" for row in coverage),
         "partial_curves": [row for row in coverage if row["status"] != "complete"],
         "missing_curves": 0,
         "excluded_methods": ["SPANN", "Elasticsearch BBQ"],
         "notes": [
-            "DBpedia BGE is the 1M BEIR-400 set, split into 200 calibration and 200 test queries.",
             "FP HNSW uses process-owned full FP32 vectors in RAM; QPS is the median of three rounds.",
             "Other methods retain the QPS statistic reported by their source measurements.",
             "Partial curves are exported as measured; no points are interpolated or fabricated.",

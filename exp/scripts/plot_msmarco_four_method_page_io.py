@@ -3,8 +3,8 @@
 
 Extends the three-method DiskVecLab page-I/O comparison with TurboQuant
 (Qdrant TQ1+, resident codes, exact FP rerank via O_DIRECT io_uring batch) for
-the two MS MARCO embeddings.  TurboQuant rerank depth R is fixed per dataset:
-OpenAI-1536 uses R=120 and Qwen-1024 uses R=60.  All methods share the same
+MS MARCO Qwen-1024.  TurboQuant rerank depth R is the one selected per dataset by
+run_diskveclab_tq_rerank_pareto_uring.py (target99_max_qps_t1.csv; R=60 in the paper).  All methods share the same
 seed11 held-out split at T=1.
 """
 
@@ -32,9 +32,16 @@ PANELS = (
 )
 DATASETS = {key for key, _ in PANELS}
 
-# Dataset -> TurboQuant rerank depth and the io_uring source CSV.
-TQ_RERANK = {"msmarco_qwen1024": 60}
 TQ_ROOT = ROOT / "tq_rerank_pareto_uring/raw"
+TQ_SELECTION = ROOT / "tq_rerank_pareto_uring/target99_max_qps_t1.csv"
+
+
+def selected_tq_rerank(dataset: str) -> int:
+    """TurboQuant rerank depth R selected for the dataset by the joint (efSearch, R) calibration."""
+    for row in base.read_csv(TQ_SELECTION):
+        if row["dataset"] == dataset and row["method_key"] == "qdranttq1":
+            return int(row["rerank_n"])
+    raise RuntimeError(f"no TurboQuant R selection for {dataset} in {TQ_SELECTION}")
 
 METHODS = dict(base.METHODS)
 METHODS["turboquant"] = {
@@ -49,7 +56,7 @@ METHOD_ORDER = ("adcbq", "turboquant", "diskann_classic", "diskann_rabitq")
 
 
 def tq_path(dataset: str) -> Path:
-    return TQ_ROOT / dataset / f"qdranttq1.r{TQ_RERANK[dataset]}.csv"
+    return TQ_ROOT / dataset / f"qdranttq1.r{selected_tq_rerank(dataset)}.csv"
 
 
 def collect_turboquant() -> list[dict[str, object]]:
@@ -66,7 +73,7 @@ def collect_turboquant() -> list[dict[str, object]]:
             if row["fp_io_mode"] != "uring-batch" or row["code_storage"] != "resident":
                 raise RuntimeError(f"TurboQuant row is not resident+io_uring: {row}")
             rerank = int(row["rerank_n"])
-            if rerank != TQ_RERANK[dataset]:
+            if rerank != selected_tq_rerank(dataset):
                 raise RuntimeError(f"rerank mismatch in {path}: {rerank}")
             requests = float(row["fp_page_reads_per_query"])
             fp_pages = float(row["fp_read_bytes_per_query"]) / 4096.0

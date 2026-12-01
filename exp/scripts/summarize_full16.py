@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Summarise the 16-configuration x 11-method Recall@10-QPS table into the quantities the paper quotes.
 
-    summarize_full16.py recall_qps_all_latest_t1.csv full16_summary_t1.csv [--t1 <t1 csv for cross-thread ratios>]
+    summarize_full16.py recall_qps_as_printed_t1.csv full16_summary_t1.csv [--t1 <t1 csv for cross-thread ratios>]
 
 Rows written (kind / dataset / method / threshold / metric / value / search_parameter_value):
   best        best QPS among points with Recall@10 >= threshold (0.95, 0.99, 0.995) for every (dataset, method);
@@ -164,9 +164,9 @@ def main() -> None:
     agg("dbudget_bbq_losses", len(cells) - len(wins))
     agg("dbudget_bbq_margin_over_runner_up_median", st.median(c[0][0] / c[1][0] for c in wins if len(c) > 1))
     agg("dbudget_losses_above_bbq_ceiling",
-        sum(1 for ds, th, c in cells if c[0][1] != BBQ and max_recall(d, ds, BBQ) < th))
+        sum(1 for ds, th, c in cells if c[0][1] != BBQ and (max_recall(d, ds, BBQ) or 0.0) < th))
     for pp in (0.3, 0.5):
-        h = [(ds, th, c) for ds, th, c in cells if (max_recall(d, ds, BBQ) - th) * 100 >= pp]
+        h = [(ds, th, c) for ds, th, c in cells if ((max_recall(d, ds, BBQ) or 0.0) - th) * 100 >= pp]
         agg(f"dbudget_cells_bbq_headroom_ge_{pp}pp", len(h))
         agg(f"dbudget_bbq_fastest_headroom_ge_{pp}pp", sum(c[0][1] == BBQ for _, _, c in h))
 

@@ -84,7 +84,7 @@ WORKLOADS = {
         "msmarco_qwen1024", "MSMARCO Qwen-1024 (1M)", 1000, 0
     ),
     "dbpedia_qwen1024": Workload(
-        "dbpedia_qwen1024", "DBpedia Qwen-1024 (1M)", 100, 300
+        "dbpedia_qwen1024", "DBpedia Qwen-1024 (1M)", 200, 0      # 200 calibration + 200 test (Sec 6.1)
     ),
 }
 
@@ -738,6 +738,9 @@ def main() -> None:
         workload_rounds = max(args.rounds, 20) if workload.key == "dbpedia_qwen1024" else args.rounds
         rounds_by_dataset[workload.key] = workload_rounds
         registry.validate(workload.dataset)
+        import run_faiss_hnsw_bq_budget_paged_codes as paged
+
+        paged.ensure_bbq_inputs(workload.key, aligned=False)     # the common FP-built graph
         split = split_for(workload)
         splits[workload.key] = split
         calibration = calibrate(

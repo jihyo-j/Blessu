@@ -26,6 +26,18 @@ if [[ ! -d "${EXP}/include/rabitqlib" ]]; then
   ln -sfn "${dep}/include" "${EXP}/include"
 fi
 
+# Python binding _rabitqlib of the same patched tree, for the RaBitQ baselines. The runners add one of these directories
+# to sys.path; they all hold the one build (baselines/patches/rabitq-library/README.md).
+RQPY="${RABITQ_PYTHON:-${CONDA_ROOT:-}/envs/rabitq-cfr/bin/python}"; [[ -x "${RQPY}" ]] || RQPY=python3
+RQB="${W}/rabitq_v051_build/rabitqlib"
+if ! compgen -G "${RQB}/_rabitqlib*.so" > /dev/null; then
+  "${RQPY}" -m pip install --quiet --no-deps --target "${RQB}" "$(readlink -f "${EXP}/include")/.."
+fi
+for name in rabitq_v051_adaptive_odirect_build rabitq_v051_adaptive_odirect_aligned4k_build \
+            rabitq_v051_adaptive_odirect_aligned4k_add_build rabitq_v051_adaptive_odirect_io_timing_build; do
+  mkdir -p "${W}/${name}" && ln -sfn "${RQB}" "${W}/${name}/rabitqlib"
+done
+
 # Patched Qdrant (TurboQuant codec) for the Rust FFI in exp/baselines/qdrant_tq_ffi (Cargo path ../qdrant).
 # Reuses $QDRANT_ROOT if it already is the patched checkout; otherwise fetches the pinned commit and patches it.
 Q="${EXP}/baselines/qdrant"

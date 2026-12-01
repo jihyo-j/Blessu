@@ -5,11 +5,14 @@ R is selected independently for every dataset/method from the joint (ef, R)
 Pareto frontier on calibration queries.  Only that selected R is measured on
 the held-out queries.  PQ and OPQ use M=d/8 eight-bit subquantizers, hence an
 exact d/8-byte routing code for every vector.
+
+Datasets: matrix.CALIBRATION_ROWS (all of Table 5, or DISKVECLAB_DATASETS).  Codecs and the row-padded FP sidecar
+live in the dataset's registry index dir unless --external-root is given.  Completed raw curves are reused on a rerun,
+and a codec is built only when a curve still has to be measured.
 """
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
@@ -26,9 +29,7 @@ import run_nq_qwen_multidim_calibrated_adcbq_tq_t1 as selection
 
 REPO = Path(__file__).resolve().parents[1]
 RESULT_ROOT = REPO / "experiment/openai_beir_11methods_t1/faiss_pq_opq_calibrated"
-EXTERNAL_ROOT = Path(
-    f"{BBQ_DATA}/openai_beir_11methods_t1/faiss_pq_opq_work"
-)
+EXTERNAL_ROOT: Path | None = None      # None: $BBQ_DATA/<key>/index (run_diskveclab_tq_pq_opq_uring defaults)
 EFS = (
     64, 72, 80, 88, 96, 104, 112, 120, 128, 144,
     160, 176, 192, 208, 224, 240, 256, 320, 512, 1024,
@@ -72,23 +73,15 @@ def write_csv(path: Path, rows: list[dict[str, object]]) -> None:
 def configure() -> None:
     low.RESULT_ROOT = RESULT_ROOT / "work"
     low.EXTERNAL_ROOT = EXTERNAL_ROOT
-    low.INDEX_ROOT = EXTERNAL_ROOT / "indexes"
-    low.SIDECAR_ROOT = EXTERNAL_ROOT / "sidecars"
+    low.INDEX_ROOT = EXTERNAL_ROOT / "indexes" if EXTERNAL_ROOT is not None else None
+    low.SIDECAR_ROOT = EXTERNAL_ROOT / "sidecars" if EXTERNAL_ROOT is not None else None
     low.SUMMARY = RESULT_ROOT / "work/unused_summary.csv"
     low.STATUS = RESULT_ROOT / "work/status.json"
     low.LOCK = RESULT_ROOT / "work/queue.lock"
 
 
 def shared_sidecar(dataset_key: str) -> tuple[Path, bool]:
-    manifest_path = os.environ.get("DISKVECLAB_EXTRA_DATASETS_MANIFEST", "").strip()
-    if manifest_path:
-        payload = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
-        for item in payload.get("datasets", []):
-            if item.get("key") == dataset_key:
-                candidate = Path(str(item["fp_sidecar"]))
-                if low.valid_sidecar(candidate, dataset_key):
-                    print(f"REUSE shared aligned FP sidecar {candidate}", flush=True)
-                    return candidate, False
+    """The row-padded 4 KiB FP32 sidecar of run_diskveclab_tq_pq_opq_uring; transient (removed after the dataset)."""
     return low.build_sidecar(dataset_key), True
 
 
@@ -162,6 +155,7 @@ def run_curve(
     cpu: int,
     search_threads: int,
     force: bool,
+    ensure_codec=None,
 ) -> Path:
     output = raw_path(
         dataset_key, method_key, phase, rerank_n, search_threads
@@ -173,6 +167,8 @@ def run_curve(
         return output
     dataset = matrix.registry.DATASETS[dataset_key]
     _, _, budget_bytes = one_bit_budget(dataset_key)
+    if ensure_codec is not None:
+        ensure_codec()
     codec, _ = low.codec_paths(dataset_key, method_key)
     for path in (query, gt, dataset.adcbq_index, codec, sidecar):
         if not path.is_file():
@@ -189,7 +185,7 @@ def run_curve(
         "--gt", str(gt),
         "--graph", str(dataset.adcbq_index),
         "--codec-index", str(codec),
-        "--sidecar", str(EXTERNAL_ROOT / "unused_resident_code_sidecar"),
+        "--sidecar", str(low.external_root() / "unused_resident_code_sidecar"),
         "--fp-sidecar", str(sidecar),
         "--out", str(output),
         "--max-queries", str(nq),
@@ -277,7 +273,8 @@ def main() -> int:
     parser.add_argument("--cpu", type=int, default=39)
     parser.add_argument("--search-threads", type=int, default=1)
     parser.add_argument("--result-root", type=Path, default=RESULT_ROOT)
-    parser.add_argument("--external-root", type=Path, default=EXTERNAL_ROOT)
+    parser.add_argument("--external-root", type=Path, default=None,
+                        help="codec/sidecar root instead of $BBQ_DATA/<key>/index")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     if min(
@@ -289,7 +286,7 @@ def main() -> int:
     ) < 1:
         parser.error("numeric arguments must be positive")
     RESULT_ROOT = args.result_root.resolve()
-    EXTERNAL_ROOT = args.external_root.resolve()
+    EXTERNAL_ROOT = args.external_root.resolve() if args.external_root is not None else None
     configure()
     low.codec_builder.compile_binary()
     low.search_runner.compile_binary()
@@ -307,11 +304,22 @@ def main() -> int:
         dataset = matrix.registry.DATASETS[dataset_key]
         matrix.registry.validate(dataset)
         split = matrix.split_for(dataset_key)
-        sidecar, transient_sidecar = shared_sidecar(dataset_key)
+        sidecar_state: dict[str, object] = {}
+
+        def ensure_sidecar() -> Path:
+            if "path" not in sidecar_state:
+                sidecar_state["path"], sidecar_state["transient"] = shared_sidecar(dataset_key)
+            return Path(str(sidecar_state["path"]))
+
         try:
             for method_key in args.methods:
                 codec_arm = arm(method_key, RERANKS[0])
-                low.build_codec(dataset_key, codec_arm, build_args)
+
+                def ensure_codec(codec_arm=codec_arm) -> None:
+                    # Built only when a curve below still has to be measured (complete raw curves are reused).
+                    low.build_codec(dataset_key, codec_arm, build_args)
+                    ensure_sidecar()
+
                 try:
                     pilot_rows: list[dict[str, object]] = []
                     for rerank_n in RERANKS:
@@ -324,10 +332,11 @@ def main() -> int:
                             nq=split.calibration_rows,
                             rounds=args.pilot_rounds,
                             phase="calibration_pareto",
-                            sidecar=sidecar,
+                            sidecar=low.sidecar_path(dataset_key),
                             cpu=args.cpu,
                             search_threads=args.search_threads,
                             force=args.force,
+                            ensure_codec=ensure_codec,
                         )
                         rows = summarize(
                             raw,
@@ -363,10 +372,11 @@ def main() -> int:
                         nq=split.test_rows,
                         rounds=args.rounds,
                         phase="heldout_selected",
-                        sidecar=sidecar,
+                        sidecar=low.sidecar_path(dataset_key),
                         cpu=args.cpu,
                         search_threads=args.search_threads,
                         force=args.force,
+                        ensure_codec=ensure_codec,
                     )
                     heldout = summarize(
                         raw,
@@ -394,7 +404,8 @@ def main() -> int:
                 finally:
                     low.reclaim_codec(dataset_key, codec_arm)
         finally:
-            if transient_sidecar and sidecar.is_file():
+            sidecar = Path(str(sidecar_state.get("path", "")))
+            if sidecar_state.get("transient") and sidecar.is_file():
                 sidecar.unlink()
                 print(f"REMOVED transient sidecar {sidecar}", flush=True)
     status = RESULT_ROOT / "status.json"

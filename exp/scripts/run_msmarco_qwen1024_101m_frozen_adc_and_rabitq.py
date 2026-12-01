@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA2, CONDA_ROOT
+from bbq_env import CONDA_ROOT
+import bbq_data
+import prepare_msmarco_qwen1024_101m_dynamic_inputs as dyn
 import csv
 import json
 import os
@@ -14,20 +16,22 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parents[1]
-EXP = REPO / "experiment/dynamic_insert_101m"
-INPUTS = EXP / "inputs"
+EXP = bbq_data.WORK / "dynamic_insert_101m"
+DATA = bbq_data.get(dyn.KEY)
+SPLIT = DATA.split()
 PYTHON = Path(f"{CONDA_ROOT}/bin/python")
 PREPARE = REPO / "experiment/prepare_msmarco_qwen1024_101m_dynamic_inputs.py"
 BUILD_ADC = REPO / "experiment/build_adcbq_fpgraph_dynamic_101m.sh"
 ADC = REPO / "experiment/adcbq_fpgraph_dynamic_101m"
 RABITQ = REPO / "experiment/rabitq_qwen3m_online_add_rebuild.py"
-BASE = Path(f"{BBQ_DATA2}/msmarco-qwen1024/msmarco-1m_base.fbin")
-COMBINED = Path("/dev/shm/msmarco_qwen1024_dynamic_101m/base101m.aligned4k.fbin")
-CAL_QUERY = INPUTS / "seed11.cal100.query.fbin"
-TEST_QUERY = INPUTS / "seed11.test1000.query.fbin"
-BASE_GT = INPUTS / "seed11.test1000.base1m.gt_k10.ibin"
-BASE_MAP = INPUTS / "base_1m_to_combined_ids.i64bin"
-SELECTED = INPUTS / "new_100m_selected_ids.i64bin"
+BASE = DATA.base
+COMBINED = dyn.combined_path()
+CAL_QUERY = SPLIT.cal_query
+TEST_QUERY = SPLIT.test_query
+BASE_GT = SPLIT.test_gt
+BASE_MAP = dyn.base_map_path()
+SELECTED = dyn.selected_ids_path()
+STAGE_GT = dyn.stage_gt_dir()
 OLD_CALIBRATED = EXP / "adcbq_calibrated_target099_random_independent_t32.csv"
 ADC_FROZEN = EXP / "adcbq_online_frozen_1m_tau_random_independent_t32.csv"
 ADC_MERGED = EXP / "adcbq_online_frozen_1m_tau_vs_rebuild_recalibrated_t32.csv"
@@ -94,6 +98,44 @@ def merge_adc() -> None:
     os.replace(tmp, ADC_MERGED)
 
 
+def adc_command(out: Path, *, frozen: bool) -> list[str]:
+    command = [
+        str(ADC),
+        "--dataset", "msmarco-qwen1024-v1-1m-plus-v2-100m",
+        "--base-train", str(BASE),
+        "--larger-train", str(COMBINED),
+        "--query", str(TEST_QUERY),
+        "--calibration-query", str(CAL_QUERY),
+        "--calibration-target", "0.99",
+        "--base-gt", str(BASE_GT),
+        "--base-to-larger-ids", str(BASE_MAP),
+        "--selected-ids", str(SELECTED),
+        "--gt-dir", str(STAGE_GT),
+        "--out", str(out),
+        "--policy", "random",
+        "--fp-rerank-source", "mmap",
+        "--fp-rerank-path", str(COMBINED),
+        "--online-graph-add", "adcbq",
+        "--insert-sizes", *map(str, INSERTS),
+        "--efs", *map(str, EFS),
+        "--m", "24",
+        "--ef-construction", "200",
+        "--rerank-n", "80",
+        "--max-queries", "1000",
+        "--rounds", "1",
+        "--build-threads", str(THREADS),
+        "--add-threads", str(THREADS),
+        "--search-threads", str(THREADS),
+        "--io-queue-depth", "1024",
+        "--add-batch-size", "50000",
+        "--independent-online-checkpoints",
+        "--no-overlap",
+    ]
+    if frozen:
+        command += ["--freeze-online-calibration-from-base", "--skip-rebuild"]
+    return command
+
+
 def main() -> None:
     env = os.environ.copy()
     env.update(
@@ -113,62 +155,20 @@ def main() -> None:
         update_status("building_adc_latest_lut")
         run(["bash", str(BUILD_ADC)], env)
 
-        update_status("materializing_combined_fbin_streaming")
-        run(
-            [
-                str(PYTHON),
-                str(PREPARE),
-                "--threads",
-                str(THREADS),
-                "--combined-fbin",
-                str(COMBINED),
-            ],
-            env,
-        )
+        update_status("preparing_dynamic_inputs")
+        run([str(PYTHON), str(PREPARE), "--threads", str(THREADS)], env)
 
         if not result_complete(ADC_FROZEN, ("base_only", "online_add_no_rebuild")):
             update_status("running_adc_online_frozen_1m_tau")
-            run(
-                [
-                    str(ADC),
-                    "--dataset", "msmarco-qwen1024-v1-1m-plus-v2-100m",
-                    "--base-train", str(BASE),
-                    "--larger-train", str(COMBINED),
-                    "--query", str(TEST_QUERY),
-                    "--calibration-query", str(CAL_QUERY),
-                    "--calibration-target", "0.99",
-                    "--base-gt", str(BASE_GT),
-                    "--base-to-larger-ids", str(BASE_MAP),
-                    "--selected-ids", str(SELECTED),
-                    "--gt-dir", str(INPUTS),
-                    "--out", str(ADC_FROZEN),
-                    "--policy", "random",
-                    "--fp-rerank-source", "mmap",
-                    "--fp-rerank-path", str(COMBINED),
-                    "--online-graph-add", "adcbq",
-                    "--insert-sizes", *map(str, INSERTS),
-                    "--efs", *map(str, EFS),
-                    "--m", "24",
-                    "--ef-construction", "200",
-                    "--rerank-n", "80",
-                    "--max-queries", "1000",
-                    "--rounds", "1",
-                    "--build-threads", str(THREADS),
-                    "--add-threads", str(THREADS),
-                    "--search-threads", str(THREADS),
-                    "--io-queue-depth", "1024",
-                    "--add-batch-size", "50000",
-                    "--independent-online-checkpoints",
-                    "--no-overlap",
-                    "--freeze-online-calibration-from-base",
-                    "--skip-rebuild",
-                ],
-                env,
-            )
+            run(adc_command(ADC_FROZEN, frozen=True), env)
+        if not result_complete(OLD_CALIBRATED, ("base_only", "online_add_no_rebuild", "full_rebuild_oracle")):
+            # The full-rebuild rows: the same run with tau recalibrated at every checkpoint.
+            update_status("running_adc_recalibrated_with_rebuild")
+            run(adc_command(OLD_CALIBRATED, frozen=False), env)
         if not result_complete(ADC_FROZEN, ("base_only", "online_add_no_rebuild")):
             raise RuntimeError("frozen ADC online CSV is incomplete")
         if not result_complete(OLD_CALIBRATED, ("base_only", "online_add_no_rebuild", "full_rebuild_oracle")):
-            raise RuntimeError("existing recalibrated ADC rebuild CSV is incomplete")
+            raise RuntimeError("recalibrated ADC rebuild CSV is incomplete")
         merge_adc()
         update_status("adc_complete", output=str(ADC_MERGED))
 
@@ -183,7 +183,7 @@ def main() -> None:
                     "--query", str(TEST_QUERY),
                     "--base-gt", str(BASE_GT),
                     "--selected-ids", str(SELECTED),
-                    "--stage-gt-dir", str(INPUTS),
+                    "--stage-gt-dir", str(STAGE_GT),
                     "--out", str(RABITQ_OUT),
                     "--dataset", "msmarco-qwen1024-v1-1m-plus-v2-100m-rabitq-b7",
                     "--insert-sizes", *map(str, INSERTS),
@@ -201,7 +201,6 @@ def main() -> None:
                     "--search-threads", str(THREADS),
                     "--independent-online-checkpoints",
                     "--reuse-larger-as-raw-data",
-                    "--unlink-larger-after-load",
                 ],
                 env,
             )

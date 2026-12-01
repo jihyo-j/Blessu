@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Restartable four-method page-I/O benchmark on MS MARCO text-embedding-3-small."""
+"""Restartable page-I/O benchmark on MS MARCO text-embedding-3-small (Fig 14, OpenAI-1536 panel).
+
+Re-measures BBQ (run_bbq_calibrated_io_modes_t1.py) and DiskANN-PQ / DiskANN-RaBitQ at d/8 bytes into this campaign's
+directory, then draws the figure with plot_page_io_text_embedding_3_small.py.  TurboQuant is read from the OpenAI
+four-method campaign (run_openai_beir_11methods_t1.py) and the Qwen-1024 panel from the main matrix.
+"""
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, CONDA_ROOT
+from bbq_env import CONDA_ROOT
+import bbq_data
 import json
 import os
 import shutil
@@ -15,8 +21,6 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 EXP = REPO / "experiment"
 CAMPAIGN = EXP / "page_io_text_embedding_3_small_rerun"
-EXTERNAL = Path(f"{BBQ_DATA}/page_io_text_embedding_3_small_rerun")
-MANIFEST = Path(f"{BBQ_DATA}/openai_beir_11methods_t1/dataset_manifest.json")
 KEY = "sieun_msmarco_openai1536"
 PYTHON = Path(f"{CONDA_ROOT}/envs/rabitq-cfr/bin/python")
 PLOT_PYTHON = Path(f"{CONDA_ROOT}/bin/python")
@@ -78,16 +82,15 @@ def run(stage: str, command: list[str], environment: dict[str, str] | None = Non
 
 def main() -> None:
     CAMPAIGN.mkdir(parents=True, exist_ok=True)
-    EXTERNAL.mkdir(parents=True, exist_ok=True)
-    free = shutil.disk_usage(EXTERNAL).free
+    free = shutil.disk_usage(bbq_data.DATA).free
     if free < 50 * 1024**3:
-        raise RuntimeError(f"need at least 50 GiB free under {EXTERNAL}, found {free / 1024**3:.1f}")
+        raise RuntimeError(f"need at least 50 GiB free under {bbq_data.DATA}, found {free / 1024**3:.1f}")
     status(
         stage="starting",
         dataset=KEY,
         model="OpenAI text-embedding-3-small",
         calibration_queries=1000,
-        test_queries=5980,
+        test_queries=bbq_data.get(KEY).split().test_rows,
         search_threads=1,
         rounds=3,
         seed=11,
@@ -109,19 +112,8 @@ def main() -> None:
         ],
         common_env,
     )
-    run(
-        "qdrant_tq1_fixed_r",
-        [
-            str(PLOT_PYTHON), "-u", str(EXP / "run_qdrant_tq1_text_embedding_3_small_rerun.py"),
-            "--result-root", str(CAMPAIGN / "qdrant_tq1"),
-            "--external-root", str(EXTERNAL / "qdrant_tq1"),
-        ],
-        common_env,
-    )
-
     disk_env = {
         **common_env,
-        "DISKVECLAB_EXTRA_DATASETS_MANIFEST": str(MANIFEST),
         "DISKVECLAB_DATASETS": KEY,
         "DISKVECLAB_RESULT_ROOT": str(CAMPAIGN / "disk_matrix"),
     }
@@ -134,7 +126,6 @@ def main() -> None:
             "--build-threads", "24",
             "--search-threads", "1",
             "--pq-code-budget", "one-bit",
-            "--external-root", str(EXTERNAL / "diskann"),
         ],
         disk_env,
     )

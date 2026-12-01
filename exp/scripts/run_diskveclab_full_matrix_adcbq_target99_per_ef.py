@@ -10,13 +10,13 @@ held-out test split at T=1.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
 import argparse
 import csv
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import bbq_data
 import diskveclab_full_matrix as matrix
 import run_adcbq_calibrated_threshold_overlap as calibration
 import run_msmarco_qwen1024_adcbq_target99_compare as target99
@@ -24,10 +24,6 @@ import run_v051_ssd_odirect_multidataset as registry
 
 
 RESULT_ROOT = matrix.RESULT_ROOT / "calibrated_adcbq_target99_per_ef"
-SIDECAR_ROOT = Path(
-    f"{BBQ_DATA}/"
-    "diskveclab_full_matrix_adcbq_target99_sidecars"
-)
 DEFAULT_EFS = (
     80, 88, 96, 104, 112, 120, 128, 144, 160, 176,
     192, 224, 256, 288, 320, 384, 448, 512, 768, 1024,
@@ -331,7 +327,8 @@ def main() -> int:
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--build-threads", type=int, default=24)
     parser.add_argument("--keep-candidates", action="store_true")
-    parser.add_argument("--keep-sidecars", action="store_true")
+    parser.add_argument("--keep-sidecars", action="store_true",
+                        help="no effect: the 4 KiB-aligned FP32 copy is the dataset's shared copy and is kept")
     parser.add_argument("--force", action="store_true")
     parser.add_argument(
         "--force-benchmark",
@@ -348,56 +345,49 @@ def main() -> int:
 
     calibration.ensure_binary()
     RESULT_ROOT.mkdir(parents=True, exist_ok=True)
-    SIDECAR_ROOT.mkdir(parents=True, exist_ok=True)
     for key in args.datasets:
         dataset = registry.DATASETS[key]
         registry.validate(dataset)
         split = matrix.split_for(key)
-        sidecar = SIDECAR_ROOT / f"{key}.fp32.aligned4k.fbin"
+        sidecar = bbq_data.get(key).aligned   # written by the binary on first use
         print(
             f"DATASET {key}: cal={split.calibration_rows} test={split.test_rows}",
             flush=True,
         )
-        try:
-            for ef in list(dict.fromkeys(args.efs)):
-                fitted = fit_per_ef(
-                    dataset,
-                    split,
-                    ef,
-                    args.target_recall,
-                    args.randomized_index_seed,
-                    args.build_threads,
-                    args.force,
-                    args.keep_candidates,
+        for ef in list(dict.fromkeys(args.efs)):
+            fitted = fit_per_ef(
+                dataset,
+                split,
+                ef,
+                args.target_recall,
+                args.randomized_index_seed,
+                args.build_threads,
+                args.force,
+                args.keep_candidates,
+            )
+            if fitted["status"] != "feasible":
+                upsert_summary(
+                    standard_row(dataset, split, ef, fitted, None, args.rounds)
                 )
-                if fitted["status"] != "feasible":
-                    upsert_summary(
-                        standard_row(dataset, split, ef, fitted, None, args.rounds)
-                    )
-                    continue
-                result = benchmark(
-                    dataset,
-                    split,
-                    ef,
-                    fitted,
-                    sidecar,
-                    args.rounds,
-                    args.build_threads,
-                    args.force or args.force_benchmark,
-                )
-                row = standard_row(dataset, split, ef, fitted, result, args.rounds)
-                upsert_summary(row)
-                print(
-                    f"RESULT {key} ef={ef} recall={float(row['recall_at_10']):.6f} "
-                    f"qps={float(row['qps']):.2f} "
-                    f"Rmean={float(row['fp_vectors_per_query_mean']):.2f}",
-                    flush=True,
-                )
-        finally:
-            if not args.keep_sidecars and sidecar.exists():
-                size = sidecar.stat().st_size
-                sidecar.unlink()
-                print(f"REMOVED transient sidecar bytes={size}: {sidecar}", flush=True)
+                continue
+            result = benchmark(
+                dataset,
+                split,
+                ef,
+                fitted,
+                sidecar,
+                args.rounds,
+                args.build_threads,
+                args.force or args.force_benchmark,
+            )
+            row = standard_row(dataset, split, ef, fitted, result, args.rounds)
+            upsert_summary(row)
+            print(
+                f"RESULT {key} ef={ef} recall={float(row['recall_at_10']):.6f} "
+                f"qps={float(row['qps']):.2f} "
+                f"Rmean={float(row['fp_vectors_per_query_mean']):.2f}",
+                flush=True,
+            )
     print("ALL PER-EF TARGET-0.99 ADC-BQ MEASUREMENTS COMPLETE", flush=True)
     return 0
 

@@ -6,7 +6,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 R=../results
 # update_recall-qps_full16.py reads every panel range from ONE panels file, so the Fig 21 (a-h) and Fig 9 (i-p)
 # panel files are joined for the run and split again afterwards. Markers/curves follow the builder docstring
-# (Pareto frontier, monotone trend); the measured values themselves are in $R/recall_qps_all_latest_t1.csv.
+# (Pareto frontier, monotone trend); the measured values themselves are in $R/recall_qps_as_printed_t1.csv.
 tmp=$(mktemp -d); trap "rm -rf $tmp" EXIT
 python3 - "$tmp" <<PY
 import re, sys
@@ -15,13 +15,12 @@ open(sys.argv[1] + "/md_head.gp", "w").write(re.split(r"(?m)^(?=# \\([a-p]\\)\\n
 parts = [p for p in re.split(r"(?m)^(?=# \\([a-p]\\)\\n)", d) if re.match(r"# \\([i-p]\\)\\n", p)]
 open("recall-qps_main_panels.gp", "w").write(m.rstrip("\\n") + "\\n\\n" + "".join(parts))
 PY
-# The paper figure is drawn from recall_qps_as_printed_t1.csv. recall_qps_all_latest_t1.csv has 20 measured points
-# for 4 of the curves (see README); pass it as CSV=<file> to draw that table instead.
+# The paper figure is drawn from recall_qps_as_printed_t1.csv.
 # BBQ fixed-R: every (efSearch, R) point of the fixed-R sweep; the builder keeps their Pareto frontier.
-# $FIX is stored; FIXED_R_SUMMARY=<experiment>/adcbq_fixed_r_pareto_t1/summary_t1.csv (run_adcbq_fixed_r_pareto_t1.py)
-# rebuilds it from a new sweep first.
+# $FIX is stored; it is rebuilt first from FIXED_R_SUMMARY (default: the run_adcbq_fixed_r_pareto_t1.py output) when present.
 FIX=$R/bbq_fixed_r_pareto_t1.csv
-[[ -n "${FIXED_R_SUMMARY:-}" ]] && python3 - "$FIX" "$FIXED_R_SUMMARY" <<'PY2'
+FIXED_R_SUMMARY=${FIXED_R_SUMMARY:-../../experiment/adcbq_fixed_r_pareto_t1/summary_t1.csv}
+[[ -f "$FIXED_R_SUMMARY" ]] && python3 - "$FIX" "$FIXED_R_SUMMARY" <<'PY2'
 import csv, sys
 src = sys.argv[2]
 rows = [r for r in csv.DictReader(open(src)) if r["policy"] == "fixed"]

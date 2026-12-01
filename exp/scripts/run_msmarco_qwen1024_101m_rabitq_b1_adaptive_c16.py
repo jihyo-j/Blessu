@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA2, CONDA_ROOT
+from bbq_env import CONDA_ROOT
+import bbq_data
+import prepare_msmarco_qwen1024_101m_dynamic_inputs as dyn
 import csv
 import json
 import math
@@ -14,8 +16,8 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parents[1]
-EXP = REPO / "experiment/dynamic_insert_101m"
-INPUTS = EXP / "inputs"
+EXP = bbq_data.WORK / "dynamic_insert_101m"
+DATA = bbq_data.get(dyn.KEY)
 PYTHON = Path(f"{CONDA_ROOT}/envs/rabitq-cfr/bin/python")
 PREPARE_PYTHON = Path(f"{CONDA_ROOT}/bin/python")
 PREPARE = REPO / "experiment/prepare_msmarco_qwen1024_101m_dynamic_inputs.py"
@@ -23,11 +25,12 @@ RABITQ = REPO / "experiment/rabitq_qwen3m_online_add_rebuild.py"
 BINDING = (
     REPO / "experiment/rabitq_v051_adaptive_odirect_aligned4k_add_build/rabitqlib"
 )
-BASE = Path(f"{BBQ_DATA2}/msmarco-qwen1024/msmarco-1m_base.fbin")
-COMBINED = Path("/dev/shm/msmarco_qwen1024_dynamic_101m/base101m.aligned4k.fbin")
-QUERY = INPUTS / "seed11.test1000.query.fbin"
-BASE_GT = INPUTS / "seed11.test1000.base1m.gt_k10.ibin"
-SELECTED = INPUTS / "new_100m_selected_ids.i64bin"
+BASE = DATA.base
+COMBINED = dyn.combined_path()
+QUERY = DATA.split().test_query
+BASE_GT = DATA.split().test_gt
+SELECTED = dyn.selected_ids_path()
+STAGE_GT = dyn.stage_gt_dir()
 OUTPUT = EXP / "rabitq_b1_adaptive_c16_random_independent_t32.csv"
 MANIFEST = OUTPUT.with_suffix(OUTPUT.suffix + ".manifest.json")
 STATUS = EXP / "rabitq_b1_adaptive_c16_status.json"
@@ -138,17 +141,8 @@ def main() -> None:
     EXP.mkdir(parents=True, exist_ok=True)
     try:
         if not complete():
-            update_status("preparing_101m_aligned_fp_sidecar", path=str(COMBINED))
-            run(
-                [
-                    str(PREPARE_PYTHON),
-                    str(PREPARE),
-                    "--threads", str(THREADS),
-                    "--combined-fbin", str(COMBINED),
-                    "--materialize-mode", "memory",
-                ],
-                env,
-            )
+            update_status("preparing_dynamic_inputs", path=str(COMBINED))
+            run([str(PREPARE_PYTHON), str(PREPARE), "--threads", str(THREADS)], env)
             update_status("running_b1_adaptive_online_no_rebuild_and_rebuild_oracle")
             resume_args = (
                 ["--resume-existing", "--skip-online"]
@@ -164,7 +158,7 @@ def main() -> None:
                     "--query", str(QUERY),
                     "--base-gt", str(BASE_GT),
                     "--selected-ids", str(SELECTED),
-                    "--stage-gt-dir", str(INPUTS),
+                    "--stage-gt-dir", str(STAGE_GT),
                     "--out", str(OUTPUT),
                     "--dataset", "msmarco-qwen1024-v1-1m-plus-v2-100m-rabitq-b1-adaptive-c16",
                     "--insert-sizes", *map(str, INSERTS),

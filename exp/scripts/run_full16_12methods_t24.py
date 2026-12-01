@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Restartable 24-search-thread campaign for the 16 main dataset arms.
+"""Restartable 24-search-thread campaign for the main dataset arms.
 
-The campaign uses local OpenAI text-embedding-3-small 1536-D
-inputs, the BEIR DBpedia BGE arm, Qwen-1024, and E5-Mistral-4096 across
-MS MARCO, DBpedia, Quora, and NQ.  Faiss PQ/OPQ, DiskANN-PQ, and SPANN-PQ use
-exactly d/8 bytes per vector.  Every large index/cache created by this campaign is owned
-under its external root and is removed after its durable result CSV exists.
+The campaign uses the registry datasets with OpenAI text-embedding-3-small 1536-D, BGE-M3 (NQ, Quora),
+Qwen-1024 and E5-Mistral-4096 across MS MARCO, DBpedia, Quora, and NQ; the MS MARCO and DBpedia BGE-M3 arms are
+measured by run_msmarco_bgem3_campaign.py / run_dbpedia_bgem3_campaign.py.  Faiss PQ/OPQ, DiskANN-PQ, and SPANN-PQ
+use exactly d/8 bytes per vector.  The RaBitQ C16 indexes are removed after their durable result CSVs exist; the
+shared ADC-BQ graph ($BBQ_DATA/<key>/index) and the aligned FP32 copy ($BBQ_DATA/<key>) stay for the other figures.
 
 SPANN and Elasticsearch BBQ are intentionally excluded from this
 comparison; PipeANN is included.
@@ -23,16 +23,14 @@ import sys
 import time
 from pathlib import Path
 
-from bbq_env import BBQ_DATA, CONDA_ROOT
+from bbq_env import CONDA_ROOT
+import bbq_data
+from run_openai_beir_11methods_t1 import dataset_spec
 
 
 REPO = Path(__file__).resolve().parents[1]
 EXP = REPO / "experiment"
 RESULT_ROOT = EXP / "full16_12methods_t24"
-EXTERNAL_ROOT = Path(f"{BBQ_DATA}/full16_12methods_t24")
-SOURCE_MANIFEST = Path(
-    f"{BBQ_DATA}/openai_beir_11methods_t1/dataset_manifest.json"
-)
 MANIFEST = RESULT_ROOT / "dataset_manifest.json"
 STATUS = RESULT_ROOT / "campaign_status.json"
 LOG_ROOT = RESULT_ROOT / "logs"
@@ -49,11 +47,9 @@ EFS = (
 )
 DATASET_KEYS = (
     "sieun_msmarco_openai1536",
-    "msmarco_bge1024",
     "msmarco_qwen1024",
     "msmarco_e5mistral4096",
     "sieun_dbpedia_entity_openai1536",
-    "sieun_dbpedia_entity_bge_large1024_beir400",
     "dbpedia_qwen1024",
     "dbpedia_e5mistral4096",
     "sieun_quora_openai1536",
@@ -68,17 +64,12 @@ DATASET_KEYS = (
 D8_T1_BACKFILL_KEYS = (
     "sieun_msmarco_openai1536",
     "sieun_dbpedia_entity_openai1536",
-    "sieun_dbpedia_entity_bge_large1024_beir400",
     "msmarco_e5mistral4096",
     "dbpedia_e5mistral4096",
     "quora_e5mistral4096",
     "nq_e5mistral4096",
 )
-CALIBRATION_ROWS = {
-    key: (200 if "dbpedia" in key and ("openai" in key or "bge" in key) else
-          100 if "dbpedia" in key else 1000)
-    for key in DATASET_KEYS
-}
+CALIBRATION_ROWS = {key: bbq_data.get(key).calibration_rows for key in DATASET_KEYS}
 METHODS = (
     "calibrated_adcbq",
     "turboquant",
@@ -110,68 +101,7 @@ def read_csv(path: Path) -> list[dict[str, str]]:
 
 
 def make_manifest() -> list[dict[str, object]]:
-    sys.path.insert(0, str(EXP))
-    import run_v051_ssd_odirect_multidataset as registry
-
-    source = json.loads(SOURCE_MANIFEST.read_text(encoding="utf-8"))
-    extra = {str(item["key"]): item for item in source.get("datasets", [])}
-    specs: list[dict[str, object]] = []
-    for key in DATASET_KEYS:
-        if key in extra:
-            item = extra[key]
-            corpus = str(item["corpus"])
-            model = str(item["model"])
-            dim = int(item["dim"])
-            train = str(item["train"])
-            query = str(item["query"])
-            gt = str(item["gt"])
-        else:
-            dataset = registry.DATASETS[key]
-            corpus = dataset.corpus
-            model = dataset.model
-            train = str(dataset.train)
-            query = str(dataset.query)
-            gt = str(dataset.gt)
-            _, dim = registry.matrix_shape(dataset.train)
-        index_root = EXTERNAL_ROOT / "indexes" / key
-        specs.append(
-            {
-                "key": key,
-                "corpus": corpus,
-                "model": model,
-                "dim": dim,
-                "train": train,
-                "query": query,
-                "gt": gt,
-                "fp_sidecar": str(
-                    EXTERNAL_ROOT / "aligned_fp" / f"{key}.fp32.header4096.fbin"
-                ),
-                "adcbq_index": str(index_root / f"{key}.adcbq.M24.efC200.faiss"),
-                "b1_index": str(index_root / f"{key}.rabitq_b1_c16.M24.efC200.index"),
-                "b7_index": str(index_root / f"{key}.rabitq_b7_c16.M24.efC200.index"),
-                "calibration_rows": CALIBRATION_ROWS[key],
-                "owned_indexes": True,
-            }
-        )
-
-    by_key = {str(item["key"]): item for item in specs}
-    for key in (
-        "sieun_msmarco_openai1536",
-        "sieun_dbpedia_entity_openai1536",
-        "sieun_quora_openai1536",
-        "sieun_nq_openai1536",
-    ):
-        item = by_key[key]
-        if item["model"] != "OpenAI text-embedding-3-small" or item["dim"] != 1536:
-            raise RuntimeError(f"not latest OpenAI 1536 input: {item}")
-    dbpedia_bge = by_key["sieun_dbpedia_entity_bge_large1024_beir400"]
-    if "BEIR-400" not in str(dbpedia_bge["model"]) or dbpedia_bge["dim"] != 1024:
-        raise RuntimeError(f"not the BEIR DBpedia BGE input: {dbpedia_bge}")
-    for item in specs:
-        for field in ("train", "query", "gt"):
-            if not Path(str(item[field])).is_file():
-                raise FileNotFoundError(item[field])
-
+    specs = [dataset_spec(key) for key in DATASET_KEYS]
     atomic_json(
         MANIFEST,
         {
@@ -188,7 +118,6 @@ class Campaign:
     def __init__(self, args: argparse.Namespace) -> None:
         self.args = args
         RESULT_ROOT.mkdir(parents=True, exist_ok=True)
-        EXTERNAL_ROOT.mkdir(parents=True, exist_ok=True)
         LOG_ROOT.mkdir(parents=True, exist_ok=True)
         self.specs = make_manifest()
         if STATUS.is_file():
@@ -225,8 +154,6 @@ class Campaign:
     ) -> dict[str, str]:
         return {
             **os.environ,
-            "DISKVECLAB_EXTRA_DATASETS_MANIFEST": str(MANIFEST),
-            "DISKVECLAB_ALLOW_DATASET_OVERRIDE": "1",
             "DISKVECLAB_DATASETS": ",".join(datasets),
             "DISKVECLAB_RESULT_ROOT": str(RESULT_ROOT / "native_matrix"),
             "OMP_NUM_THREADS": "1",
@@ -271,9 +198,9 @@ class Campaign:
 
     def remove_owned_file(self, path: Path) -> None:
         resolved = path.resolve()
-        root = EXTERNAL_ROOT.resolve()
+        root = Path(bbq_data.DATA).resolve()
         if root not in resolved.parents:
-            raise RuntimeError(f"refusing cleanup outside T24 root: {resolved}")
+            raise RuntimeError(f"refusing cleanup outside {root}: {resolved}")
         if path.is_file():
             size = path.stat().st_size
             path.unlink()
@@ -291,7 +218,7 @@ class Campaign:
             four.run_one(
                 dict(spec),
                 result_base=RESULT_ROOT / "four_methods",
-                external_base=EXTERNAL_ROOT,
+                external_base=bbq_data.DATA,
                 efs=EFS,
                 rounds=self.args.rounds,
                 pilot_rounds=self.args.pilot_rounds,
@@ -300,9 +227,8 @@ class Campaign:
                 cleanup_indexes=False,
                 search_threads=SEARCH_THREADS,
             )
-            # PQ/OPQ reuse the FP-built graph, but not these two RaBitQ indexes
-            # or the contiguous adaptive-rerank sidecar.
-            for field in ("b1_index", "b7_index", "fp_sidecar"):
+            # PQ/OPQ reuse the FP-built graph, but not these two RaBitQ indexes.
+            for field in ("b1_index", "b7_index"):
                 self.remove_owned_file(Path(str(spec[field])))
         self.mark(phase)
 
@@ -318,15 +244,8 @@ class Campaign:
                 "--search-threads", str(SEARCH_THREADS),
                 "--cpu", str(self.args.cpu),
                 "--result-root", str(RESULT_ROOT / "faiss_pq_opq_calibrated"),
-                "--external-root", str(EXTERNAL_ROOT / "faiss_pq_opq_work"),
             ],
         )
-        phase = "cleanup_shared_fp_graphs"
-        if not self.complete(phase):
-            for spec in self.specs:
-                self.remove_owned_file(Path(str(spec["adcbq_index"])))
-                self.remove_owned_file(Path(str(spec["fp_sidecar"])))
-            self.mark(phase)
 
     def faiss_pq_opq_non1024_t1_backfill(self) -> None:
         """Replace main-set fixed-M128 T1 results without overwriting them."""
@@ -343,9 +262,6 @@ class Campaign:
                 "--result-root", str(
                     EXP / "faiss_pq_opq_d8_main_non1024_t1"
                 ),
-                "--external-root", str(
-                    EXTERNAL_ROOT / "faiss_pq_opq_d8_main_non1024_t1_work"
-                ),
             ],
             self.environment(D8_T1_BACKFILL_KEYS),
         )
@@ -361,7 +277,6 @@ class Campaign:
                 "--build-threads", str(BUILD_THREADS),
                 "--search-threads", str(SEARCH_THREADS),
                 "--pq-code-budget", "one-bit",
-                "--external-root", str(EXTERNAL_ROOT / "diskann"),
             ],
         )
         command = [
@@ -373,7 +288,6 @@ class Campaign:
             "--heldout-matrix",
             "--pq-code-budget", "one-bit",
             "--result-root", str(RESULT_ROOT / "spann_pipeann"),
-            "--external-root", str(EXTERNAL_ROOT / "spann_pipeann"),
         ]
         for key in DATASET_KEYS:
             command.extend(("--dataset", key))

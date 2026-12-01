@@ -40,7 +40,7 @@ def run_tq_only(
     output_dir: Path,
     mrq_key: str,
 ) -> Path:
-    mrq = benchmark.MRQ_ROOT / mrq_key
+    mrq = benchmark.ensure_mrq(mrq_key)
     output = output_dir / f"{dataset}.tq_only.raw.csv"
     command = [
         str(benchmark.BINARY),
@@ -50,7 +50,7 @@ def run_tq_only(
         "--mrq-mean", str(mrq / f"{mrq_key}_mean.fvecs"),
         "--mrq-rotation", str(mrq / "RESP_C4096_B320.fvecs"),
         "--mrq-centroids", str(mrq / "RESCentroid_C4096_B320.fvecs"),
-        "--opq-index", str(benchmark.OPQ_INDEX),
+        "--opq-index", str(benchmark.opq_index()),
         "--tq-data", str(output_dir / f"{dataset}.tqplus1.tqdata"),
         "--tq-meta", str(output_dir / f"{dataset}.tqplus1.meta.json"),
         "--output", str(output),

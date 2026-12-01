@@ -7,10 +7,16 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
+    ./exp/fig19_colocation/run.sh
+
+It runs, in order:
+
+- `exp/data_prep/prepare.py`
 - `exp/scripts/run_msmarco_te3small1536_adcbq_colocation.py`
 - `exp/scripts/plot_msmarco_te3small1536_adcbq_colocation.py`
+- `exp/fig19_colocation/plot/regen.sh`
 
 ## Stored results
 
@@ -18,7 +24,6 @@ Result files behind the figure:
 
 - `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_openai1536_adcbq_calibrated_4k8k16k_ef256.csv`
 - `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/page16k_qps_rerun_summary.csv`
-- `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/page4k_memory_sweep_ef256_allratios_rerun_adjusted.csv`
 - `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/page8k_qps_rerun_summary.csv`
 
 ## Claims checked by `verify`
@@ -33,6 +38,5 @@ Result files behind the figure:
 
 ## Notes
 
-- Data: `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_openai1536_adcbq_calibrated_4k8k16k_ef256.csv`, which combines the per-page-size runs `page4k_memory_sweep_ef256_allratios_rerun_adjusted.csv` (4K), `page8k_qps_rerun_summary.csv` (8K) and `page16k_qps_rerun_summary.csv` (16K) (ADC-BQ calibrated rows; ef=256, 24 threads, tau_256 = 0.9291 for all 24 configurations; Recall@10 0.9853 everywhere). QPS is from 3 fresh processes after one discarded warm-up process (`measurement_protocol` column). `plot/make_colocation_dat.py` builds `colocation.dat` from the combined CSV.
-- The runner takes its data paths from `experiment/full16_12methods_t24/dataset_manifest.json`, which `run_full16_12methods_t24.py` writes from `$BBQ_DATA/openai_beir_11methods_t1/dataset_manifest.json`.
+- Data: `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_openai1536_adcbq_calibrated_4k8k16k_ef256.csv`, the 4K / 8K / 16K page-size runs combined (`run.sh` rebuilds it; `page{8k,16k}_qps_rerun_summary.csv` are the per-page-size summaries of the 8K and 16K runs) (ADC-BQ calibrated rows; ef=256, 24 threads, tau_256 = 0.9291 for all 24 configurations; Recall@10 0.9853 everywhere). QPS is from 3 fresh processes after one discarded warm-up process (`measurement_protocol` column). `plot/make_colocation_dat.py` builds `colocation.dat` from the combined CSV.
 - Colocation is `build_colocation_physical_rows()` in `bbq/src/bbq_hnsw.cpp` (LDG partitioning + page-aware reorder), ported from the pgvector implementation of Shim et al.

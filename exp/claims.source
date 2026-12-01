@@ -1,1 +1,1 @@
-BBQ manuscript 'BBQ: Blessing ANN Search with Binary Quantization on Transformer Embeddings', PVLDB Vol. 20 draft, 17 pages (MS MARCO and DBpedia BGE configurations on BGE-M3; MS MARCO Qwen-1024 scored against the exact FP32 cosine ground truth)
+BBQ manuscript 'BBQ: Blessing ANN Search with Binary Quantization on Transformer Embeddings', PVLDB Vol. 20 draft, 17 pages

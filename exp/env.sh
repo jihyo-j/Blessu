@@ -20,14 +20,12 @@ export SPTAG_ROOT="${SPTAG_ROOT:-${THIRD_PARTY}/SPTAG}"
 export RABITQ_SSD_ROOT="${RABITQ_SSD_ROOT:-${THIRD_PARTY}/RaBitQ-SSD}"
 export RESQ_ROOT="${RESQ_ROOT:-${THIRD_PARTY}/RESQ}"
 export QDRANT_ROOT="${QDRANT_ROOT:-${THIRD_PARTY}/qdrant}"
+export DISKANN_ROOT="${DISKANN_ROOT:-${THIRD_PARTY}/DiskANN-rerank80}"   # microsoft/DiskANN 78256bb + patches/diskann, built in build-rerank80/
 export RABITQ_LIB_ROOT="${RABITQ_LIB_ROOT:-${BBQ_ROOT}/exp/experiment/_deps/RaBitQ-Library}"   # made by `make workspace`
 
-# --- data (exp/DATA.md): embeddings, ground truth, splits, indexes. Use the NVMe SSD under test. --------
-export BBQ_DATA_ROOT="${BBQ_DATA_ROOT:-${BBQ_ROOT}/data}"
-export BBQ_DATA="${BBQ_DATA:-${BBQ_DATA_ROOT}}"                      # the 16 main configurations, splits, indexes
-export BBQ_DATA2="${BBQ_DATA2:-${BBQ_DATA_ROOT}}"                    # BEIR OpenAI sets, MS MARCO 100M, Fig 18 inputs
-export BBQ_DATA3="${BBQ_DATA3:-${BBQ_DATA_ROOT}}"                    # datasets/glove-100-angular.hdf5 of the Sec 2-3 analysis
-export ANN_BENCH_DATA="${ANN_BENCH_DATA:-${BBQ_DATA_ROOT}/ann-benchmark-data}"
+# --- data (exp/DATA.md): datasets, splits and indexes under one root (put it on the NVMe SSD under test) --------------
+export BBQ_DATA="${BBQ_DATA:-${BBQ_ROOT}/data}"                       # written by `make data`; read through exp/scripts/bbq_data.py
+export BBQ_WORK="${BBQ_WORK:-${BBQ_ROOT}/exp/experiment}"             # runner outputs
 
 # --- Python environments (exp/envs/*.yml) ---------------------------------------------------
 #   base        python 3.12: plotting, data preparation

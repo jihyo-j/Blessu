@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import os
@@ -12,6 +12,7 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -25,36 +26,52 @@ import run_v051_ssd_odirect_multidataset as base  # noqa: E402
 
 
 PAGE_BYTES = 4096
-EXTERNAL = Path(f"{BBQ_DATA}/nq_quora_c16_rabitq")
 RESULT_ROOT = (
     REPO / "experiment/faiss_hnsw_bq_budget_paged_rerank80_results/adaptive_rabitq"
 )
+BUILD_THREADS = min(48, os.cpu_count() or 1)
 
 
 @dataclass(frozen=True)
 class Dataset:
-    key: str
-    source_key: str
-    index: Path
-    fp: Path
+    key: str            # label in the result files
+    source_key: str     # exp/scripts/bbq_data.py key
+    query: Path         # held-out test queries of the registry split
+    gt: Path
+    fp: Path            # 4 KiB-aligned FP32 copy of the base vectors
+
+    @property
+    def index(self) -> Path:
+        """RaBitQ-Library HNSW, 1 bit, 16 clusters, M=24, efC=200 (built by run_nq_quora_c16_rabitq.py)."""
+        import run_nq_quora_c16_rabitq as c16
+
+        return c16.index_path(base.DATASETS[self.source_key], 1)
+
+
+def _dataset(key: str, source_key: str) -> Dataset:
+    source = bbq_data.get(source_key)
+    split = source.split()
+    return Dataset(key, source_key, split.test_query, split.test_gt, source.aligned)
 
 
 DATASETS = {
-    "msmarco_qwen1024": Dataset(
-        key="msmarco_qwen1024",
-        source_key="msmarco_qwen1024",
-        index=EXTERNAL
-        / "indexes/msmarco_qwen1024.rabitq_b1_c16.n1000000.d1024.M24.efC200.index",
-        fp=EXTERNAL / "aligned_fp/msmarco_qwen1024.fp32.header4096.fbin",
-    ),
-    "nq_qwen1024": Dataset(
-        key="nq_qwen1024",
-        source_key="nq_qwen06_1024",
-        index=EXTERNAL
-        / "indexes/nq_qwen06_1024.rabitq_b1_c16.n1000000.d1024.M24.efC200.index",
-        fp=EXTERNAL / "aligned_fp/nq_qwen06_1024.fp32.header4096.fbin",
-    ),
+    "msmarco_qwen1024": _dataset("msmarco_qwen1024", "msmarco_qwen1024"),
+    "nq_qwen1024": _dataset("nq_qwen1024", "nq_qwen06_1024"),
 }
+
+
+def ensure_inputs(dataset: Dataset, build_threads: int = BUILD_THREADS) -> None:
+    """Build the c16 1-bit index and the aligned FP copy on first use."""
+    import run_nq_quora_c16_rabitq as c16
+
+    source = base.DATASETS[dataset.source_key]
+    bbq_data.require(dataset.source_key)
+    if not dataset.fp.exists():
+        c16.create_aligned_fp(dataset.fp, source, False)
+    if not dataset.index.exists():
+        c16.build_dataset(
+            source, SimpleNamespace(force=False, build_threads=build_threads, only_bits=(1,))
+        )
 
 
 def percentile(values: np.ndarray, q: float) -> float:
@@ -62,13 +79,13 @@ def percentile(values: np.ndarray, q: float) -> float:
 
 
 def run(dataset: Dataset, args: argparse.Namespace) -> Path:
-    source = base.DATASETS[dataset.source_key]
-    for path in (source.query, source.gt, dataset.index, dataset.fp):
+    ensure_inputs(dataset)
+    for path in (dataset.query, dataset.gt, dataset.index, dataset.fp):
         if not path.exists():
             raise FileNotFoundError(path)
-    queries = base.read_fbin(source.query)[: args.max_queries].copy()
+    queries = base.read_fbin(dataset.query)[: args.max_queries].copy()
     base.normalize_rows(queries)
-    gt = base.read_ibin(source.gt, len(queries))
+    gt = base.read_ibin(dataset.gt, len(queries))
     index = HnswIndex.load(str(dataset.index))
     if index.nbits != 1 or index.num_clusters != 16 or index.dim != 1024:
         raise RuntimeError("unexpected RaBitQ c16 index metadata")

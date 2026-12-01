@@ -14,7 +14,8 @@ specified.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, PIPEANN_ROOT, SPTAG_ROOT
+from bbq_env import PIPEANN_ROOT, SPTAG_ROOT
+import bbq_data
 import argparse
 import csv
 import json
@@ -34,14 +35,15 @@ from typing import Iterable
 
 import numpy as np
 
-import run_nq_quora_aligned4k_rerank50_80 as datasets_module
 import run_v051_ssd_odirect_multidataset as common
 import diskveclab_full_matrix as heldout_matrix
 
 
 REPO = Path(__file__).resolve().parents[1]
 RESULT_ROOT = REPO / "experiment/nq_quora_spann_pipeann"
-EXTERNAL_ROOT = Path(f"{BBQ_DATA}/nq_quora_spann_pipeann")
+# Index/work location: $BBQ_DATA/<key>/index/{spann,pipeann}_<budget>/ unless --external-root is given
+# (then <root>/<key>/{spann,pipeann}).
+EXTERNAL_ROOT: Path | None = None
 
 SPTAG = Path(SPTAG_ROOT)
 SPTAG_QUANTIZER = SPTAG / "Release/quantizer"
@@ -106,13 +108,11 @@ def emit(message: str) -> None:
 
 
 def selected_datasets(keys: list[str] | None) -> list[common.Dataset]:
-    datasets = (
-        datasets_module.target_datasets()
-        if not keys
-        else list(common.DATASETS.values())
-    )
     if not keys:
-        return datasets
+        # Default: the NQ and Quora configurations of Table 5.
+        return [common.DATASETS[key] for key in bbq_data.MAIN16
+                if bbq_data.get(key).corpus in {"NQ", "Quora"}]
+    datasets = list(common.DATASETS.values())
     by_key = {dataset.key: dataset for dataset in datasets}
     missing = sorted(set(keys) - set(by_key))
     if missing:
@@ -181,7 +181,7 @@ def directory_bytes(path: Path) -> int:
 
 def safe_cleanup(path: Path) -> None:
     target = path.resolve()
-    root = EXTERNAL_ROOT.resolve()
+    root = (EXTERNAL_ROOT or bbq_data.DATA).resolve()
     if target == root or root not in target.parents:
         raise RuntimeError(f"refusing unsafe cleanup: {target}")
     if target.exists():
@@ -277,8 +277,15 @@ def normalized_padded_fp_sidecar(dataset: common.Dataset, path: Path) -> tuple[f
     return elapsed, record_bytes
 
 
+def work_dir(dataset: common.Dataset, method: str) -> Path:
+    """Large per-dataset artifacts of one method; one directory per PQ code budget."""
+    if EXTERNAL_ROOT is not None:
+        return EXTERNAL_ROOT / dataset.key / method
+    return bbq_data.get(dataset.key).index(f"{method}_{PQ_CODE_BUDGET.replace('-', '')}")
+
+
 def spann_paths(dataset: common.Dataset) -> tuple[Path, Path]:
-    return EXTERNAL_ROOT / dataset.key / "spann", RESULT_ROOT / dataset.key / "spann"
+    return work_dir(dataset, "spann"), RESULT_ROOT / dataset.key / "spann"
 
 
 def spann_config(dataset: common.Dataset, work: Path, result: Path) -> str:
@@ -581,7 +588,7 @@ def sanitize_pipeann_row(row: dict[str, object]) -> dict[str, object]:
 
 
 def pipeann_paths(dataset: common.Dataset) -> tuple[Path, Path]:
-    return EXTERNAL_ROOT / dataset.key / "pipeann", RESULT_ROOT / dataset.key / "pipeann"
+    return work_dir(dataset, "pipeann"), RESULT_ROOT / dataset.key / "pipeann"
 
 
 def build_pipeann(dataset: common.Dataset, force: bool) -> dict[str, object]:
@@ -804,7 +811,24 @@ def collect_reports(datasets: Iterable[common.Dataset]) -> None:
         write_csv(RESULT_ROOT / "all_search_results.csv", search_rows)
 
 
+def build_spann_driver() -> None:
+    """Compile the instrumented SPANN search driver (spann_odirect_rerank_benchmark.cpp) against SPTAG when absent."""
+    source = REPO / "experiment/spann_odirect_rerank_benchmark.cpp"
+    if SPTAG_SEARCH.is_file() and SPTAG_SEARCH.stat().st_mtime >= source.stat().st_mtime:
+        return
+    SPTAG_SEARCH.parent.mkdir(parents=True, exist_ok=True)
+    command = [
+        "g++", "-std=c++17", "-O3", "-DNDEBUG", "-march=native", "-pthread",
+        f"-I{SPTAG / 'AnnService'}", str(source),
+        f"-L{SPTAG / 'Release'}", "-lSPTAGLibStatic", "-lDistanceUtils", "-lzstd",
+        "-luring", "-ltbb", "-o", str(SPTAG_SEARCH),
+    ]
+    emit(f"BUILD {shlex.join(command)}")
+    subprocess.run(command, cwd=REPO, check=True)
+
+
 def verify_tools() -> None:
+    build_spann_driver()
     required = [SPTAG_QUANTIZER, SPTAG_BUILDER, SPTAG_SEARCH, PIPEANN_BUILD, PIPEANN_SEARCH]
     missing = [str(path) for path in required if not path.is_file()]
     if missing:
@@ -842,7 +866,8 @@ def main() -> None:
         default=list(PIPEANN_LSEARCH),
     )
     parser.add_argument("--result-root", type=Path, default=RESULT_ROOT)
-    parser.add_argument("--external-root", type=Path, default=EXTERNAL_ROOT)
+    parser.add_argument("--external-root", type=Path, default=None,
+                        help="artifact root (<root>/<key>/<method>); default $BBQ_DATA/<key>/index/<method>_<budget>")
     parser.add_argument(
         "--pq-code-budget",
         choices=("fixed128", "one-bit"),
@@ -861,7 +886,7 @@ def main() -> None:
     if args.rounds <= 0:
         raise ValueError("--rounds must be positive")
     RESULT_ROOT = args.result_root.resolve()
-    EXTERNAL_ROOT = args.external_root.resolve()
+    EXTERNAL_ROOT = args.external_root.resolve() if args.external_root else None
     PQ_CODE_BUDGET = args.pq_code_budget
     ROUNDS = args.rounds
     SEARCH_THREADS = tuple(dict.fromkeys(args.search_threads))
@@ -871,7 +896,8 @@ def main() -> None:
     if args.heldout_matrix:
         datasets = [heldout_matrix.heldout_dataset(dataset.key) for dataset in datasets]
     RESULT_ROOT.mkdir(parents=True, exist_ok=True)
-    EXTERNAL_ROOT.mkdir(parents=True, exist_ok=True)
+    if EXTERNAL_ROOT is not None:
+        EXTERNAL_ROOT.mkdir(parents=True, exist_ok=True)
     verify_tools()
     if args.report_only:
         collect_reports(datasets)

@@ -3,7 +3,8 @@
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, CONDA_ROOT, DISKVECLAB_ROOT
+from bbq_env import CONDA_ROOT, DISKVECLAB_ROOT
+import bbq_data
 import argparse
 import csv
 import json
@@ -13,6 +14,7 @@ import shlex
 import shutil
 import statistics
 import subprocess
+import sys
 import time
 from dataclasses import replace
 from datetime import datetime, timezone
@@ -25,16 +27,19 @@ import run_v051_ssd_odirect_multidataset as registry
 
 REPO = Path(__file__).resolve().parents[1]
 DISKVECLAB = Path(DISKVECLAB_ROOT)
-SPANN_EXT = REPO / "experiment/vendor/SPANN-ext"
+# SPANN-ext is the SPANN tree of DiskVecLab (exp/baselines/patches/diskveclab).
+SPANN_EXT = DISKVECLAB / "src/SPANN-ext"
 QUANTIZER = SPANN_EXT / "Release/quantizer"
 BUILDER = SPANN_EXT / "Release/ssdserving"
 SEARCH = SPANN_EXT / "Release/spann_rabitq_adaptive_benchmark"
 VALIDATOR = REPO / "experiment/validate_spann_rabitq_layout.py"
 FAISS_LIB = Path(f"{CONDA_ROOT}/envs/rabitq-cfr/lib")
-BUILD_DIR = Path("/tmp/diskveclab_spann_ext_build")
+BUILD_DIR = SPANN_EXT / "build-spann-rabitq"
+BENCHMARK_SOURCE = REPO / "experiment/spann_rabitq_adaptive_odirect_benchmark.cpp"
 
 RESULT_ROOT = matrix.RESULT_ROOT / "spann_rabitq_1bit_adaptive_fp"
-EXTERNAL_ROOT = Path(f"{BBQ_DATA}/diskveclab_full_matrix_spann_rabitq")
+# Index location: $BBQ_DATA/<key>/index/spann_rabitq1/ unless --external-root is given (then <root>/<key>/).
+EXTERNAL_ROOT: Path | None = None
 
 BUILD_THREADS = 24
 SEARCH_THREADS = 1
@@ -122,7 +127,7 @@ def directory_bytes(path: Path) -> int:
 
 def safe_cleanup(path: Path) -> None:
     target = path.resolve()
-    root = EXTERNAL_ROOT.resolve()
+    root = (EXTERNAL_ROOT or bbq_data.DATA).resolve()
     if target == root or root not in target.parents:
         raise RuntimeError(f"refusing unsafe cleanup: {target}")
     if target.exists():
@@ -132,7 +137,8 @@ def safe_cleanup(path: Path) -> None:
 
 
 def paths(key: str) -> tuple[Path, Path]:
-    return EXTERNAL_ROOT / key, RESULT_ROOT / key
+    work = EXTERNAL_ROOT / key if EXTERNAL_ROOT is not None else bbq_data.get(key).index("spann_rabitq1")
+    return work, RESULT_ROOT / key
 
 
 def config_text(dataset: registry.Dataset, work: Path) -> str:
@@ -201,7 +207,7 @@ def validate_layout(dataset: registry.Dataset, work: Path, include_ssd: bool, lo
         else work / "rabitq1.quantizer.bin"
     )
     cmd = [
-        "python3", str(VALIDATOR),
+        sys.executable, str(VALIDATOR),
         "--base", str(work / "base.normalized.fbin"),
         "--quantized", str(work / "base.rabitq1.bin"),
         "--quantizer", str(quantizer),
@@ -422,7 +428,7 @@ def ensure_tools_built() -> None:
         SPANN_EXT / "AnnService/inc/Core/Common/rabitqlib/utils/fht_avx.hpp",
         SPANN_EXT / "AnnService/inc/Core/Common/rabitqlib/utils/rotator.hpp",
         SPANN_EXT / "AnnService/inc/Core/Common/rabitqlib/fastscan/highacc_fastscan.hpp",
-        REPO / "experiment/spann_rabitq_adaptive_odirect_benchmark.cpp",
+        BENCHMARK_SOURCE,
     )
     binaries = (QUANTIZER, BUILDER, SEARCH)
     if (
@@ -431,8 +437,18 @@ def ensure_tools_built() -> None:
         <= min(path.stat().st_mtime for path in binaries)
     ):
         return
-    if not BUILD_DIR.is_dir():
-        raise FileNotFoundError(f"missing configured SPANN build directory: {BUILD_DIR}")
+    if not (BUILD_DIR / "CMakeCache.txt").is_file():
+        # Configure once: Release, FAISS of the rabitq-cfr env, the benchmark driver of this repository.
+        run_logged(
+            [
+                "cmake", "-S", str(SPANN_EXT), "-B", str(BUILD_DIR),
+                "-DCMAKE_BUILD_TYPE=Release",
+                f"-DFAISS_ROOT={CONDA_ROOT}/envs/rabitq-cfr",
+                f"-DSPANN_RABITQ_BENCHMARK_SOURCE={BENCHMARK_SOURCE.resolve()}",
+            ],
+            RESULT_ROOT / "binary_configure.log",
+            runtime_env(BUILD_THREADS),
+        )
     run_logged(
         [
             "cmake", "--build", str(BUILD_DIR),
@@ -451,7 +467,8 @@ def main() -> None:
     parser.add_argument("--rounds", type=int, default=ROUNDS)
     parser.add_argument("--candidate-counts", nargs="+", type=int, default=list(CANDIDATE_COUNTS))
     parser.add_argument("--result-root", type=Path, default=RESULT_ROOT)
-    parser.add_argument("--external-root", type=Path, default=EXTERNAL_ROOT)
+    parser.add_argument("--external-root", type=Path, default=None,
+                        help="index root (<root>/<key>); default $BBQ_DATA/<key>/index/spann_rabitq1")
     parser.add_argument("--force-build", action="store_true")
     parser.add_argument("--keep-index", action="store_true")
     parser.add_argument("--report-only", action="store_true")
@@ -459,13 +476,14 @@ def main() -> None:
     if args.rounds <= 0 or any(value < K for value in args.candidate_counts):
         raise ValueError("invalid rounds/candidate counts")
     RESULT_ROOT = args.result_root.resolve()
-    EXTERNAL_ROOT = args.external_root.resolve()
+    EXTERNAL_ROOT = args.external_root.resolve() if args.external_root else None
     helpers.RESULT_ROOT = RESULT_ROOT
     helpers.EXTERNAL_ROOT = EXTERNAL_ROOT
     CANDIDATE_COUNTS = tuple(dict.fromkeys(args.candidate_counts))
     keys = args.datasets or list(matrix.CALIBRATION_ROWS)
     RESULT_ROOT.mkdir(parents=True, exist_ok=True)
-    EXTERNAL_ROOT.mkdir(parents=True, exist_ok=True)
+    if EXTERNAL_ROOT is not None:
+        EXTERNAL_ROOT.mkdir(parents=True, exist_ok=True)
     if args.report_only:
         collect()
         return

@@ -1,7 +1,7 @@
 id,section,claim,file,select,column,agg,derive,expected,tolerance
-I.1,Sec 1,"HNSW 1-bit distance evaluations at first point >= 0.99 (MS MARCO-1M, full-pool FP32 rerank, exact GT; ef_search=192, printed 4,080)",sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.csv,method=HNSW,onebit_distance_evals_per_query,,,4080,1
+I.1,Sec 1,"HNSW 1-bit distance evaluations at first point >= 0.99 (MS MARCO-1M, full-pool FP32 rerank; ef_search=192, printed 4,080)",sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.csv,method=HNSW,onebit_distance_evals_per_query,,,4080,1
 I.2,Sec 1,HNSW Recall@10 at that point,sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.csv,method=HNSW,recall_at_10,,,0.9907,0.0001
-I.3,Sec 1,"IVF codes scanned per query at first point >= 0.99 (top-4,096 FP32 rerank, exact GT)",sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.csv,method=IVF,onebit_distance_evals_per_query,,,392078,1
+I.3,Sec 1,"IVF codes scanned per query at first point >= 0.99 (top-4,096 FP32 rerank)",sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.csv,method=IVF,onebit_distance_evals_per_query,,,392078,1
 I.4,Sec 1,IVF nprobe (of 977 lists),sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.csv,method=IVF,parameter_value,,,384,0
 I.5,Sec 1,IVF Recall@10 at that point,sec1_hnsw_vs_ivf/results/first_measured_point_at_recall099.csv,method=IVF,recall_at_10,,,0.9914,0.0001
 I.6,Sec 1,configurations where BBQ beats TurboQuant-1bit @0.99,fig09_21_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_faster_than_tq_at_0.99,value,,,14,0
@@ -53,14 +53,14 @@ S3.40,Sec 3.3,"p95 R*, MS MARCO BGE-M3 (per-query array)",sec2_3_analysis/result
 S3.41,Sec 3.3,"p99 R*, MS MARCO BGE-M3",sec2_3_analysis/results/sec3_derived.csv,source=msmarco_bgem3_perq.npz;key=perq.msmarco_bgem3.adc_bq.p99,value,,,195,1
 S3R.1,Sec 3.3,"query share of var(log R*), levels.py",sec2_3_analysis/results/sec3_derived.csv,source=levels.py;key=levels.paper.query,value,,,,
 S3.42,Sec 3.3,query share of var(log R*) (%),,,,,S3R.1*100,89.4,0.1
-F5.1,Fig 5,"ADC-BQ query LUT build, MS MARCO (us) [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,query_preprocess_us,,,4.7,0.1
-F5.2,Fig 5,"TurboQuant query preprocessing, MS MARCO (us) [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=qdranttq1,query_preprocess_us,,,9.6,0.1
-F5.3,Fig 5,"ADC-BQ exact-FP I/O wait, MS MARCO (us) [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,exact_fp_io_wait_us,,,517.6,0.1
-F5.4,Fig 5,"TurboQuant exact-FP I/O wait, MS MARCO (us) [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=qdranttq1,exact_fp_io_wait_us,,,280,1
-S4.1,Sec 4,"ADC-BQ QPS @0.99, MS MARCO [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,qps,,,349,1
-S4.2,Sec 4,"TurboQuant QPS @0.99, MS MARCO [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=qdranttq1,qps,,,362,1
-S4.3,Sec 4,"ADC-BQ QPS @0.99, NQ [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=nq_qwen1024;method_key=adcbq1,qps,,,984,1
-S4.4,Sec 4,"TurboQuant QPS @0.99, NQ [operating point on the supplied split GT, as printed]",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=nq_qwen1024;method_key=qdranttq1,qps,,,1063,1
+F5.1,Fig 5,"ADC-BQ query LUT build, MS MARCO (us)",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,query_preprocess_us,,,4.7,0.1
+F5.2,Fig 5,"TurboQuant query preprocessing, MS MARCO (us)",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=qdranttq1,query_preprocess_us,,,9.6,0.1
+F5.3,Fig 5,"ADC-BQ exact-FP I/O wait, MS MARCO (us)",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,exact_fp_io_wait_us,,,517.6,0.1
+F5.4,Fig 5,"TurboQuant exact-FP I/O wait, MS MARCO (us)",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=qdranttq1,exact_fp_io_wait_us,,,280,1
+S4.1,Sec 4,"ADC-BQ QPS @0.99, MS MARCO",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=adcbq1,qps,,,349,1
+S4.2,Sec 4,"TurboQuant QPS @0.99, MS MARCO",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=msmarco_qwen1024;method_key=qdranttq1,qps,,,362,1
+S4.3,Sec 4,"ADC-BQ QPS @0.99, NQ",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=nq_qwen1024;method_key=adcbq1,qps,,,984,1
+S4.4,Sec 4,"TurboQuant QPS @0.99, NQ",fig05_preprocessing_io/results/qwen1024_five_method_recall099_timing_t1.csv,dataset=nq_qwen1024;method_key=qdranttq1,qps,,,1063,1
 F7.1,Sec 5.1,"8-bit query Recall@10, NQ ef=256",sec5_1_query_bits/results/summary_t1.csv,dataset=nq_qwen06_1024;method=calibrated_adcbq;query_bits=8,recall_at_10,,,0.993,0.001
 R7.1,Sec 5.1,"FP32 query Recall@10, NQ ef=256",sec5_1_query_bits/results/summary_t1.csv,dataset=nq_qwen06_1024;method=calibrated_adcbq;query_bits=32,recall_at_10,,,,
 F7.2,Sec 5.1,8-bit vs FP32 query gap (pp),,,,,(R7.1-F7.1)*100,0.2,0.1
@@ -95,7 +95,7 @@ D8.3,Sec 5.2,"extra distance evals of 1-bit graph, MS MARCO (%)",,,,,(T4.2/T4.1-
 D8.4,Sec 5.2,"extra distance evals of 1-bit graph, Quora (%)",,,,,(T4.6/T4.5-1)*100,20,1
 F9.1,Sec 6.2,BBQ beats TurboQuant @0.99 (configurations),fig09_21_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_faster_than_tq_at_0.99,value,,,14,0
 F9.2,Sec 6.2,configurations where both reach 0.995,fig09_21_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=both_reach_0.995_bbq_tq,value,,,9,0
-F9.3,Sec 6.2,...of which BBQ is faster ('all eight'),fig09_21_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_faster_than_tq_at_0.995,value,,,8,0
+F9.3,Sec 6.2,...of which BBQ is faster ('eight of nine'),fig09_21_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=bbq_faster_than_tq_at_0.995,value,,,8,0
 F9.4,Sec 6.2,"BBQ QPS @0.995, NQ Qwen",fig09_21_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.995,value,,,1275,1
 F9.5,Sec 6.2,"TurboQuant QPS @0.995, NQ Qwen",fig09_21_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=nq_qwen06_1024;method=TurboQuant TQ1+;threshold=0.995,value,,,636,1
 F9.6,Sec 6.2,"BBQ / TurboQuant @0.995, NQ Qwen",,,,,F9.4/F9.5,2,0.01
@@ -148,7 +148,7 @@ F9.49,Sec 6.2,"FP32 HNSW QPS @0.99, sieun_dbpedia_entity_openai1536",fig09_21_ov
 F9.50,Sec 6.2,"BBQ / FP32 HNSW, sieun_dbpedia_entity_openai1536",,,,,F9.48/F9.49,2.7,0.01
 F9.51,Sec 6.2,"max-recall gap to FP32 HNSW, largest (pp)",fig09_21_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=max_recall_gap_fp_minus_bbq_max_pp,value,,,0.3,0.01
 F9.52,Sec 6.2,"max-recall gap to FP32 HNSW, mean (pp, 'about 0.12')",fig09_21_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=max_recall_gap_fp_minus_bbq_mean_pp,value,,,0.12,0.01
-R9.4,Sec 6.2,"FP32 HNSW QPS @0.99, DBpedia BGE (for 0.92x)",fig09_21_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=dbpedia_bgem3_1024;method=FP32 HNSW RAM;threshold=0.99,value,,,,
+R9.4,Sec 6.2,"FP32 HNSW QPS @0.99, DBpedia BGE (for F9.53)",fig09_21_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=dbpedia_bgem3_1024;method=FP32 HNSW RAM;threshold=0.99,value,,,,
 F9.53,Sec 6.2,"BBQ / FP32 HNSW, DBpedia BGE",,,,,F9.32/R9.4,1.12,0.01
 F10.1,Fig 10,BBQ QPS @Recall@30>=0.99,fig10_recall_at_k/results/nq_recall_k30_50_100_with_inmemory_fp.csv,method_key=adc_bq_calibrated;k=30;efSearch=248,qps,,,933,1
 F10.2,Fig 10,TurboQuant QPS @Recall@30>=0.99,fig10_recall_at_k/results/nq_recall_k30_50_100_with_inmemory_fp.csv,method_key=turboquant_tq1_fp;k=30;efSearch=320,qps,,,841,1

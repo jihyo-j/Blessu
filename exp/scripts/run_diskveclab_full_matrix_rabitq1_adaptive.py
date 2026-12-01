@@ -9,7 +9,8 @@ query split and one search worker.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, CONDA_ROOT
+from bbq_env import CONDA_ROOT
+import bbq_data
 import argparse
 import csv
 import gc
@@ -36,9 +37,8 @@ import run_v051_ssd_odirect_multidataset as rabitq
 
 RESULT_ROOT = matrix.RESULT_ROOT / "rabitq1_c16_adaptive"
 SUMMARY = RESULT_ROOT / "summary_t1.csv"
-EXTERNAL_ROOT = Path(f"{BBQ_DATA}/diskveclab_rabitq_c16_adaptive")
-INDEX_ROOT = EXTERNAL_ROOT / "indexes"
-CLUSTER_ROOT = EXTERNAL_ROOT / "clustering"
+# The C16 index (same file as run_nq_quora_c16_rabitq.index_path) and its clustering live in $BBQ_DATA/<key>/index.
+CLUSTER_TAG = "rabitq_c16_clustering"
 CLUSTER_HELPER = Path(__file__).resolve().parent / "cluster_fbin_ivf256.py"
 CLUSTER_PYTHON = Path(f"{CONDA_ROOT}/bin/python")
 NUM_CLUSTERS = 16
@@ -49,30 +49,14 @@ DEFAULT_EFS = (
     192, 224, 256, 288, 320, 384, 448, 512, 768, 1024,
 )
 
-NQ_QUORA_C16 = Path(f"{BBQ_DATA}/nq_quora_c16_rabitq/indexes")
-PREBUILT_INDEXES = {
-    "nq_bge_m3_vanilla": NQ_QUORA_C16
-    / "nq_bge_m3_vanilla.rabitq_b1_c16.n1000000.d1024.M24.efC200.index",
-    "nq_qwen06_1024": NQ_QUORA_C16
-    / "nq_qwen06_1024.rabitq_b1_c16.n1000000.d1024.M24.efC200.index",
-    "quora_bge_m3_vanilla": NQ_QUORA_C16
-    / "quora_bge_m3_vanilla.rabitq_b1_c16.n522931.d1024.M24.efC200.index",
-    "quora_qwen1024": NQ_QUORA_C16
-    / "quora_qwen1024.rabitq_b1_c16.n522931.d1024.M24.efC200.index",
-    "msmarco_qwen1024": NQ_QUORA_C16
-    / "msmarco_qwen1024.rabitq_b1_c16.n1000000.d1024.M24.efC200.index",
-}
-
 
 def now() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
 
 
 def c16_index_path(dataset: object) -> Path:
-    if dataset.key in PREBUILT_INDEXES:
-        return PREBUILT_INDEXES[dataset.key]
     n, d = rabitq.matrix_shape(dataset.train)
-    return INDEX_ROOT / (
+    return bbq_data.get(dataset.key).index_dir / (
         f"{dataset.key}.rabitq_b1_c16.n{n}.d{d}.M{M}.efC{EF_CONSTRUCTION}.index"
     )
 
@@ -82,7 +66,7 @@ def c16_dataset(dataset: object) -> object:
 
 
 def c16_clusters(dataset: object, build_threads: int) -> tuple[np.ndarray, np.ndarray, float]:
-    root = CLUSTER_ROOT / dataset.key
+    root = bbq_data.get(dataset.key).index(CLUSTER_TAG)
     centroids_path = root / "centroids_c16_seed100.npy"
     assignments_path = root / "assignments_c16_seed100.npy"
     n, d = rabitq.matrix_shape(dataset.train)

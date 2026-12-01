@@ -1,6 +1,6 @@
 # BBQ artifact: top-level entry points (see README.md).
 SHELL := /bin/bash
-.PHONY: all verify plots faiss bbq test smoke workspace check-clean clean
+.PHONY: all verify plots faiss bbq test smoke workspace data reproduce check-clean clean
 
 all: verify
 
@@ -27,6 +27,13 @@ smoke:               ## ~1 min end-to-end run on synthetic data (build, search, 
 
 workspace:           ## lay out exp/experiment/ for the paper runners and build their binaries
 	. exp/env.sh && ./exp/tools/setup_workspace.sh
+
+data:                ## download, encode and prepare datasets: make data [KEYS="msmarco_qwen1024 ..."] (default: Table 5)
+	. exp/env.sh && python3 exp/data_prep/make_data.py $(KEYS)
+
+reproduce:           ## re-run every experiment (exp/*/run.sh); needs `make faiss workspace data` and the testbed of exp/README.md
+	@failed=; for f in exp/sec*/run.sh exp/fig*/run.sh; do echo "== $$f"; $$f || failed="$$failed $$f"; done; \
+	 if [ -n "$$failed" ]; then echo "failed:$$failed"; exit 1; fi
 
 check-clean:         ## fail if verify/plots changed any tracked file
 	@git diff --quiet --exit-code && echo "working tree unchanged" || { git status --short; exit 1; }

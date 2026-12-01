@@ -9,7 +9,7 @@ are retained by the query-adaptive refinement set.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import json
@@ -24,10 +24,7 @@ import run_v051_ssd_odirect_multidataset as datasets
 
 REPO = Path(__file__).resolve().parents[1]
 RESULT_DIR = REPO / "experiment/msmarco_qwen1024_adcbq_target99_compare"
-DEFAULT_FP_SIDECAR = Path(
-    f"{BBQ_DATA}/diskveclab_nq_msmarco_qwen1024/"
-    "msmarco_qwen1024/bbq/msmarco_qwen1024.fp32.aligned4k.fbin"
-)
+DEFAULT_FP_SIDECAR = bbq_data.get("msmarco_qwen1024").aligned
 MATCHED_CALIBRATION = (
     REPO
     / "experiment/adcbq_calibrated_threshold_overlap/msmarco_qwen1024/"
@@ -310,6 +307,10 @@ def main() -> None:
     args = parser.parse_args()
     if not (0.0 < args.target_coverage < 1.0):
         parser.error("--target-coverage must be in (0, 1)")
+    if args.fp_sidecar == DEFAULT_FP_SIDECAR:
+        import run_faiss_hnsw_bq_budget_paged_codes as paged
+
+        paged.ensure_bbq_inputs("msmarco_qwen1024", args.build_threads)
     if not args.fp_sidecar.exists():
         parser.error(f"missing aligned FP sidecar: {args.fp_sidecar}")
     if not MATCHED_CALIBRATION.exists():

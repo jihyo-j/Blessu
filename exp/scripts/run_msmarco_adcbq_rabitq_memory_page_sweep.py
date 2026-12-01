@@ -8,12 +8,13 @@ budget derived from the canonical 4KB ADC-BQ paged data size.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import csv
 import json
 import math
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import run_nq_quora_adcbq_colocation_4k as adc
 import run_v051_ssd_odirect_multidataset as datasets_base
@@ -22,10 +23,11 @@ import run_v051_ssd_odirect_multidataset as datasets_base
 REPO = Path(__file__).resolve().parents[1]
 RESULT_ROOT = REPO / "experiment/msmarco_adcbq_rabitq_memory_page_sweep"
 FIGURE_ROOT = REPO / "experiment/figures/msmarco_adcbq_rabitq_memory_page_sweep"
-ARTIFACT_ROOT = Path(
-    f"{BBQ_DATA}/msmarco_adcbq_rabitq_memory_page_sweep"
-)
-DATASET = datasets_base.DATASETS["sieun_msmarco_openai1536"]
+KEY = "sieun_msmarco_openai1536"
+DATA = bbq_data.get(KEY)
+# RaBitQ paged layouts (all page sizes) under $BBQ_DATA/<key>/index/.
+ARTIFACT_ROOT = DATA.index("rabitq_memory_page_sweep")
+DATASET = datasets_base.DATASETS[KEY]
 PAGES = (4096, 8192, 16384)
 RATIOS = (0.10, 0.25, 0.50, 0.75)
 # Produce the requested fixed-25% page sweep first, then fill the RAM sweep.
@@ -52,18 +54,16 @@ RABITQ_BINARIES = {
     page: REPO / f"experiment/rabitq_paged_adaptive_{page // 1024}k_benchmark"
     for page in PAGES
 }
+# ADC-BQ paged layouts and colocation maps, as written by run_nq_quora_adcbq_colocation_4k.py --page-bytes <page>.
 ADC_ARTIFACT_ROOTS = {
-    page: Path(
-        f"{BBQ_DATA}/msmarco_adcbq_colocation_{page // 1024}k"
-    )
+    page: DATA.index(f"adcbq_colocation_{page // 1024}k")
     for page in PAGES
 }
 ADC_INDEX_RESULT_ROOTS = {
     page: REPO / f"experiment/msmarco_adcbq_colocation_{page // 1024}k"
     for page in PAGES
 }
-RABITQ_BASE_INDEX = Path(
-    f"{BBQ_DATA}/msmarco_rabitq_paged25_t24/indexes/"
+RABITQ_BASE_INDEX = DATA.index(
     "sieun_msmarco_openai1536.rabitq_b1_c16.n1000000.d1536.M24.efC200.index"
 )
 LEGACY_ADC_ASYNC_4K_P025 = (
@@ -132,7 +132,24 @@ def budget_mib(ratio: float) -> int:
 
 
 def shared_fp_path() -> Path:
-    return ARTIFACT_ROOT / DATASET.key / f"{DATASET.key}.fp32.aligned4k.fbin"
+    return DATA.aligned
+
+
+def ensure_rabitq_base_index(fp_path: Path | None = None) -> None:
+    """Build the 1-bit c=16 RaBitQ HNSW (M=24, efC=200) with the RaBitQ-Library binding when it is absent."""
+    if RABITQ_BASE_INDEX.exists():
+        return
+    import run_nq_quora_c16_rabitq as rq
+
+    rq.INDEX_ROOT = RABITQ_BASE_INDEX.parent
+    rq.RESULT_ROOT = RESULT_ROOT / "rabitq_c16_build"
+    rq.index_path = lambda _dataset, bits: RABITQ_BASE_INDEX.with_name(
+        RABITQ_BASE_INDEX.name.replace("rabitq_b1_", f"rabitq_b{bits}_")
+    )
+    rq.fp_path = lambda _dataset: fp_path if fp_path is not None else shared_fp_path()
+    rq.build_dataset(DATASET, SimpleNamespace(build_threads=THREADS, force=False, only_bits=(1,)))
+    if not RABITQ_BASE_INDEX.exists():
+        raise FileNotFoundError(RABITQ_BASE_INDEX)
 
 
 def adc_output(page: int, ratio: float, layout: str) -> Path:
@@ -216,7 +233,7 @@ def run_adc(page: int, ratio: float, layout: str, sidecar: Path) -> Path:
 
 
 def rabitq_paged_path(page: int, layout: str) -> Path:
-    return ARTIFACT_ROOT / DATASET.key / (
+    return ARTIFACT_ROOT / (
         f"{DATASET.key}.rabitq_b1.level0.{layout}.paged{page // 1024}k"
     )
 
@@ -580,8 +597,6 @@ def plot(combined: Path) -> None:
 
 def main() -> None:
     datasets_base.validate(DATASET)
-    if not RABITQ_BASE_INDEX.exists():
-        raise FileNotFoundError(RABITQ_BASE_INDEX)
     for binary in (*ADC_BINARIES.values(), *RABITQ_BINARIES.values()):
         if not binary.exists():
             raise FileNotFoundError(binary)
@@ -592,7 +607,9 @@ def main() -> None:
         for layout in LAYOUTS
     }
     sidecar = shared_fp_path()
+    sidecar_existed = sidecar.exists()
     adc.prepare_aligned_fp(sidecar, DATASET)
+    ensure_rabitq_base_index(sidecar)
     rabitq_builds = {
         (page, layout): prepare_rabitq_layout(page, layout)
         for page in PAGES
@@ -641,7 +658,7 @@ def main() -> None:
         if final_progress["status"] != "complete":
             raise RuntimeError("progress accounting did not reach completion")
     finally:
-        if sidecar.exists():
+        if not sidecar_existed and sidecar.exists():
             size = sidecar.stat().st_size
             sidecar.unlink()
             print(f"REMOVED transient FP sidecar bytes={size}: {sidecar}", flush=True)

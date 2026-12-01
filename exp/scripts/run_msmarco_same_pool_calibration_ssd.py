@@ -11,7 +11,7 @@ O_DIRECT io_uring exact-FP reranking and query-level latency metrics.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import hashlib
@@ -34,15 +34,8 @@ BUILD_SCRIPT = REPO / "experiment/adcbq_optimized/build.sh"
 BINARY = REPO / "experiment/adcbq_optimized/faiss_adcbq_hnsw_same_pool_calibration"
 TRACE_ROOT = REPO / "experiment/msmarco_same_pool_calibration_ssd"
 RESULT_ROOT = REPO / "experiment/msmarco_same_pool_mean_recall_calibration_ssd"
-DEFAULT_EXACT_GT = (
-    REPO
-    / "experiment/msmarco_qwen1024_calibration_analysis/exact_cosine_gt/"
-    "msmarco_qwen1024.exact_cosine.k10.ibin"
-)
-DEFAULT_FP_SIDECAR = Path(
-    f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/"
-    "msmarco_qwen1024.fp32.header4096.fbin"
-)
+DEFAULT_GT = bbq_data.get("msmarco_qwen1024").gt
+DEFAULT_FP_SIDECAR = bbq_data.get("msmarco_qwen1024").aligned
 
 
 def write_csv(path: Path, rows: list[dict[str, object]]) -> None:
@@ -890,7 +883,7 @@ def main() -> None:
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--cpu", type=int, default=20)
     parser.add_argument("--fp-sidecar", type=Path, default=DEFAULT_FP_SIDECAR)
-    parser.add_argument("--ground-truth", type=Path, default=DEFAULT_EXACT_GT)
+    parser.add_argument("--ground-truth", type=Path, default=DEFAULT_GT)
     parser.add_argument("--trace-root", type=Path, default=TRACE_ROOT)
     parser.add_argument("--result-root", type=Path, default=RESULT_ROOT)
     parser.add_argument("--offline-only", action="store_true")
@@ -908,6 +901,9 @@ def main() -> None:
         parser.error("split count and calibration rows must be positive")
 
     ensure_binary()
+    import run_faiss_hnsw_bq_budget_paged_codes as paged
+
+    paged.ensure_bbq_inputs("msmarco_qwen1024", aligned=args.fp_sidecar == DEFAULT_FP_SIDECAR)
     dataset = replace(
         datasets.DATASETS["msmarco_qwen1024"], gt=args.ground_truth.resolve()
     )

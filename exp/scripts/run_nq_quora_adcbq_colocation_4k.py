@@ -16,7 +16,7 @@ query through io_uring.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import json
@@ -38,9 +38,9 @@ BASE_BUILD_CSV = (
 )
 RESULT_ROOT = REPO / "experiment/msmarco_adcbq_colocation_4k"
 FIGURE_ROOT = REPO / "experiment/figures/msmarco_adcbq_colocation_4k"
-ARTIFACT_ROOT = Path(
-    f"{BBQ_DATA}/msmarco_adcbq_colocation_4k"
-)
+# Paged layouts, colocation maps and the aligned FP copy live under $BBQ_DATA/<key>/index/ (see layout_dir);
+# --artifact-root overrides that directory.
+ARTIFACT_ROOT: Path | None = None
 
 PAGE_BYTES = 4096
 FP_HEADER_BYTES = 4096
@@ -57,10 +57,7 @@ LAYOUTS = ("baseline", "coloc")
 
 
 def datasets() -> list[base.Dataset]:
-    return [
-        base.DATASETS["sieun_msmarco_openai1536"],
-        base.DATASETS["msmarco_bge768"],
-    ]
+    return [base.DATASETS["sieun_msmarco_openai1536"]]
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -91,8 +88,9 @@ def matrix_shape(path: Path) -> tuple[int, int]:
     return base.matrix_shape(path)
 
 
-def aligned_fp_path(dataset: base.Dataset, artifact_root: Path) -> Path:
-    return artifact_root / dataset.key / f"{dataset.key}.fp32.aligned4k.fbin"
+def aligned_fp_path(dataset: base.Dataset, artifact_root: Path | None = None) -> Path:
+    """The 4 KiB-aligned copy of the base vectors (the registry's base.fp32.header4096.fbin)."""
+    return bbq_data.get(dataset.key).aligned
 
 
 def validate_aligned_fp(path: Path, dataset: base.Dataset) -> bool:
@@ -145,8 +143,10 @@ def prepare_aligned_fp(path: Path, dataset: base.Dataset) -> None:
     )
 
 
-def layout_dir(dataset: base.Dataset, artifact_root: Path) -> Path:
-    return artifact_root / dataset.key
+def layout_dir(dataset: base.Dataset, artifact_root: Path | None) -> Path:
+    if artifact_root is not None:
+        return artifact_root
+    return bbq_data.get(dataset.key).index(f"adcbq_colocation_{PAGE_BYTES // 1024}k")
 
 
 def paged_index_path(dataset: base.Dataset, layout: str, artifact_root: Path) -> Path:
@@ -173,10 +173,11 @@ def base_build_rows() -> dict[str, dict[str, str]]:
             return rows
     # Do not mislabel a sub-second existing-index load as build time.  The
     # dedicated 24-thread timing runner normally populates BASE_BUILD_CSV.
+    # An absent graph is built by the first layout materialization (the binary builds a missing --index).
     return {
         dataset.key: {
             "build_seconds": "",
-            "index_bytes": str(dataset.adcbq_index.stat().st_size),
+            "index_bytes": str(dataset.adcbq_index.stat().st_size) if dataset.adcbq_index.exists() else "",
             "timing_status": "fresh_build_time_unavailable",
         }
         for dataset in datasets()
@@ -332,7 +333,7 @@ def build_layout(
         "base_index_timing_status": base_build.get(
             "timing_status", "fresh_build_measured_24_threads"
         ),
-        "base_index_bytes": int(base_build["index_bytes"]),
+        "base_index_bytes": int(base_build["index_bytes"] or dataset.adcbq_index.stat().st_size),
         "paged_index_bytes": int(row["paged_index_file_bytes"]),
         "paged_index_data_pages": int(row["paged_index_data_pages"]),
         "paged_index_data_bytes": int(row["paged_index_data_pages"]) * PAGE_BYTES,
@@ -596,7 +597,9 @@ def main() -> None:
     parser.add_argument("--max-queries", type=int, default=0)
     parser.add_argument("--result-root", type=Path, default=RESULT_ROOT)
     parser.add_argument("--figure-root", type=Path, default=FIGURE_ROOT)
-    parser.add_argument("--artifact-root", type=Path, default=ARTIFACT_ROOT)
+    parser.add_argument("--artifact-root", type=Path, default=ARTIFACT_ROOT,
+                        help="directory of the paged layouts and colocation map "
+                             "(default: $BBQ_DATA/<key>/index/adcbq_colocation_<page>k)")
     parser.add_argument("--binary", type=Path, default=BIN)
     parser.add_argument("--page-bytes", type=int, choices=(4096, 8192, 16384), default=PAGE_BYTES)
     parser.add_argument(
@@ -635,19 +638,17 @@ def main() -> None:
 
     RESULT_ROOT = args.result_root.resolve()
     FIGURE_ROOT = args.figure_root.resolve()
-    ARTIFACT_ROOT = args.artifact_root.resolve()
+    ARTIFACT_ROOT = args.artifact_root.resolve() if args.artifact_root else None
     BIN = args.binary.resolve()
     PAGE_BYTES = args.page_bytes
     args.artifact_root = ARTIFACT_ROOT
     selected = [base.DATASETS[key] for key in args.datasets]
-    if len(selected) == len(available) and len(selected) != 2:
-        raise RuntimeError(f"expected two default MSMARCO datasets, got {len(selected)}")
     if not BIN.exists():
         raise FileNotFoundError(BIN)
     for dataset in selected:
+        bbq_data.require(dataset.key)
         base.validate(dataset)
-        if not dataset.adcbq_index.exists():
-            raise FileNotFoundError(dataset.adcbq_index)
+        dataset.adcbq_index.parent.mkdir(parents=True, exist_ok=True)
 
     base_build = base_build_rows()
     builds: dict[tuple[str, str], dict[str, object]] = {}
@@ -665,6 +666,7 @@ def main() -> None:
         for position, dataset in enumerate(selected, start=1):
             print(f"=== DATASET {position}/{len(selected)}: {dataset.key} ===", flush=True)
             sidecar = aligned_fp_path(dataset, ARTIFACT_ROOT)
+            sidecar_existed = sidecar.exists()
             prepare_aligned_fp(sidecar, dataset)
             completed = False
             try:
@@ -682,7 +684,7 @@ def main() -> None:
                             )
                 completed = True
             finally:
-                if completed and not args.keep_fp_sidecar and sidecar.exists():
+                if completed and not args.keep_fp_sidecar and not sidecar_existed and sidecar.exists():
                     size = sidecar.stat().st_size
                     sidecar.unlink()
                     print(f"REMOVED transient FP sidecar bytes={size}: {sidecar}", flush=True)

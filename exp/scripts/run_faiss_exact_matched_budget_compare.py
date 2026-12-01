@@ -11,13 +11,17 @@ resident capacity without changing the representation accounting.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, CONDA_ROOT, FAISS_BUILD, FAISS_ROOT
+from bbq_env import CONDA_ROOT, FAISS_BUILD, FAISS_ROOT
+import bbq_data
 import argparse
 import csv
 import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+
+import run_faiss_hnsw_bq_budget_paged_codes as paged
+import run_v051_ssd_odirect_multidataset as registry
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -29,12 +33,6 @@ RESULT_ROOT = Path(
         REPO / "experiment/faiss_exact_matched_budget_compare_results",
     )
 )
-INDEX_ROOT = Path(
-    os.environ.get(
-        "FAISS_EXACT_MATCHED_BUDGET_INDEX_ROOT",
-        RESULT_ROOT / "indexes",
-    )
-)
 
 FAISS_ROOT = Path(FAISS_ROOT)
 FAISS_BUILD = Path(FAISS_BUILD)
@@ -43,6 +41,7 @@ QDRANT_TQ_FFI = REPO / "experiment/qdrant_tq_ffi"
 QDRANT_TQ_TARGET = Path(
     os.environ.get("QDRANT_TQ_CARGO_TARGET_DIR", QDRANT_TQ_FFI / "target")
 )
+C16_SEED = 100      # the clustering of the RaBitQ c16 indexes (run_nq_quora_c16_rabitq.py)
 
 
 @dataclass(frozen=True)
@@ -55,46 +54,46 @@ class Dataset:
     centroids_c16: Path
 
 
+def _dataset(key: str, title: str) -> Dataset:
+    split = paged.DATASETS[key]
+    source = bbq_data.get(split.registry_key)
+    return Dataset(
+        key=key,
+        title=title,
+        train=source.base,
+        query=split.query,
+        gt=split.gt,
+        centroids_c16=paged.index_root(key) / f"{key}.c16_seed{C16_SEED}.centroids.fbin",
+    )
+
+
 DATASETS = {
-    "msmarco_qwen1024": Dataset(
-        key="msmarco_qwen1024",
-        title="MSMARCO Qwen3-0.6B 1024D",
-        train=Path(
-            f"{BBQ_DATA}/qwen/"
-            "msmarco-1m__vanilla-qwen06b_train.fbin"
-        ),
-        query=Path(
-            f"{BBQ_DATA}/qwen/"
-            "msmarco-1m__vanilla-qwen06b_query.fbin"
-        ),
-        gt=Path(
-            f"{BBQ_DATA}/qwen/"
-            "msmarco-1m__vanilla-qwen06b_neighbors.ibin"
-        ),
-        centroids_c16=REPO
-        / "experiment/correction_ablation_fullscan_results/centroids_c16/"
-        "msmarco_qwen1024.c16.fbin",
-    ),
-    "nq_qwen1024": Dataset(
-        key="nq_qwen1024",
-        title="NQ Qwen3-0.6B 1024D",
-        train=Path(
-            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
-            "nq_vanilla-qw06_train.fbin"
-        ),
-        query=Path(
-            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
-            "nq_vanilla-qw06_query.fbin"
-        ),
-        gt=Path(
-            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
-            "nq_vanilla-qw06_neighbors_top100.ibin"
-        ),
-        centroids_c16=REPO
-        / "experiment/nq_quora_encoding_preprocess/nq_qwen06_1024/"
-        "centroids_c16.fbin",
-    ),
+    "msmarco_qwen1024": _dataset("msmarco_qwen1024", "MSMARCO Qwen3-0.6B 1024D"),
+    "nq_qwen1024": _dataset("nq_qwen1024", "NQ Qwen3-0.6B 1024D"),
 }
+
+
+def ensure_c16_centroids(dataset: Dataset, threads: int) -> None:
+    """16 inner-product k-means centroids of the normalised base (faiss IVF16 training, seed 100), as fbin."""
+    if dataset.centroids_c16.exists():
+        return
+    import faiss  # type: ignore
+    import numpy as np
+
+    train = registry.read_fbin(dataset.train)
+    registry.normalize_rows(train)
+    faiss.omp_set_num_threads(threads)
+    ivf = faiss.index_factory(train.shape[1], "IVF16,Flat", faiss.METRIC_INNER_PRODUCT)
+    ivf.cp.seed = C16_SEED
+    ivf.train(train)
+    centroids = np.ascontiguousarray(ivf.quantizer.reconstruct_n(0, ivf.nlist), dtype=np.float32)
+    dataset.centroids_c16.parent.mkdir(parents=True, exist_ok=True)
+    temporary = dataset.centroids_c16.with_name(dataset.centroids_c16.name + ".tmp")
+    with temporary.open("wb") as handle:
+        handle.write(np.asarray(centroids.shape, dtype=np.int32).tobytes())
+        centroids.tofile(handle)
+    os.replace(temporary, dataset.centroids_c16)
+
 
 METHODS = (
     "adcbq1",
@@ -157,10 +156,7 @@ def compile_binary() -> None:
 
 
 def method_paths(dataset: Dataset, method: str) -> tuple[Path, Path, Path, Path]:
-    root = INDEX_ROOT / dataset.key
-    suffix = "tqdata" if method == "qdranttq1" else "faiss"
-    index = root / f"{dataset.key}.{method}.{suffix}"
-    meta = root / f"{dataset.key}.{method}.meta"
+    index, meta = paged.codec_paths(dataset.key, method)
     summary = RESULT_ROOT / dataset.key / f"{dataset.key}.{method}.summary.csv"
     per_query = RESULT_ROOT / dataset.key / f"{dataset.key}.{method}.per_query.csv"
     return index, meta, summary, per_query
@@ -170,8 +166,8 @@ def run_one(dataset: Dataset, method: str, args: argparse.Namespace) -> Path:
     for path in (dataset.train, dataset.query, dataset.gt):
         if not path.exists():
             raise FileNotFoundError(path)
-    if method == "rabitq1" and not dataset.centroids_c16.exists():
-        raise FileNotFoundError(dataset.centroids_c16)
+    if method == "rabitq1":
+        ensure_c16_centroids(dataset, args.threads)
     index, meta, summary, per_query = method_paths(dataset, method)
     index.parent.mkdir(parents=True, exist_ok=True)
     summary.parent.mkdir(parents=True, exist_ok=True)

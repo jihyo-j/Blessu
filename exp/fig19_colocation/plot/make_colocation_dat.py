@@ -2,8 +2,7 @@
 """Build colocation.dat (Fig 19) from the te3-small colocation run.
 
 Input : ../results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_openai1536_adcbq_calibrated_4k8k16k_ef256.csv
-        (4K/8K/16K page-size runs combined; QPS of 3 fresh measured processes, one warm-up process discarded;
-         per-page-size sources: page4k_memory_sweep_ef256_allratios_rerun_adjusted.csv, page{8k,16k}_qps_rerun_summary.csv)
+        (4K/8K/16K page-size runs combined; QPS of 3 fresh measured processes, one warm-up process discarded)
 Output: colocation.dat, gnuplot index blocks k{4,8,16}{co,base}_{a,b}_{curve,pts}
         (a) x = DRAM ratio, y = QPS;  (b) x = DRAM ratio, y = graph page hit ratio (%)
 """

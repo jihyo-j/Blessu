@@ -7,10 +7,20 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
+    ./exp/fig10_recall_at_k/run.sh
+
+It runs, in order:
+
+- `exp/data_prep/prepare.py`
 - `exp/scripts/run_msmarco_quora_qwen1024_recall_k30_50_100_t1.py`
 - `exp/scripts/run_nq_inmemory_fp_hnsw_recall_k30_50_100_t1.py`
+- `exp/scripts/faiss_fp_hnsw_resident_from_binary_graph.cpp`
+- `exp/scripts/(compiled`
+- `exp/scripts/via`
+- `exp/scripts/run_adcbq_vs_fp_hnsw_fullvec_ram.compile_binaries)`
+- `exp/fig10_recall_at_k/plot/regen.sh`
 
 ## Stored results
 

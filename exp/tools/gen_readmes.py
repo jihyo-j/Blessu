@@ -10,8 +10,6 @@ EXP = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parent
 NOTES = {
  "fig05_preprocessing_io": [
   "The ADC-BQ bar uses the fixed-R operating point of Sec. 4 (R = 120 on MS MARCO, R = 80 on NQ) at Recall@10 >= 0.99.",
-  "The MS MARCO operating points (ADC-BQ ef=384 R=120, TurboQuant ef=512 R=80, and the RaBitQ / DiskANN bars) were selected "
-  "on the supplied split GT, as quoted in Sec. 4; result IDs were not stored, so they are not re-scored against the exact GT.",
   "`plot_qwen1024_diskann_adaptive_compare_t1.py` merges the four timing campaigns into the five-method CSV used by the figure.",
  ],
  "fig07_adc_lut": [
@@ -30,18 +28,15 @@ NOTES = {
   "Single-thread QPS varies between repeated measurements (up to about 20 % on this testbed); Recall@10 at each efSearch does not.",
  ],
  "fig09_21_overall_t1": [
-  "Figs 9 and 21 are drawn from `results/recall_qps_as_printed_t1.csv` (3,477 rows); `regen.sh` rebuilds both figures from it. "
-  "`results/recall_qps_all_latest_t1.csv` is a second table in which four curves have 20 measured points (NQ BGE TurboQuant "
-  "and PQ, MS MARCO Qwen OPQ, DBpedia E5 TurboQuant); draw it with `CSV=../results/recall_qps_all_latest_t1.csv ./regen.sh`.",
-  "`results/full16_summary_t1.csv` (and `full16_summary_rerun_t1.csv` for the second table) are written by "
+  "Figs 9 and 21 are drawn from `results/recall_qps_as_printed_t1.csv` (3,477 rows); `regen.sh` rebuilds both figures from it.",
+  "`results/full16_summary_t1.csv` (and `with_spann_es/full16_summary_t1.csv` for the 12-method table) are written by "
   "`exp/scripts/summarize_full16.py`: best QPS per (configuration, method, recall target), maximum recall, and the corpus-wide "
-  "counts / medians / ranges quoted in the text. SPANN and MRQ, which the figures omit, are in `results/with_spann_es/` and "
+  "counts / medians / ranges quoted in the text. SPANN and MRQ, which the figures omit, are in `results/with_spann_es/` (the 12-method table "
+  "with SPANN-PQ and Elasticsearch BBQ, `build_latest_full16_10methods_t1_csv.py --with-spann-es`) and "
   "`results/mrq_rabitq_ssd_summary_t1.csv`.",
   "Markers and curves are a monotone trend through each method's Pareto frontier (see the docstring of "
   "`plot/update_recall-qps_full16.py`); quote numbers from the CSV, not from the plot.",
   "'RaBitQ-SSD attains the highest maximum recall in 15 of 16' compares it with BBQ (claim F9.26).",
-  "MS MARCO Qwen-1024 is scored against the exact FP32 cosine GT in `recall_qps_as_printed_t1.csv` (exp/README.md, "
-  "Ground truth); `recall_qps_all_latest_t1.csv` keeps the GT distributed with the data.",
   "`plot_fixedR/` draws Fig 9 with an extra BBQ fixed-R curve: the Pareto frontier of a fixed rerank depth R swept with "
   "efSearch (`results/bbq_fixed_r_pareto_t1.csv`, from `run_adcbq_fixed_r_pareto_t1.py`; graphs built with the same code, "
   "M=24, efC=200). `FIXED_R_SUMMARY=<summary_t1.csv> ./regen.sh` rebuilds that CSV from a new sweep.",
@@ -68,8 +63,8 @@ NOTES = {
   "1 - Recall@10 = 0.0078, traversal share 91 % (`loss_split_target099.csv`, by `plot/make_loss_split.py`).",
  ],
  "fig13_bbq_vs_tq_same_calibration": [
-  "The Faiss PQ8-M128 curves (`results/faiss_pq/`, `run_turboquant_calibrated_target099_main4_t1.py --method pq8m128`; NQ on "
-  "a separately built graph, `--graph-override`) are scored against the GT distributed with the data, which is exact for NQ. The PQ ratios compare equal efSearch (MS MARCO "
+  "The Faiss PQ8-M128 curves (`results/faiss_pq/`) come from `run_turboquant_calibrated_target099_main4_t1.py --method pq8m128`; "
+  "NQ in its own file (`--graph-override`, `--result-tag nq_rebuilt_graph`). The PQ ratios compare equal efSearch (MS MARCO "
   "ef=320, 972.4 vs 561.1 QPS) or the quoted recall (NQ: BBQ ef=128 vs PQ ef=144, 1.76x; BBQ ef=512 vs PQ ef=1024, 3.40x).",
   "NQ '2.01x' compares BBQ at ef=512 (651 QPS, Recall@10 0.9976) with TurboQuant at ef=1024 (324 QPS, 0.9973). The reads and the "
   "1.77x distance evaluations compare the same two points.",
@@ -83,7 +78,7 @@ NOTES = {
   "three modes).",
  ],
  "fig16_17_dimension_scale": [
-  "Fig. 16 uses the DiskVecLab TurboQuant arm (`turboquant_tq1`); a Qdrant-native TQ1 fixed-R run is in `results/alt_qdrant_native_tq1/`.",
+  "Fig. 16 uses the DiskVecLab TurboQuant arm (`turboquant_tq1`).",
   "Fig. 17: TurboQuant's best QPS at Recall@10 >= 0.99 is 237 / 457 / 273 at 10M / 50M / 100M. The 105.1 GiB RaBitQ-7bit "
   "footprint is `index_bytes` in the 100M summary.",
  ],
@@ -113,12 +108,10 @@ NOTES = {
  ],
  "fig19_colocation": [
   "Data: `results/msmarco_te3small1536_adcbq_colocation_ef256_t24/msmarco_openai1536_adcbq_calibrated_4k8k16k_ef256.csv`, "
-  "which combines the per-page-size runs `page4k_memory_sweep_ef256_allratios_rerun_adjusted.csv` (4K), "
-  "`page8k_qps_rerun_summary.csv` (8K) and `page16k_qps_rerun_summary.csv` (16K) (ADC-BQ calibrated rows; ef=256, 24 threads, "
+  "the 4K / 8K / 16K page-size runs combined (`run.sh` rebuilds it; `page{8k,16k}_qps_rerun_summary.csv` are the per-page-size "
+  "summaries of the 8K and 16K runs) (ADC-BQ calibrated rows; ef=256, 24 threads, "
   "tau_256 = 0.9291 for all 24 configurations; Recall@10 0.9853 everywhere). QPS is from 3 fresh processes after one discarded "
   "warm-up process (`measurement_protocol` column). `plot/make_colocation_dat.py` builds `colocation.dat` from the combined CSV.",
-  "The runner takes its data paths from `experiment/full16_12methods_t24/dataset_manifest.json`, which "
-  "`run_full16_12methods_t24.py` writes from `$BBQ_DATA/openai_beir_11methods_t1/dataset_manifest.json`.",
   "Colocation is `build_colocation_physical_rows()` in `bbq/src/bbq_hnsw.cpp` (LDG partitioning + page-aware reorder), ported from "
   "the pgvector implementation of Shim et al.",
  ],
@@ -132,28 +125,27 @@ NOTES = {
  ],
  "sec1_hnsw_vs_ivf": [
   "Plain candidate generation with 1-bit ADC and an FP32 rerank of the whole candidate list (HNSW: the ef-sized pool; IVF: the "
-  "top 4,096 ADC candidates), no calibration, Recall@10 on the exact cosine GT. The first measured points at >= 0.99 are HNSW "
+  "top 4,096 ADC candidates), no calibration. The first measured points at >= 0.99 are HNSW "
   "efSearch 192 (0.9907, 4,080 1-bit evaluations) and IVF nprobe 384 of 977 (0.9914, 392,078 codes) "
-  "(`results/first_measured_point_at_recall099.csv`, the first rows >= 0.99 of `results/plain_full_rerank.csv`; "
-  "commands in `results/run_sec1_plain.sh`).",
-  "IVF index: nlist 977, FP inner-product k-means, 25 iterations, 24 build threads.",
+  "(`results/first_measured_point_at_recall099.csv`, the first rows >= 0.99 of `results/plain_full_rerank.csv`).",
+  "IVF index: nlist 977, FP inner-product k-means, 25 iterations, 24 build threads. `run.sh` re-runs the HNSW side only; "
+  "the IVF rows of `results/` are kept as stored.",
  ],
  "sec2_3_analysis": [
-  "`harness/src` produces `harness/out/*.json` by exhaustive scoring of 20 configurations x up to 10 quantizers. Those JSON "
+  "`harness/src` produces `harness/out/*.json` by exhaustive scoring of 20 configurations x up to 10 quantizers (plus the four text-embedding-3-large sets of Sec 3.2). Those JSON "
   "files are not stored: `results/sec3_values.csv` holds every value they contain (`tools/flatten_outputs.py`), and re-running "
   "`harness/src` writes them again. "
   "`harness/work/*_perq.npz` (6.6 MB) holds the per-query R* arrays behind Figs 3-4 and the Sec 3.3 quantiles. `plot/` holds the "
   "gnuplot sources of Figs 1-4 and of the capacity / exact_re / profile panels. The export scripts write their tables into it "
   "(`export_fig4.py`, `export_dimperq.py`, `export_cq.py` -> `plot/fig3/`; `export_perq.py` -> `plot/fig4/`) and reproduce the "
-  "stored `.dat` files byte for byte from a re-run `harness/out` and `harness/work`. Data roots come from `exp/env.sh` (`BBQ_DATA`, "
-  "`BBQ_DATA2`, `BBQ_DATA3`, `ANN_BENCH_DATA`); outputs default to `harness/out` / `harness/work` (override with `BBQETA_OUT`, "
+  "stored `.dat` files byte for byte from a re-run `harness/out` and `harness/work`. Inputs come from the dataset registry "
+  "(`exp/scripts/bbq_data.py`); outputs default to `harness/out` / `harness/work` (override with `BBQETA_OUT`, "
   "`BBQETA_WORK`, `BBQETA_PLOT`, `BBQETA_GP`; see the docstring of `harness/src/common.py`).",
   "Sources: CandidateRecall / R* / kappa / nu / eta per configuration and quantizer = `harness/out/<corpus>_<enc>.json` "
   "(`src/measure.py`, `src/add_arms.py`); Fig 3(a) z(r) and 3(b) p95 R*(k) = `src/export_fig4.py`; Fig 3(c) MRL ladder = "
   "`out/dimsweep_msmarco_qw8.json` (`src/dimsweep.py`); Fig 3(d) = `out/dimperq_msmarco_qw8.json` (`src/dimperq.py`, "
   "`src/export_dimperq.py`); R*(k) up to k = 100 (`plot/fig3b_smooth`) = `out/kcurve_*.dat` (`src/kcurve.py`); Table 2 = "
-  "`out/bitsvsdims.txt` (`src/bitsvsdims.py`); query-instruction removal = `out/placebo.json` "
-  "(`src/instruction.py`, needs torch + transformers); Fig 4 = `src/export_perq.py`.",
+  "`out/bitsvsdims.txt` (`src/bitsvsdims.py`); Fig 4 = `src/export_perq.py`.",
   "Two tables feed verify: `tools/flatten_outputs.py` copies every harness value into `results/sec3_values.csv`; "
   "`tools/sec3_derived.py` (needs scipy) recomputes, with the harness's own functions, what the harness prints but does not store: "
   "the eta Spearman of `src/tables.py` `diagnostics()`, per-query median / p95 / p99 R*, and the `src/levels.py` decomposition, "
@@ -195,8 +187,9 @@ for d in sorted([p for p in EXP.glob("fig*") if p.is_dir()] + [p for p in EXP.gl
           f"| Verify | `make build/verify && ./build/verify --root exp --only {(lambda ps: max(dict.fromkeys(ps), key=ps.count))([c['id'].split('.')[0] for c in cl])}.`  ({len(cl)} claims here) |" if cl else "| Verify | — |",
           f"| Re-plot | `./exp/{d.relative_to(EXP)}/plot/regen.sh` |" if (d / "plot" / "regen.sh").exists() else "| Re-plot | see `plot/` |", ""]
     md += ["## Re-run the experiment", "",
-           "Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` "
-           "(see \"Re-run the experiments\" in the top-level README). Runners:", ""]
+           "Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); "
+           "see \"Three levels of reproduction\" in [`exp/README.md`](../README.md). Then:", "",
+           f"    ./exp/{d.relative_to(EXP)}/run.sh", "", "It runs, in order:", ""]
     md += [f"- `{s}`" if s.startswith("exp/") else f"- `exp/scripts/{s}`" if "/" not in s else f"- `exp/{d.relative_to(EXP)}/{s}`"
            for s in run] + [""]
     md += ["## Stored results", "", "Result files behind the figure:", ""]

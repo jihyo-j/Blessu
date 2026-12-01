@@ -8,6 +8,7 @@ import os
 from dataclasses import replace
 from pathlib import Path
 
+import bbq_data
 import run_adcbq_calibrated_threshold_overlap as calibration
 import run_v051_ssd_odirect_multidataset as registry
 
@@ -23,31 +24,10 @@ SEED = 11
 
 # Calibration sizes follow the ADC-BQ calibration protocol.  Every other
 # method is evaluated only on the exact remaining test rows.
-CALIBRATION_ROWS = {
-    "nq_bge_m3_vanilla": 1000,
-    "nq_qwen06_1024": 1000,
-    "nq_nemotron4096": 1000,
-    "nq_e5mistral4096": 1000,
-    "quora_bge_m3_vanilla": 1000,
-    "quora_qwen1024": 1000,
-    "quora_nemotron4096": 1000,
-    "quora_e5mistral4096": 1000,
-    "msmarco_bge1024": 1000,
-    "msmarco_qwen1024": 1000,
-    "msmarco_e5mistral4096": 1000,
-    "dbpedia_openai1536": 200,
-    "dbpedia_bge1024": 200,
-    "dbpedia_qwen1024": 100,
-    "dbpedia_e5mistral4096": 100,
-}
+CALIBRATION_ROWS = {key: bbq_data.get(key).calibration_rows for key in bbq_data.MAIN16}   # Table 5, Sec 6.1
 
 
 def _load_campaign_selection() -> None:
-    manifest_path = os.environ.get("DISKVECLAB_EXTRA_DATASETS_MANIFEST", "").strip()
-    if manifest_path:
-        payload = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
-        for item in payload.get("datasets", []):
-            CALIBRATION_ROWS[str(item["key"])] = int(item["calibration_rows"])
     selected_raw = os.environ.get("DISKVECLAB_DATASETS", "").strip()
     if selected_raw:
         selected = [item.strip() for item in selected_raw.split(",") if item.strip()]
@@ -59,7 +39,6 @@ def _load_campaign_selection() -> None:
         CALIBRATION_ROWS.update(chosen)
 
 
-registry.load_extra_datasets_from_manifest()
 _load_campaign_selection()
 
 METHODS = (

@@ -20,6 +20,11 @@ Every method gets the same absolute DRAM budget and spends it as its design allo
 
 100% = the ADC-BQ in-RAM index payload (codes + HNSW graph, .faiss bytes).
 
+Inputs are the registry datasets (exp/scripts/bbq_data.py): base vectors, the seed-11 test split, the
+4 KiB-aligned FP32 copy, and the ADC-BQ graph $BBQ_DATA/<key>/index/<key>.fpgraph_adcbq.d1024.M24.efC200.faiss
+(built on first use).  tau is fitted per efSearch on the 1,000 calibration queries (pool-top10 split-conformal,
+target 0.99).  Paged layouts, DiskANN and SPANN artifacts go to $BBQ_DATA/<key>/index/equal_dram_t1/.
+
 Besides accounted bytes, each search process is sampled from /proc every
 20 ms; the reported serving RSS is RssAnon after the method's "loading done"
 log marker (ADC-BQ first loads the full index and then releases it when
@@ -51,15 +56,18 @@ for _env in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 
 import numpy as np
 
-from bbq_env import BBQ_DATA, SPTAG_ROOT
+from bbq_env import SPTAG_ROOT
+import bbq_data
+import bbq_env
 import diskveclab_full_matrix as matrix
 import run_v051_ssd_odirect_multidataset as registry
+import run_nq_qwen_multidim_calibrated_adcbq_tq_t1 as per_ef
 
 
-EXP = Path(__file__).resolve().parent
-REPO = EXP.parent
-RESULT_ROOT = EXP / "qwen1024_equal_dram_t1"
-ARTIFACT_ROOT = Path(BBQ_DATA) / "qwen1024_equal_dram_t1"
+REPO = Path(__file__).resolve().parents[1]
+EXP = REPO / "experiment"                      # binaries laid out by `make workspace`
+RESULT_ROOT = bbq_data.WORK / "qwen1024_equal_dram_t1"
+ARTIFACT_SUBDIR = "equal_dram_t1"             # per-dataset artifacts under $BBQ_DATA/<key>/index/
 
 DATASETS = ("msmarco_qwen1024", "nq_qwen06_1024")
 BUDGET_RATIOS = (0.25, 0.50, 0.75, 1.00, 1.50, 2.00)
@@ -70,27 +78,13 @@ MIB = 1024 * 1024
 
 # ---------------------------------------------------------------- ADC-BQ
 ADC_BIN = EXP / "adcbq_optimized/faiss_adcbq_hnsw_4k_graph_slab_calibrated"
-ADC_GRAPH = {
-    "msmarco_qwen1024": Path(BBQ_DATA) / (
-        "msmarco_qwen1024_scale_v014/indexes/faiss_adcbq/"
-        "msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw.n1000000.d1024.M24.efC200.faiss"
-    ),
-    "nq_qwen06_1024": Path(BBQ_DATA) / (
-        "quant_x_rerank_2x2_t1/indexes/nq_qwen06_1024/"
-        "nq_qwen06_1024.fpgraph_adcbq.d1024.M24.efC200.faiss"
-    ),
-}
-# Fits that produced the paper's calibrated rows on exactly these graphs.
-ADC_FITS = {
-    "msmarco_qwen1024": EXP
-    / "msmarco_qwen1024_calibrated_adcbq_optimized_pair_t1/calibration/msmarco_qwen1024",
-    "nq_qwen06_1024": EXP
-    / "turboquant_calibrated_target099_main4_t1_nq_rebuilt_graph/paired_adcbq/calibration/nq_qwen06_1024",
-}
-FP_SIDECAR = {
-    key: Path(BBQ_DATA) / f"nq_quora_c16_rabitq/aligned_fp/{key}.fp32.header4096.fbin"
-    for key in DATASETS
-}
+# ADC-BQ graph (FP-built HNSW + packed 1-bit codes) shared with the other registry runners.
+ADC_GRAPH = {key: registry.DATASETS[key].adcbq_index for key in DATASETS}
+# Per-efSearch tau fits (pool-top10 split-conformal, target 0.99) on these graphs.
+# (kept outside RESULT_ROOT, whose *.json files are the summary rows)
+ADC_FITS = {key: bbq_data.WORK / "qwen1024_equal_dram_t1_calibration" for key in DATASETS}
+# 4 KiB-aligned FP32 copy of the base vectors.
+FP_SIDECAR = {key: bbq_data.get(key).aligned for key in DATASETS}
 ADC_EFS = (80, 128, 256, 512, 1024)
 ADC_PAGE_QD = 48
 ADC_LOCATOR_BYTES = 8  # PagedNodeLocator, resident per node when paging
@@ -111,7 +105,7 @@ ADC_EQMEM_PINNED_CACHE_MIB = 2   # adjacency page cache when codes do not all fi
 ADC_EQMEM_CODE_CACHE_PAGES = 128 # 4 KiB slots for unpinned code pages
 
 # --------------------------------------------------------------- DiskANN
-DISKANN = EXP / "vendor/DiskANN-cpp-rerank80/build-rerank80/apps"
+DISKANN = Path(bbq_env.DISKANN_ROOT) / "build-rerank80/apps"   # exp/baselines/README.md
 DISKANN_R = 24
 DISKANN_LBUILD = 200
 DISKANN_PQ = 128
@@ -177,9 +171,13 @@ def read_csv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(fh))
 
 
+def artifact_dir(dataset_key: str) -> Path:
+    return bbq_data.get(dataset_key).index(ARTIFACT_SUBDIR)
+
+
 def free_gb() -> float:
-    ARTIFACT_ROOT.mkdir(parents=True, exist_ok=True)
-    return shutil.disk_usage(ARTIFACT_ROOT).free / 1e9
+    bbq_data.DATA.mkdir(parents=True, exist_ok=True)
+    return shutil.disk_usage(bbq_data.DATA).free / 1e9
 
 
 def require_free(gb: float, what: str) -> None:
@@ -269,10 +267,40 @@ def run_measured(cmd: list[str], log_path: Path, kind: str, cpus: str) -> dict[s
 
 # ================================================================ ADC-BQ
 def adc_tau(dataset_key: str, ef: int) -> float:
-    fit = read_json(ADC_FITS[dataset_key] / f"ef{ef}.fit.json")
-    if int(fit["efSearch"]) != ef or float(fit["target_pool_top10_coverage"]) != 0.99:
+    """tau of the per-ef pool-top10 split-conformal fit (target 0.99); fitted on first use."""
+    per_ef.ADC_CALIBRATION_ROOT = ADC_FITS[dataset_key]
+    per_ef.adc.ensure_binary()
+    fit = per_ef.fit_adcbq_per_ef(
+        registry.DATASETS[dataset_key],
+        matrix.split_for(dataset_key),
+        ef,
+        argparse.Namespace(force=False, build_threads=BUILD_THREADS, keep_candidates=False),
+    )
+    if int(fit["ef"]) != ef or float(fit["target_pool_top10_coverage"]) != 0.99:
         raise RuntimeError(f"unexpected fit for {dataset_key} ef={ef}")
     return float(fit["tau"])
+
+
+def ensure_aligned_fp(dataset_key: str) -> Path:
+    """Write the 4 KiB-aligned FP32 copy (same layout the ADC-BQ binary writes) before any measured run."""
+    path = FP_SIDECAR[dataset_key]
+    train = registry.DATASETS[dataset_key].train
+    n, dim = registry.matrix_shape(train)
+    expected = PAGE + n * dim * 4
+    if path.is_file() and path.stat().st_size == expected and registry.matrix_shape(path) == (n, dim):
+        return path
+    emit(f"aligned FP copy {dataset_key} -> {path}")
+    tmp = path.with_name(path.name + ".tmp")
+    with train.open("rb") as src, tmp.open("wb") as out:
+        header = src.read(8)
+        out.write(header + bytes(PAGE - len(header)))
+        shutil.copyfileobj(src, out, length=64 * MIB)
+        out.flush()
+        os.fsync(out.fileno())
+    if tmp.stat().st_size != expected:
+        raise RuntimeError(f"aligned FP copy size mismatch: {tmp}")
+    os.replace(tmp, path)
+    return path
 
 
 def run_adcbq(dataset_key: str, ratio: float, ef: int, cpus: str) -> dict[str, object]:
@@ -309,10 +337,10 @@ def run_adcbq(dataset_key: str, ratio: float, ef: int, cpus: str) -> dict[str, o
         cache_mib = max(1, (budget - locators) // MIB)
         cmd += [
             "--index-page-cache-mib", str(cache_mib),
-            "--paged-index-path", str(ARTIFACT_ROOT / dataset_key / "adcbq.baseline.paged4k"),
+            "--paged-index-path", str(artifact_dir(dataset_key) / "adcbq.baseline.paged4k"),
             "--index-page-async", "--index-page-qd", str(ADC_PAGE_QD),
         ]
-    (ARTIFACT_ROOT / dataset_key).mkdir(parents=True, exist_ok=True)
+    artifact_dir(dataset_key).mkdir(parents=True, exist_ok=True)
     emit(f"ADC-BQ {dataset_key} {label(ratio)} ef={ef} resident={resident} cache_mib={cache_mib}")
     mem = run_measured(cmd, out_dir / f"ef{ef}.log", "adcbq", cpus)
     rows = read_csv(csv_out)
@@ -388,7 +416,7 @@ def run_adcbq_graphonly(dataset_key: str, layout: str, ratio: float, ef: int, cp
         return row
     tau = adc_tau(dataset_key, ef)
     csv_out = out_dir / f"ef{ef}.csv"
-    art = ARTIFACT_ROOT / dataset_key
+    art = artifact_dir(dataset_key)
     cmd = [
         str(ADC_GO_BIN),
         "--dataset", dataset_key, "--train", str(dataset.train),
@@ -478,7 +506,7 @@ def run_adcbq_eqmem(dataset_key: str, ratio: float, ef: int, cpus: str) -> dict:
                      + ADC_EQMEM_CODE_CACHE_PAGES * PAGE + cache_mib * MIB)
     tau = adc_tau(dataset_key, ef)
     csv_out = out_dir / f"ef{ef}.csv"
-    art = ARTIFACT_ROOT / dataset_key
+    art = artifact_dir(dataset_key)
     cmd = [
         str(ADC_EQMEM_BIN),
         "--dataset", dataset_key, "--train", str(dataset.train),
@@ -553,7 +581,7 @@ def split_nb(dataset_key: str) -> int:
 # =============================================================== DiskANN
 def diskann_prefix(dataset_key: str) -> Path:
     return (
-        ARTIFACT_ROOT / dataset_key / "diskann" /
+        artifact_dir(dataset_key) / "diskann" /
         f"{dataset_key}.R{DISKANN_R}.L{DISKANN_LBUILD}.ramPQ{DISKANN_PQ}.classic_fpnode"
     )
 
@@ -709,7 +737,7 @@ def run_diskann(dataset_key: str, ratio: float, manifest: dict, cpus: str) -> li
 # ================================================================= SPANN
 def spann_sidecar(dataset_key: str) -> Path:
     """Normalized FP32, each vector padded to 4 KiB, 4 KiB <QQQQ> header."""
-    path = ARTIFACT_ROOT / dataset_key / "spann" / "base.normalized.fp32.padded4k.bin"
+    path = artifact_dir(dataset_key) / "spann" / "base.normalized.fp32.padded4k.bin"
     dataset = registry.DATASETS[dataset_key]
     n, dim = registry.matrix_shape(dataset.train)
     record = math.ceil(dim * 4 / PAGE) * PAGE
@@ -741,7 +769,7 @@ def spann_sidecar(dataset_key: str) -> Path:
 
 
 def spann_quantized(dataset_key: str) -> tuple[Path, Path]:
-    work = ARTIFACT_ROOT / dataset_key / "spann"
+    work = artifact_dir(dataset_key) / "spann"
     vec, quant = work / f"base.pq{SPANN_PQ}.bin", work / f"pq{SPANN_PQ}.quantizer.bin"
     marker = work / "quantize.done"
     if marker.is_file() and vec.is_file() and quant.is_file():
@@ -828,7 +856,7 @@ def run_spann(dataset_key: str, ratio: float, cpus: str, keep: bool) -> list[dic
     split = matrix.split_for(dataset_key)
     sidecar = spann_sidecar(dataset_key)
     vec, quant = spann_quantized(dataset_key)
-    work = ARTIFACT_ROOT / dataset_key / "spann" / rlabel
+    work = artifact_dir(dataset_key) / "spann" / rlabel
     index = work / "index"
     if not (index / "indexloader.ini").is_file():
         if work.exists():
@@ -931,6 +959,10 @@ def main() -> None:
     if args.summarize_only:
         summarize()
         return
+    if "spann" in args.methods and not SPANN_SEARCH.is_file():
+        import run_nq_quora_spann_pipeann as spann_tools  # compiles the instrumented SPANN search driver
+
+        spann_tools.build_spann_driver()
     needed = {"adcbq": [ADC_BIN], "adcbq_go": [ADC_GO_BIN], "adcbq_eqmem": [ADC_EQMEM_BIN],
               "diskann": [DISKANN / "build_disk_index", DISKANN / "search_disk_index"],
               "spann": [SPTAG_QUANTIZER, SPTAG_BUILDER, SPANN_SEARCH]}
@@ -939,9 +971,11 @@ def main() -> None:
             raise SystemExit(f"missing binary {path}")
     emit(f"START datasets={args.datasets} methods={args.methods} free={free_gb():.1f}GB")
     for key in args.datasets:
-        for path in (ADC_GRAPH[key], FP_SIDECAR[key], ADC_FITS[key]):
-            if not path.exists():
-                raise SystemExit(f"missing {path}")
+        registry.validate(registry.DATASETS[key])
+        # tau fits first: the first fit builds the ADC-BQ graph, whose size anchors every budget
+        for ef in ADC_EFS:
+            adc_tau(key, ef)
+        ensure_aligned_fp(key)
         anchor = ADC_GRAPH[key].stat().st_size
         write_json(RESULT_ROOT / key / "budget_plan.json", {
             "anchor": "ADC-BQ in-RAM index payload (.faiss bytes: 1-bit codes + HNSW graph)",
@@ -954,7 +988,7 @@ def main() -> None:
                 for ef in ADC_EFS:
                     run_adcbq(key, ratio, ef, args.cpus)
             if not args.keep_index:
-                (ARTIFACT_ROOT / key / "adcbq.baseline.paged4k").unlink(missing_ok=True)
+                (artifact_dir(key) / "adcbq.baseline.paged4k").unlink(missing_ok=True)
             summarize()
         if "adcbq_go" in args.methods:
             for layout, ratios in ADC_GO_LAYOUTS.items():
@@ -965,7 +999,7 @@ def main() -> None:
             run_adcbq_graphonly(key, "coloc", 0.25, ADC_EFS[0], args.cpus)
             if not args.keep_index:
                 for name in ("adcbq.graphonly.paged4k", "adcbq.graphonly.coloc.paged4k"):
-                    (ARTIFACT_ROOT / key / name).unlink(missing_ok=True)
+                    (artifact_dir(key) / name).unlink(missing_ok=True)
             summarize()
         if "adcbq_eqmem" in args.methods:
             for ratio in ADC_EQMEM_RATIOS:
@@ -983,7 +1017,7 @@ def main() -> None:
             for ratio in SPANN_RATIOS:
                 run_spann(key, ratio, args.cpus, args.keep_index)
             if not args.keep_index:
-                shutil.rmtree(ARTIFACT_ROOT / key / "spann", ignore_errors=True)
+                shutil.rmtree(artifact_dir(key) / "spann", ignore_errors=True)
             summarize()
     emit("DONE")
 

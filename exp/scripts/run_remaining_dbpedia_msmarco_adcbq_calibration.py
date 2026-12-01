@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the remaining DBpedia/MS MARCO calibrated ADC-BQ matrix.
 
-MS MARCO Jina variants are intentionally excluded.  A single tau is fitted at
+A single tau is fitted at
 efSearch=256 and reused at efSearch 64/128/256/512/1024.  Each search point is
 measured at T=1 and T=24 for three rounds.  Existing per-dataset results are
 reused, so this script is restartable.
@@ -17,22 +17,20 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
+import bbq_data
 import run_adcbq_calibrated_threshold_overlap as calibration
 import run_v051_ssd_odirect_multidataset as base
 
 
-TARGETS = (
-    ("dbpedia_qwen2560", 100),
-    ("dbpedia_qwen4096", 100),
-    ("dbpedia_bge768", 200),
-    ("dbpedia_bge1024", 200),
-    ("dbpedia_e5mistral4096", 100),
-    ("dbpedia_jina768", 100),
-    ("msmarco_qwen2560", 1000),
-    ("msmarco_qwen4096", 1000),
-    ("msmarco_bge768", 1000),
-    ("msmarco_bge1024", 1000),
-    ("msmarco_e5mistral4096", 1000),
+# (dataset, calibration queries): the BGE-M3 and E5-Mistral arms of MS MARCO and DBpedia (registry split sizes).
+TARGETS = tuple(
+    (key, bbq_data.get(key).calibration_rows)
+    for key in (
+        "dbpedia_bgem3_1024",
+        "dbpedia_e5mistral4096",
+        "msmarco_bgem3_1024",
+        "msmarco_e5mistral4096",
+    )
 )
 
 EFS = (
@@ -162,74 +160,67 @@ def benchmark_dataset(
         flush=True,
     )
     tau = fit_or_load_tau(dataset, split, force, build_threads)
-    sidecar = calibration.ALIGNED_FP_ROOT / f"{dataset.key}.fp32.aligned4k.fbin"
-    sidecar_existed = sidecar.exists()
-    try:
-        for threads in THREADS:
-            result_rows: list[dict[str, object]] = []
-            bench_args = SimpleNamespace(
-                force=force,
-                fixed_r=FIXED_R,
-                rounds=rounds,
-                search_threads=threads,
-                build_threads=build_threads,
+    sidecar = bbq_data.get(dataset.key).aligned   # written by the binary on first use
+    for threads in THREADS:
+        result_rows: list[dict[str, object]] = []
+        bench_args = SimpleNamespace(
+            force=force,
+            fixed_r=FIXED_R,
+            rounds=rounds,
+            search_threads=threads,
+            build_threads=build_threads,
+        )
+        tag = f"single_tau_ef{REFERENCE_EF}.t{threads}"
+        for ef in EFS:
+            result_path = calibration.benchmark_policy(
+                dataset,
+                split,
+                ef,
+                "calibrated",
+                tau,
+                sidecar,
+                bench_args,
+                f".{tag}",
             )
-            tag = f"single_tau_ef{REFERENCE_EF}.t{threads}"
-            for ef in EFS:
-                result_path = calibration.benchmark_policy(
-                    dataset,
-                    split,
-                    ef,
-                    "calibrated",
-                    tau,
-                    sidecar,
-                    bench_args,
-                    f".{tag}",
-                )
-                result = read_one(result_path)
-                submitted_bytes_per_query = (
-                    float(result["direct_submitted_bytes_mean"]) / split.test_rows
-                )
-                row: dict[str, object] = {
-                    "dataset": dataset.key,
-                    "corpus": dataset.corpus,
-                    "model": dataset.model,
-                    "efSearch": ef,
-                    "search_threads": threads,
-                    "rounds": int(result.get("rounds", rounds)),
-                    "calibration_queries": split.calibration_rows,
-                    "test_queries": split.test_rows,
-                    "calibration_reference_ef": REFERENCE_EF,
-                    "tau": tau,
-                    "recall_at_10": float(result["recall_at_k"]),
-                    "qps": float(result["qps"]),
-                    "pages_4k_mean": submitted_bytes_per_query / PAGE_BYTES,
-                    "graph_4k_pages_per_query_mean": 0.0,
-                    "fp_vectors_per_query_mean": float(result["adaptive_rerank_count_mean"]),
-                    "fp_4k_pages_per_query_mean": submitted_bytes_per_query / PAGE_BYTES,
-                    "total_4k_pages_per_query_mean": submitted_bytes_per_query / PAGE_BYTES,
-                    # These pages_4k_* columns hold selected-vector count
-                    # percentiles (column names of the summary schema).
-                    "pages_4k_p95": float(result["adaptive_rerank_count_p95"]),
-                    "pages_4k_p99": float(result["adaptive_rerank_count_p99"]),
-                    "pages_4k_max": float(result["adaptive_rerank_count_max"]),
-                    "io_engine": "io_uring O_DIRECT inter-query overlap",
-                    "storage": "RAM ADC-BQ HNSW + SSD FP32 sidecar",
-                    "result_path": str(result_path),
-                }
-                result_rows.append(row)
-                print(
-                    f"RESULT {dataset.key} T={threads} ef={ef} "
-                    f"recall={row['recall_at_10']:.6f} "
-                    f"qps={row['qps']:.2f} pages={row['pages_4k_mean']:.2f}",
-                    flush=True,
-                )
-            upsert_standard_summary(dataset.key, threads, result_rows)
-    finally:
-        if not sidecar_existed and sidecar.exists():
-            size = sidecar.stat().st_size
-            sidecar.unlink()
-            print(f"REMOVED transient sidecar bytes={size}: {sidecar}", flush=True)
+            result = read_one(result_path)
+            submitted_bytes_per_query = (
+                float(result["direct_submitted_bytes_mean"]) / split.test_rows
+            )
+            row: dict[str, object] = {
+                "dataset": dataset.key,
+                "corpus": dataset.corpus,
+                "model": dataset.model,
+                "efSearch": ef,
+                "search_threads": threads,
+                "rounds": int(result.get("rounds", rounds)),
+                "calibration_queries": split.calibration_rows,
+                "test_queries": split.test_rows,
+                "calibration_reference_ef": REFERENCE_EF,
+                "tau": tau,
+                "recall_at_10": float(result["recall_at_k"]),
+                "qps": float(result["qps"]),
+                "pages_4k_mean": submitted_bytes_per_query / PAGE_BYTES,
+                "graph_4k_pages_per_query_mean": 0.0,
+                "fp_vectors_per_query_mean": float(result["adaptive_rerank_count_mean"]),
+                "fp_4k_pages_per_query_mean": submitted_bytes_per_query / PAGE_BYTES,
+                "total_4k_pages_per_query_mean": submitted_bytes_per_query / PAGE_BYTES,
+                # These pages_4k_* columns hold selected-vector count
+                # percentiles (column names of the summary schema).
+                "pages_4k_p95": float(result["adaptive_rerank_count_p95"]),
+                "pages_4k_p99": float(result["adaptive_rerank_count_p99"]),
+                "pages_4k_max": float(result["adaptive_rerank_count_max"]),
+                "io_engine": "io_uring O_DIRECT inter-query overlap",
+                "storage": "RAM ADC-BQ HNSW + SSD FP32 sidecar",
+                "result_path": str(result_path),
+            }
+            result_rows.append(row)
+            print(
+                f"RESULT {dataset.key} T={threads} ef={ef} "
+                f"recall={row['recall_at_10']:.6f} "
+                f"qps={row['qps']:.2f} pages={row['pages_4k_mean']:.2f}",
+                flush=True,
+            )
+        upsert_standard_summary(dataset.key, threads, result_rows)
 
 
 def main() -> None:
@@ -248,12 +239,7 @@ def main() -> None:
 
     wait_for_process(args.wait_for_pid, args.poll_seconds, args.quiet_seconds)
     calibration.ensure_binary()
-    calibration.ALIGNED_FP_ROOT.mkdir(parents=True, exist_ok=True)
-    print(
-        "START remaining DBpedia/MS MARCO calibration matrix; "
-        "MS MARCO Jina excluded",
-        flush=True,
-    )
+    print("START remaining DBpedia/MS MARCO calibration matrix", flush=True)
     for dataset_key, calibration_queries in TARGETS:
         benchmark_dataset(
             dataset_key,

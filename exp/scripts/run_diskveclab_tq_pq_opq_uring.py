@@ -9,7 +9,7 @@ For every query, all fixed-R reads are submitted in one io_uring batch.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import fcntl
@@ -33,11 +33,12 @@ import run_faiss_hnsw_bq_budget_paged_codes as search_runner
 
 REPO = Path(__file__).resolve().parents[1]
 RESULT_ROOT = matrix.RESULT_ROOT / "tq_pq_opq_uring"
-EXTERNAL_ROOT = Path(
-    f"{BBQ_DATA}/diskveclab_tq_pq_opq_uring"
-)
-INDEX_ROOT = EXTERNAL_ROOT / "indexes"
-SIDECAR_ROOT = EXTERNAL_ROOT / "transient_aligned_fp"
+# Codecs and the transient row-padded FP sidecar go to the dataset's registry index dir ($BBQ_DATA/<key>/index) unless
+# a caller sets these roots (then <INDEX_ROOT>/<key>/... and <SIDECAR_ROOT>/...).
+EXTERNAL_ROOT: Path | None = None
+INDEX_ROOT: Path | None = None
+SIDECAR_ROOT: Path | None = None
+CODEC_TAG = "tq_pq_opq"
 SUMMARY = RESULT_ROOT / "summary_t1.csv"
 STATUS = RESULT_ROOT / "queue_status.json"
 LOCK = RESULT_ROOT / "queue.lock"
@@ -63,25 +64,6 @@ METHODS = (
     Method("opq8m128", "Faiss OPQ-PQ8-M128 + FP@60", 60),
 )
 
-# These two datasets reuse byte-identical resident codecs of the native-code
-# experiment without copying.
-PREBUILT_DATASET_NAMES = {
-    "nq_qwen06_1024": "nq_qwen1024",
-    "msmarco_qwen1024": "msmarco_qwen1024",
-}
-
-# The prebuilt Qwen-1024 codecs are M=128, which is also exactly d/8 for
-# 1024-dimensional vectors.  Exact-one-bit names may therefore reuse only
-# those byte-identical files; other dimensions always get their own codec.
-PREBUILT_METHOD_NAMES = {
-    "qdranttq1": "qdranttq1",
-    "pq8m128": "pq8m128",
-    "opq8m128": "opq8m128",
-    "pq8d8": "pq8m128",
-    "opq8d8": "opq8m128",
-}
-
-
 class StorageRisk(RuntimeError):
     pass
 
@@ -94,9 +76,14 @@ def free_gib(path: Path) -> float:
     return gib(shutil.disk_usage(path).free)
 
 
+def external_root() -> Path:
+    return EXTERNAL_ROOT if EXTERNAL_ROOT is not None else bbq_data.DATA
+
+
 def disk_state() -> dict[str, float]:
+    root = external_root()
     return {
-        "external_free_gib": free_gib(EXTERNAL_ROOT.parent),
+        "external_free_gib": free_gib(root.parent if EXTERNAL_ROOT is not None else root),
         "root_free_gib": free_gib(Path("/")),
     }
 
@@ -164,30 +151,9 @@ def monitored_run(
         raise subprocess.CalledProcessError(process.returncode, command)
 
 
-def prebuilt_codec_paths(
-    dataset_key: str, method_key: str
-) -> tuple[Path, Path] | None:
-    old_name = PREBUILT_DATASET_NAMES.get(dataset_key)
-    old_method = PREBUILT_METHOD_NAMES.get(method_key)
-    if old_name is not None and old_method is not None:
-        root = search_runner.CODEC_ROOT / old_name
-        suffix = "tqdata" if method_key == "qdranttq1" else "faiss"
-        return (
-            root / f"{old_name}.{old_method}.{suffix}",
-            root / f"{old_name}.{old_method}.meta",
-        )
-    return None
-
-
 def codec_paths(dataset_key: str, method_key: str) -> tuple[Path, Path]:
-    prebuilt = prebuilt_codec_paths(dataset_key, method_key)
-    if prebuilt is not None:
-        index, meta = prebuilt
-        if index.is_file() and (
-            method_key != "qdranttq1" or meta.is_file()
-        ):
-            return prebuilt
-    root = INDEX_ROOT / dataset_key
+    root = (INDEX_ROOT / dataset_key if INDEX_ROOT is not None
+            else bbq_data.get(dataset_key).index(CODEC_TAG))
     suffix = "tqdata" if method_key == "qdranttq1" else "faiss"
     return (
         root / f"{dataset_key}.{method_key}.{suffix}",
@@ -205,8 +171,6 @@ def codec_complete(dataset_key: str, method_key: str) -> bool:
 def reclaim_codec(dataset_key: str, method: Method) -> int:
     """Remove an experiment-owned codec after its raw curve is durable."""
     index, meta = codec_paths(dataset_key, method.key)
-    if prebuilt_codec_paths(dataset_key, method.key) == (index, meta):
-        return 0
     reclaimed = 0
     for path in (index, meta):
         if path.is_file():
@@ -296,7 +260,10 @@ def sidecar_shape(dataset_key: str) -> tuple[int, int, int, int]:
 
 
 def sidecar_path(dataset_key: str) -> Path:
-    return SIDECAR_ROOT / f"{dataset_key}.fp32.row_aligned4k.fbin"
+    name = f"{dataset_key}.fp32.row_aligned4k.fbin"
+    if SIDECAR_ROOT is None:
+        return bbq_data.get(dataset_key).index_dir / name
+    return SIDECAR_ROOT / name
 
 
 def valid_sidecar(path: Path, dataset_key: str) -> bool:
@@ -486,7 +453,7 @@ def run_search(
         "--gt", str(split.test_gt),
         "--graph", str(dataset.adcbq_index),
         "--codec-index", str(codec),
-        "--sidecar", str(EXTERNAL_ROOT / "unused_resident_code_sidecar"),
+        "--sidecar", str(external_root() / "unused_resident_code_sidecar"),
         "--fp-sidecar", str(fp_sidecar),
         "--out", str(supplement),
         "--max-queries", str(split.test_rows),
@@ -660,7 +627,7 @@ def main() -> int:
         raise SystemExit("every efSearch must be at least the largest rerank R")
     args.efs = list(dict.fromkeys(args.efs))
     RESULT_ROOT.mkdir(parents=True, exist_ok=True)
-    EXTERNAL_ROOT.mkdir(parents=True, exist_ok=True)
+    external_root().mkdir(parents=True, exist_ok=True)
     lock_handle = LOCK.open("w")
     try:
         fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)

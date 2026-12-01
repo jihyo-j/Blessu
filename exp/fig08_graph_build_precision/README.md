@@ -7,9 +7,17 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
+    ./exp/fig08_graph_build_precision/run.sh
+
+It runs, in order:
+
+- `exp/data_prep/prepare.py`
 - `exp/scripts/run_msmarco_quora_qwen1024_graph_construction_precision.py`
+- `exp/scripts/--measure-build-times`
+- `exp/scripts/run_msmarco_quora_qwen1024_graph_construction_precision.py`
+- `exp/fig08_graph_build_precision/plot/regen.sh`
 
 ## Stored results
 

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Build the matched T=1 CSV for 4 corpora x 4 encoders x 10 methods.
 
-The five one-bit-budget baselines are read from the d/8 master.  The other
-five methods are read from the main T1 matrix, except that all four OpenAI
-panels use the text-embedding-3-small measurements.  SPANN and Elasticsearch
-BBQ are excluded.  The 99K DBpedia-BGE panel and all digitized plot points
-are deliberately excluded.
+The datasets are those of run_onebit_disk_baselines_t1.py (dataset_manifest.json); the MS MARCO and DBpedia BGE-M3
+arms come from their own campaigns and are added by apply_bgem3_swap.py.  The five one-bit-budget baselines are read
+from the d/8 master.  The other five methods are read from the main T1 matrix, except that all four OpenAI
+panels use the text-embedding-3-small measurements of run_openai_beir_11methods_t1.py.  SPANN and Elasticsearch
+BBQ are excluded; `--with-spann-es` keeps them (SPANN-PQ d/8 from the d/8 master, Elasticsearch BBQ from the main
+matrix and the OpenAI campaigns) and writes the 12-method table to latest_full16_12methods_t1/ instead
+(exp/fig09_21_overall_t1/results/with_spann_es/).
 """
 
 from __future__ import annotations
@@ -36,9 +38,6 @@ OPENAI_ROOTS = {
     "sieun_nq_openai1536": EXP / "openai_nq_quora_12methods_t1",
     "sieun_quora_openai1536": EXP / "openai_nq_quora_12methods_t1",
 }
-
-BEIR_BGE = "sieun_dbpedia_entity_bge_large1024_beir400"
-BEIR_EXISTING5 = EXP / "dbpedia_bge_beir_existing5_t1"
 
 OLD_METHODS = {
     "adcbq_pool_top10": "BBQ (calibrated ADC-BQ)",
@@ -214,7 +213,7 @@ def add_nonopenai_old(rows: list[dict[str, object]], specs: dict[str, dict[str, 
     for src in read_csv(LEGACY_MAIN):
         dataset = src["dataset"]
         method = src["method_key"]
-        if dataset not in specs or dataset in OPENAI_ROOTS or dataset == BEIR_BGE:
+        if dataset not in specs or dataset in OPENAI_ROOTS:
             continue
         if method not in OLD_METHODS:
             continue
@@ -355,18 +354,22 @@ def add_openai(rows: list[dict[str, object]], specs: dict[str, dict[str, object]
         spec = specs[dataset]
         add_openai_four(rows, dataset, root, spec)
         add_openai_ssd(rows, dataset, root, spec)
+        if "elasticsearch_bbq" in METHODS:
+            add_openai_es(rows, dataset, root, spec)
 
 
-def add_beir_existing5(
-    rows: list[dict[str, object]], specs: dict[str, dict[str, object]]
-) -> None:
-    """Load the matched BEIR-400 T1 backfill when it becomes durable."""
-    four_summary = BEIR_EXISTING5 / "four_methods" / BEIR_BGE / "summary_t1.csv"
-    if four_summary.is_file():
-        add_openai_four(rows, BEIR_BGE, BEIR_EXISTING5, specs[BEIR_BGE])
-    ssd_summary = BEIR_EXISTING5 / "native_matrix" / "mrq_rabitq_ssd" / "summary_t1.csv"
-    if ssd_summary.is_file():
-        add_openai_ssd(rows, BEIR_BGE, BEIR_EXISTING5, specs[BEIR_BGE])
+def enable_spann_es() -> None:
+    """Keep SPANN-PQ d/8 and Elasticsearch BBQ, and write to latest_full16_12methods_t1/."""
+    global METHOD_ORDER, OUT_DIR, RESULT_OUT, COVERAGE_OUT, MANIFEST_OUT
+    NEW_METHODS["spann_pq_onebit_budget"] = "SPANN-PQ d/8"
+    OLD_METHODS["elasticsearch_bbq"] = "Elasticsearch BBQ"
+    METHODS.clear()
+    METHODS.update({**OLD_METHODS, **NEW_METHODS})
+    METHOD_ORDER = tuple(METHODS)
+    OUT_DIR = EXP / "latest_full16_12methods_t1"
+    RESULT_OUT = OUT_DIR / "recall_qps_t1.csv"
+    COVERAGE_OUT = OUT_DIR / "coverage_t1.csv"
+    MANIFEST_OUT = OUT_DIR / "manifest.json"
 
 
 def numeric(value: object) -> float:
@@ -385,7 +388,6 @@ def build() -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     add_onebit(rows, specs)
     add_nonopenai_old(rows, specs)
     add_openai(rows, specs)
-    add_beir_existing5(rows, specs)
     rows.sort(
         key=lambda row: (
             dataset_rank[str(row["dataset"])],
@@ -394,14 +396,7 @@ def build() -> tuple[list[dict[str, object]], list[dict[str, object]]]:
         )
     )
 
-    forbidden = {
-        "msmarco_openai1536",
-        "dbpedia_openai1536",
-        "dbpedia_bge1024",
-        "nq_nemotron4096",
-        "quora_nemotron4096",
-    }
-    assert not ({str(row["dataset"]) for row in rows} & forbidden)
+    assert {str(row["dataset"]) for row in rows} <= set(specs)
     assert {int(float(str(row["search_threads"]))) for row in rows} == {1}
     assert all("digit" not in str(row["source_measurement_csv"]).lower() for row in rows)
 
@@ -417,12 +412,7 @@ def build() -> tuple[list[dict[str, object]], list[dict[str, object]]]:
             assert int(row["code_bytes_per_vector"]) == int(row["dim"]) // 8
             assert float(row["routing_bits_per_dimension"]) == 1.0
 
-    beir_methods = {
-        method for dataset, method in grouped if dataset == BEIR_BGE
-    }
-    assert set(NEW_METHODS).issubset(beir_methods)
-    assert beir_methods.issubset(set(METHODS))
-    expected_pairs = 15 * 10 + len(beir_methods)
+    expected_pairs = len(order) * len(METHODS)
     assert len(grouped) == expected_pairs, (len(grouped), expected_pairs)
 
     coverage: list[dict[str, object]] = []
@@ -437,12 +427,6 @@ def build() -> tuple[list[dict[str, object]], list[dict[str, object]]]:
             elif count:
                 status = "partial_grid"
                 reason = "latest available curve uses fewer than the standard 20 search points"
-            elif dataset == BEIR_BGE and method in OLD_METHODS:
-                status = "missing_matched_t1"
-                reason = (
-                    "no matched T1 result on the 1M BEIR-400 DBpedia-BGE data; "
-                    "the legacy 99K DBpedia-BGE curve was intentionally excluded"
-                )
             else:
                 status = "missing"
                 reason = "no matched latest T1 curve found"
@@ -464,21 +448,22 @@ def build() -> tuple[list[dict[str, object]], list[dict[str, object]]]:
                 }
             )
 
-    assert len(coverage) == 16 * 10
-    expected_missing = len(set(OLD_METHODS) - beir_methods)
-    assert sum(row["status"] == "missing_matched_t1" for row in coverage) == expected_missing
+    assert len(coverage) == len(order) * len(METHODS)
     return rows, coverage
 
 
 def main() -> None:
+    import sys
+    if "--with-spann-es" in sys.argv[1:]:
+        enable_spann_es()
     rows, coverage = build()
     atomic_csv(RESULT_OUT, FIELDS, rows)
     atomic_csv(COVERAGE_OUT, COVERAGE_FIELDS, coverage)
     payload = {
-        "format": "latest-full16-10methods-t1-v1",
+        "format": f"latest-full16-{len(METHODS)}methods-t1-v1",
         "threads": 1,
-        "datasets": 16,
-        "methods": 10,
+        "datasets": len(metadata()[0]),
+        "methods": len(METHODS),
         "result_rows": len(rows),
         "available_curves": sum(int(row["available_points"]) > 0 for row in coverage),
         "complete_20_point_curves": sum(row["status"] == "complete" for row in coverage),
@@ -486,10 +471,9 @@ def main() -> None:
         "missing_curves": sum(str(row["status"]).startswith("missing") for row in coverage),
         "notes": [
             "All OpenAI panels use text-embedding-3-small measurements.",
-            "DBpedia BGE uses the 1M BEIR-400 dataset.",
-            "SPANN and Elasticsearch BBQ are excluded from the comparison.",
-            "All five retained disk/Faiss baselines use d/8-byte resident routing codes.",
-            "Legacy 99K DBpedia-BGE and digitized plot points are excluded.",
+            "MS MARCO and DBpedia BGE-M3 are added by apply_bgem3_swap.py.",
+            "SPANN and Elasticsearch BBQ are " + ("included." if "elasticsearch_bbq" in METHODS else "excluded."),
+            "The disk/Faiss baselines use d/8-byte resident routing codes.",
         ],
         "results_csv": rel(RESULT_OUT),
         "coverage_csv": rel(COVERAGE_OUT),

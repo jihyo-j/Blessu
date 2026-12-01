@@ -12,7 +12,6 @@ runner.  The two calibration objectives are not interchangeable.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -23,10 +22,6 @@ import run_diskveclab_full_matrix_adcbq_target99_per_ef as runner
 
 RESULT_ROOT = (
     runner.matrix.RESULT_ROOT / "calibrated_adcbq_pool_top10_target99_per_ef"
-)
-SIDECAR_ROOT = Path(
-    f"{BBQ_DATA}/"
-    "diskveclab_full_matrix_adcbq_pool_top10_target99_sidecars"
 )
 PROTOCOL = "per-ef-pool-top10-split-conformal"
 PAGE_BYTES = 4096.0
@@ -266,7 +261,6 @@ def standard_row(
 def main() -> int:
     runner.__doc__ = __doc__
     runner.RESULT_ROOT = RESULT_ROOT
-    runner.SIDECAR_ROOT = SIDECAR_ROOT
     runner.fit_per_ef = fit_per_ef
     runner.benchmark = benchmark
     runner.standard_row = standard_row

@@ -7,18 +7,39 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
-- `exp/scripts/run_query_preprocess_overhead_qwen1024.py`
-- `exp/scripts/run_nq_qwen1024_query_preprocess_t1.py`
-- `exp/scripts/run_turboquant_query_preprocess_qwen1024_t1.py`
+    ./exp/fig05_preprocessing_io/run.sh
+
+It runs, in order:
+
+- `exp/data_prep/prepare.py`
+- `exp/scripts/run_faiss_exact_matched_budget_compare.py`
+- `exp/scripts/run_qwen1024_all_quantizers_resident_rerank_pareto.py`
+- `exp/scripts/plot_qwen1024_native_resident_uring_batch_pareto_t1.py`
 - `exp/scripts/run_qwen1024_fixed_rerank_io_timing_t1.py`
 - `exp/scripts/run_qwen1024_rabitq_adaptive_io_timing_t1.py`
 - `exp/scripts/run_qwen1024_diskann_pq128_opq128_adaptive_t1.py`
-- `exp/scripts/run_qwen1024_all_quantizers_resident_rerank_pareto.py`
+- `exp/scripts/run_query_preprocess_overhead_qwen1024.py`
+- `exp/scripts/run_nq_qwen1024_query_preprocess_t1.py`
+- `exp/scripts/run_turboquant_query_preprocess_qwen1024_t1.py`
+- `exp/fig05_preprocessing_io/adcbq_optimized/faiss_adcbq_hnsw`
+- `exp/scripts/--query-preprocess-only`
+- `exp/fig05_preprocessing_io/(bbq/src/bbq_hnsw.cpp)`
 - `exp/scripts/plot_qwen1024_diskann_adaptive_compare_t1.py`
-- `exp/scripts/plot_qwen1024_native_resident_uring_batch_pareto_t1.py`
+- `exp/fig05_preprocessing_io/plot/regen.sh`
+- `exp/scripts/faiss_exact_matched_budget_compare.cpp`
+- `exp/scripts/(compiled`
+- `exp/scripts/by`
+- `exp/scripts/run_faiss_exact_matched_budget_compare.py)`
+- `exp/scripts/faiss_hnsw_bq_budget_paged_codes.cpp`
+- `exp/scripts/(compiled`
+- `exp/scripts/by`
+- `exp/scripts/run_faiss_hnsw_bq_budget_paged_codes.py)`
 - `exp/scripts/query_preprocess_overhead_qwen1024.cpp`
+- `exp/scripts/(compiled`
+- `exp/scripts/by`
+- `exp/scripts/run_query_preprocess_overhead_qwen1024.py)`
 
 ## Stored results
 
@@ -33,17 +54,16 @@ Result files behind the figure:
 
 | id | claim | paper |
 |---|---|---|
-| F5.1 | ADC-BQ query LUT build, MS MARCO (us) [operating point on the supplied split GT, as printed] | 4.7 |
-| F5.2 | TurboQuant query preprocessing, MS MARCO (us) [operating point on the supplied split GT, as printed] | 9.6 |
-| F5.3 | ADC-BQ exact-FP I/O wait, MS MARCO (us) [operating point on the supplied split GT, as printed] | 517.6 |
-| F5.4 | TurboQuant exact-FP I/O wait, MS MARCO (us) [operating point on the supplied split GT, as printed] | 280 |
-| S4.1 | ADC-BQ QPS @0.99, MS MARCO [operating point on the supplied split GT, as printed] | 349 |
-| S4.2 | TurboQuant QPS @0.99, MS MARCO [operating point on the supplied split GT, as printed] | 362 |
-| S4.3 | ADC-BQ QPS @0.99, NQ [operating point on the supplied split GT, as printed] | 984 |
-| S4.4 | TurboQuant QPS @0.99, NQ [operating point on the supplied split GT, as printed] | 1063 |
+| F5.1 | ADC-BQ query LUT build, MS MARCO (us) | 4.7 |
+| F5.2 | TurboQuant query preprocessing, MS MARCO (us) | 9.6 |
+| F5.3 | ADC-BQ exact-FP I/O wait, MS MARCO (us) | 517.6 |
+| F5.4 | TurboQuant exact-FP I/O wait, MS MARCO (us) | 280 |
+| S4.1 | ADC-BQ QPS @0.99, MS MARCO | 349 |
+| S4.2 | TurboQuant QPS @0.99, MS MARCO | 362 |
+| S4.3 | ADC-BQ QPS @0.99, NQ | 984 |
+| S4.4 | TurboQuant QPS @0.99, NQ | 1063 |
 
 ## Notes
 
 - The ADC-BQ bar uses the fixed-R operating point of Sec. 4 (R = 120 on MS MARCO, R = 80 on NQ) at Recall@10 >= 0.99.
-- The MS MARCO operating points (ADC-BQ ef=384 R=120, TurboQuant ef=512 R=80, and the RaBitQ / DiskANN bars) were selected on the supplied split GT, as quoted in Sec. 4; result IDs were not stored, so they are not re-scored against the exact GT.
 - `plot_qwen1024_diskann_adaptive_compare_t1.py` merges the four timing campaigns into the five-method CSV used by the figure.

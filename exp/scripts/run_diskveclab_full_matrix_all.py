@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
 import argparse
 import shlex
 import subprocess
@@ -18,9 +17,7 @@ REPO = Path(__file__).resolve().parents[1]
 EXPERIMENT = REPO / "experiment"
 PYTHON = sys.executable
 STANDARD_RESULT = matrix.RESULT_ROOT / "spann_pipeann"
-STANDARD_WORK = Path(
-    f"{BBQ_DATA}/diskveclab_full_matrix_spann_pipeann"
-)
+# SPANN/PipeANN indexes go to $BBQ_DATA/<key>/index/{spann,pipeann}_fixed128 (runner default).
 METHODS = (
     "adcbq",
     "diskann",
@@ -85,7 +82,6 @@ def main() -> int:
             "--search-threads", "1",
             "--heldout-matrix",
             "--result-root", str(STANDARD_RESULT),
-            "--external-root", str(STANDARD_WORK),
         ]
         for key in datasets:
             command.extend(("--dataset", key))

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, BBQ_DATA2, CONDA_ROOT
+from bbq_env import CONDA_ROOT
+import bbq_data
 import argparse
 import csv
 import json
@@ -46,22 +47,14 @@ from rabitq_centroid_insert_sweep import (
 
 
 REPO = Path(__file__).resolve().parents[1]
-DATA_ROOT = Path(f"{BBQ_DATA2}/msmarco-qwen1024")
-DEFAULT_BASE = DATA_ROOT / "msmarco-1m_base.fbin"
-DEFAULT_LARGER = DATA_ROOT / "msmarco-3m_base.fbin"
-DEFAULT_QUERY = DATA_ROOT / "msmarco-3m_query.fbin"
-DEFAULT_BASE_GT = DATA_ROOT / "msmarco-1m_gt.ibin"
-DEFAULT_OUT = (
-    REPO
-    / "experiment/online_insert_sweeps/"
-    / "msmarco_qwen1024_1m_plus_3mnew_rabitq_b7_far_online_vs_rebuild_q1000.csv"
-)
-DEFAULT_INDEX_DIR = (
-    Path(BBQ_DATA)
-    / "msmarco_qwen1024_online_insert_rebuild"
-    / "indexes"
-    / "rabitq"
-)
+# Defaults: the Fig 18 inputs (exp/scripts/prepare_msmarco_qwen1024_101m_dynamic_inputs.py).
+_DYN = bbq_data.get("msmarco_qwen1024_dynamic_101m")
+DEFAULT_BASE = _DYN.base
+DEFAULT_LARGER = _DYN.dir / "combined101m.fp32.header4096.fbin"
+DEFAULT_QUERY = _DYN.split().test_query
+DEFAULT_BASE_GT = _DYN.split().test_gt
+DEFAULT_OUT = bbq_data.WORK / "online_insert_sweeps" / "msmarco_qwen1024_1m_plus_100m_rabitq_online_vs_rebuild.csv"
+DEFAULT_INDEX_DIR = _DYN.index_dir / "rabitq"
 DEFAULT_INSERT_SIZES = [200_000, 500_000, 1_000_000]
 DEFAULT_EFS = [64, 128, 256, 512, 1024]
 DEFAULT_FINGERPRINT_DIM_COUNT = 1024

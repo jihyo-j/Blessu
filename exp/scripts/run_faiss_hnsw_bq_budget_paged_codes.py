@@ -10,13 +10,17 @@ exact verification is used in this stage.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, CONDA_ROOT, FAISS_BUILD, FAISS_ROOT
+from bbq_env import CONDA_ROOT, FAISS_BUILD, FAISS_ROOT
+import bbq_data
 import argparse
 import csv
 import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+
+import run_adcbq_calibrated_threshold_overlap as calibration
+import run_v051_ssd_odirect_multidataset as registry
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -29,26 +33,12 @@ RERANK_RESULT_ROOT = (
     REPO / "experiment/faiss_hnsw_bq_budget_paged_rerank80_results"
 )
 
-CODEC_ROOT = Path(
-    os.environ.get(
-        "FAISS_EXACT_MATCHED_BUDGET_INDEX_ROOT",
-        f"{BBQ_DATA}/"
-        "faiss_exact_matched_budget_compare_results/indexes",
-    )
-)
-SIDECAR_ROOT = Path(
-    os.environ.get(
-        "FAISS_BQ_BUDGET_SIDECAR_ROOT",
-        f"{BBQ_DATA}/"
-        "faiss_hnsw_bq_budget_paged_codes/sidecars",
-    )
-)
-
 FAISS_ROOT = Path(FAISS_ROOT)
 FAISS_BUILD = Path(FAISS_BUILD)
 CONDA_LIB = Path(f"{CONDA_ROOT}/envs/hnsw/lib")
 QDRANT_TQ_FFI = REPO / "experiment/qdrant_tq_ffi"
 QDRANT_TQ_TARGET = QDRANT_TQ_FFI / "target"
+BUILD_THREADS = min(48, os.cpu_count() or 1)
 
 
 def result_root(rerank_n: int) -> Path:
@@ -61,7 +51,8 @@ def result_root(rerank_n: int) -> Path:
 
 @dataclass(frozen=True)
 class Dataset:
-    key: str
+    key: str              # label in the result files
+    registry_key: str     # exp/scripts/bbq_data.py key
     title: str
     query: Path
     gt: Path
@@ -69,51 +60,62 @@ class Dataset:
     fp_sidecar: Path
 
 
-DATASETS = {
-    "msmarco_qwen1024": Dataset(
-        key="msmarco_qwen1024",
-        title="MSMARCO Qwen-1024",
-        query=Path(
-            f"{BBQ_DATA}/qwen/"
-            "msmarco-1m__vanilla-qwen06b_query.fbin"
-        ),
-        gt=Path(
-            f"{BBQ_DATA}/qwen/"
-            "msmarco-1m__vanilla-qwen06b_neighbors.ibin"
-        ),
-        graph=Path(
-            f"{BBQ_DATA}/msmarco_qwen1024_scale_v014/"
-            "indexes/faiss_adcbq/"
-            "msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw."
-            "n1000000.d1024.M24.efC200.faiss"
-        ),
-        fp_sidecar=Path(
-            f"{BBQ_DATA}/diskveclab_nq_msmarco_qwen1024/"
-            "msmarco_qwen1024/bbq/msmarco_qwen1024.fp32.aligned4k.fbin"
-        ),
-    ),
-    "nq_qwen1024": Dataset(
-        key="nq_qwen1024",
-        title="NQ Qwen-1024",
-        query=Path(
-            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
-            "nq_vanilla-qw06_query.fbin"
-        ),
-        gt=Path(
-            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
-            "nq_vanilla-qw06_neighbors_top100.ibin"
-        ),
-        graph=Path(
-            f"{BBQ_DATA}/"
-            "rabitq_v051_ssd_multidataset_indexes/nq_qwen06_1024/"
-            "nq_qwen06_1024.fpgraph_adcbq.d1024.M24.efC200.faiss"
-        ),
-        fp_sidecar=Path(
-            f"{BBQ_DATA}/diskveclab_nq_msmarco_qwen1024/"
-            "nq_qwen06_1024/bbq/nq_qwen06_1024.fp32.aligned4k.fbin"
-        ),
-    ),
-}
+# The Qwen-1024 sets of Fig 5 / Sec 4, on the held-out test queries of the registry split. ``graph`` is the common
+# FP-built M=24, efConstruction=200 ADC-BQ graph and ``fp_sidecar`` the 4 KiB-aligned base copy; ensure_bbq_inputs()
+# builds both on first use.
+LABELS = {"msmarco_qwen1024": "msmarco_qwen1024", "nq_qwen1024": "nq_qwen06_1024"}
+TITLES = {"msmarco_qwen1024": "MSMARCO Qwen-1024", "nq_qwen1024": "NQ Qwen-1024"}
+
+
+def _dataset(key: str) -> Dataset:
+    source = bbq_data.get(LABELS[key])
+    split = source.split()
+    return Dataset(
+        key=key,
+        registry_key=source.key,
+        title=TITLES[key],
+        query=split.test_query,
+        gt=split.test_gt,
+        graph=registry.DATASETS[source.key].adcbq_index,
+        fp_sidecar=source.aligned,
+    )
+
+
+DATASETS = {key: _dataset(key) for key in LABELS}
+
+
+def index_root(dataset: str) -> Path:
+    """Per-dataset directory of the compressed codecs and their paged code sidecars."""
+    return bbq_data.get(LABELS.get(dataset, dataset)).index_dir
+
+
+def ensure_bbq_inputs(key: str, build_threads: int = BUILD_THREADS, aligned: bool = True) -> None:
+    """Build the FP-built M=24/efC=200 ADC-BQ graph of ``key`` (a registry key) and, with ``aligned``, the 4 KiB-aligned
+    FP32 copy of its base vectors, when absent.
+
+    bbq_hnsw builds a missing --index and writes a missing --fp-rerank-path, so one short run creates both.
+    """
+    source = registry.DATASETS[key]
+    aligned_path = bbq_data.get(key).aligned
+    if source.adcbq_index.exists() and (aligned_path.exists() or not aligned):
+        return
+    bbq_data.require(key)
+    calibration.ensure_binary()
+    split = bbq_data.get(key).split()
+    source.adcbq_index.parent.mkdir(parents=True, exist_ok=True)
+    out = bbq_data.work("bbq_input_builds") / f"{key}.build_probe.csv"
+    command = calibration.common_command(
+        source, split.test_query, split.test_gt, out, 100, 1, 1, build_threads
+    )
+    command[command.index("--max-queries") + 1] = "1"
+    command.append("--no-rerank")
+    if aligned:
+        command += ["--fp-rerank-path", str(aligned_path)]
+    calibration.run(command, 1)
+    for path in (source.adcbq_index, aligned_path) if aligned else (source.adcbq_index,):
+        if not path.exists():
+            raise RuntimeError(f"bbq_hnsw did not create {path}")
+
 
 METHODS = (
     "adcbq1",
@@ -179,7 +181,7 @@ def exact_accounting() -> dict[tuple[str, str], dict[str, str]]:
 
 
 def codec_paths(dataset: str, method: str) -> tuple[Path, Path]:
-    root = CODEC_ROOT / dataset
+    root = index_root(dataset)
     suffix = "tqdata" if method == "qdranttq1" else "faiss"
     return (
         root / f"{dataset}.{method}.{suffix}",
@@ -193,8 +195,9 @@ def run_one(
     accounting: dict[tuple[str, str], dict[str, str]],
     args: argparse.Namespace,
 ) -> Path:
+    ensure_bbq_inputs(dataset.registry_key)
     codec, meta = codec_paths(dataset.key, method)
-    sidecar = SIDECAR_ROOT / dataset.key / f"{dataset.key}.{method}.pages4k"
+    sidecar = index_root(dataset.key) / f"{dataset.key}.{method}.pages4k"
     output_root = result_root(args.rerank_n)
     output = output_root / dataset.key / f"{dataset.key}.{method}.csv"
     for path in (dataset.query, dataset.gt, dataset.graph, codec):

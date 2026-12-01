@@ -17,7 +17,7 @@ runner and is recorded in the manifest.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import csv
 import json
 import os
@@ -25,23 +25,20 @@ import subprocess
 import time
 from pathlib import Path
 
+import run_v051_ssd_odirect_multidataset as registry
+
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "experiment/nq_inmemory_fp_hnsw_recall_k30_50_100_t1"
-SPLIT = (
-    REPO
-    / "experiment/nq_msmarco_qwen1024_recall_k30_50_100_t1/splits/"
-    "nq_qwen06_1024"
-)
-TRAIN = Path(
-    f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
-    "nq_vanilla-qw06_train.fbin"
-)
-QUERY = SPLIT / "seed11.cal1000.test2452.top100.test.query.fbin"
-GT = SPLIT / "seed11.cal1000.test2452.top100.test.gt.ibin"
+DATASET = "nq_qwen06_1024"
+SOURCE = bbq_data.get(DATASET)
+TRAIN = SOURCE.base
+QUERY = SOURCE.split(1000).test_query        # seed-11 held-out split, exact top-100 GT
+GT = SOURCE.split(1000).test_gt
 ADC_BINARY = REPO / "experiment/adcbq_optimized/faiss_adcbq_hnsw_same_pool_calibration"
 FP_BINARY = REPO / "experiment/faiss_fp_hnsw_resident_from_binary_graph"
-GRAPH = ROOT / "nq_qwen06_1024.fp_built_graph.M24.efC200.faiss"
+# the common FP-built M=24/efC=200 topology, also searched by ADC-BQ in the Recall@k runner
+GRAPH = registry.DATASETS[DATASET].adcbq_index
 GRAPH_BUILD_CSV = ROOT / "graph_build_probe.csv"
 SUMMARY = ROOT / "summary_t1.csv"
 MERGED = ROOT / "nq_recall_k30_50_100_with_inmemory_fp.csv"
@@ -53,7 +50,6 @@ EXISTING_SUMMARY = (
     "nq_msmarco_qwen1024_recall_k30_50_100_t1.csv"
 )
 
-DATASET = "nq_qwen06_1024"
 M = 24
 EF_CONSTRUCTION = 200
 ROUNDS = 3
@@ -134,6 +130,7 @@ def graph_ready() -> bool:
 
 
 def build_graph() -> None:
+    GRAPH.parent.mkdir(parents=True, exist_ok=True)
     if graph_ready():
         print(f"REUSE_GRAPH {GRAPH}", flush=True)
         return
@@ -266,6 +263,10 @@ def combine() -> None:
 
 def main() -> None:
     ROOT.mkdir(parents=True, exist_ok=True)
+    if not FP_BINARY.is_file():
+        import run_adcbq_vs_fp_hnsw_fullvec_ram as fullvec
+
+        fullvec.compile_binaries()
     for path in (TRAIN, QUERY, GT, ADC_BINARY, FP_BINARY):
         if not path.is_file():
             raise FileNotFoundError(path)

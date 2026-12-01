@@ -29,7 +29,6 @@ def main() -> int:
     calibrated.THREADS = (1,)
     calibrated.RESULT_ROOT = matrix.RESULT_ROOT / "calibrated_adcbq"
     calibrated.calibration.ensure_binary()
-    calibrated.calibration.ALIGNED_FP_ROOT.mkdir(parents=True, exist_ok=True)
     try:
         for key in args.datasets:
             calibrated.benchmark_dataset(

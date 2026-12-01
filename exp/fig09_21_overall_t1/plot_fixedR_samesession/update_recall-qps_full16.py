@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """recall-qps_main (and through make_recall-qps_md.py, recall-qps_msmarco_dbpedia): every method of every panel
-from /home/jihyo/recall-qps_full16_latest_t1.csv (single-thread, held-out test queries).
+from the CSV given as argv[1] (regen.sh passes ../results/recall_qps_as_printed_t1.csv; single-thread, held-out test queries).
 Markers = 5 evenly spaced measured points inside the panel's recall range (search-parameter order);
 curve = PCHIP through the markers in plot coordinates (-sqrt(1-recall), log QPS). Values copied, never altered.
 A (panel, method) absent from the CSV keeps its previous block (reported).

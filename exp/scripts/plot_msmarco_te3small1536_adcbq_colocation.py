@@ -1,19 +1,90 @@
 #!/usr/bin/env python3
-"""Export paired comparisons and plots after the ADC-BQ campaign completes."""
+"""Export paired comparisons and plots after the ADC-BQ campaign completes.
+
+With --fig19-csv PATH it also writes the per-configuration table of Fig 19 (the columns of
+exp/fig19_colocation/results/.../msmarco_openai1536_adcbq_calibrated_4k8k16k_ef256.csv) from the measured trials.
+"""
+import argparse
 import csv
 import json
 import math
+import statistics
 from pathlib import Path
-import shutil
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ROOT = Path(__file__).resolve().parent / "msmarco_te3small1536_adcbq_colocation_ef256_t24"
+import bbq_data
+
+ROOT = bbq_data.WORK / "msmarco_te3small1536_adcbq_colocation_ef256_t24"
+FIG19_FIELDS = (
+    "dataset", "corpus", "model", "method", "page_bytes", "page_kib", "layout", "bq_ram_ratio_target",
+    "bq_ram_budget_mib", "page_cache_mib", "efSearch", "threads", "graph_async_qd", "batch_cache",
+    "calibration_queries", "test_queries", "calibration_reference_ef", "calibration_tau", "recall_at_10", "qps",
+    "qps_stdev", "independent_measured_processes", "rounds_per_process", "discarded_warmup_processes",
+    "measurement_protocol", "latency_ms_batch_average", "graph_page_hit_ratio", "graph_page_accesses_per_query",
+    "graph_physical_pages_per_query", "graph_physical_4k_reads_per_query", "fp_vectors_mean",
+    "fp_physical_4k_reads_per_query", "total_physical_4k_reads_per_query", "source_csv",
+)
+
+
+def export_fig19(destination: Path) -> None:
+    """One row per (page size, layout, DRAM ratio): mean of the three measured fresh processes."""
+    with (ROOT / "msmarco_te3small1536_colocation_measured_trials.csv").open() as stream:
+        trials = list(csv.DictReader(stream))
+    groups = {}
+    for row in trials:
+        groups.setdefault((int(row["page_bytes"]), row["layout"], float(row["bq_ram_ratio_target"])), []).append(row)
+    out = []
+    for (page, layout, ratio), group in sorted(groups.items()):
+        assert len(group) == 3, (page, layout, ratio, len(group))
+        raw = []
+        for row in group:
+            with open(row["source_csv"]) as stream:
+                raw.append(next(csv.DictReader(stream)))
+        qps = [float(r["qps"]) for r in group]
+
+        def mean(field, rows=group):
+            return statistics.mean(float(r[field]) for r in rows)
+
+        graph_4k = mean("graph_physical_4k_reads_per_query")
+        out.append({
+            "dataset": "msmarco_openai1536", "corpus": "MSMARCO", "model": "OpenAI-1536",
+            "method": "ADC-BQ calibrated", "page_bytes": page, "page_kib": page // 1024, "layout": layout,
+            "bq_ram_ratio_target": ratio, "bq_ram_budget_mib": int(group[0]["cache_mib"]),
+            "page_cache_mib": int(raw[0]["index_page_cache_mib"]), "efSearch": int(group[0]["efSearch"]),
+            "threads": int(group[0]["threads"]), "graph_async_qd": int(raw[0]["index_page_qd"]), "batch_cache": True,
+            "calibration_queries": int(group[0]["calibration_queries"]),
+            "test_queries": int(group[0]["test_queries"]), "calibration_reference_ef": int(group[0]["efSearch"]),
+            "calibration_tau": float(group[0]["calibration_tau"]), "recall_at_10": mean("recall_at_10"),
+            "qps": statistics.mean(qps), "qps_stdev": statistics.stdev(qps),
+            "independent_measured_processes": 3, "rounds_per_process": 1, "discarded_warmup_processes": 1,
+            "measurement_protocol": "fresh_process_trials_1_to_3_arithmetic_qps_mean_batchcache_allhitfast_async_qd16",
+            "latency_ms_batch_average": 1000.0 / statistics.mean(qps),
+            "graph_page_hit_ratio": mean("graph_page_hit_ratio"),
+            "graph_page_accesses_per_query": statistics.mean(
+                float(r["index_page_accesses_mean"]) / int(r["nq"]) for r in raw),
+            "graph_physical_pages_per_query": graph_4k * 4096 / page,
+            "graph_physical_4k_reads_per_query": graph_4k,
+            "fp_vectors_mean": mean("fp_vectors_mean"),
+            "fp_physical_4k_reads_per_query": mean("fp_physical_4k_reads_per_query"),
+            "total_physical_4k_reads_per_query": mean("total_physical_4k_reads_per_query"),
+            "source_csv": str(ROOT / "msmarco_te3small1536_colocation_measured_trials.csv"),
+        })
+    assert len(out) == 24, len(out)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(FIG19_FIELDS))
+        writer.writeheader()
+        writer.writerows(out)
+    print(f"Wrote {len(out)} Fig 19 rows to {destination}")
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--fig19-csv", type=Path, help="also write the Fig 19 table to this path")
+    args = parser.parse_args()
     assert json.loads((ROOT / "validation.json").read_text())["status"] == "passed"
     with (ROOT / "msmarco_te3small1536_colocation_summary.csv").open() as stream:
         rows = list(csv.DictReader(stream))
@@ -74,6 +145,8 @@ def main():
     fig.savefig(ROOT / "msmarco_te3small1536_colocation_comparison.pdf")
     plt.close(fig)
     print(f"Exported {len(comparison)} paired comparisons and PNG/PDF plots to {ROOT}")
+    if args.fig19_csv:
+        export_fig19(args.fig19_csv)
 
 
 if __name__ == "__main__":

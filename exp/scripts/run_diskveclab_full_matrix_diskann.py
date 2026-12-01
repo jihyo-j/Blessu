@@ -11,7 +11,8 @@ vectors fetched while expanding SSD nodes.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA, CONDA_ROOT
+from bbq_env import CONDA_ROOT, DISKVECLAB_ROOT
+import bbq_data
 import argparse
 import csv
 import json
@@ -29,14 +30,16 @@ import run_v051_ssd_odirect_multidataset as registry
 
 
 REPO = Path(__file__).resolve().parents[1]
-DISKVEC = REPO.parent / "DiskVecLab"
+DISKVEC = Path(DISKVECLAB_ROOT)
 DISKANN = DISKVEC / "src/DiskAnn"
 BUILD = DISKANN / "build-release/apps/build_disk_index"
 SEARCH = DISKANN / "build-release/apps/search_disk_index"
-EXTERNAL_ROOT = Path(f"{BBQ_DATA}/diskveclab_full_matrix/diskann")
+# Index location: $BBQ_DATA/<key>/index/diskann_<budget>/ unless --external-root is given (then <root>/<key>/).
+EXTERNAL_ROOT: Path | None = None
 RESULT_ROOT = matrix.RESULT_ROOT / "diskann"
-OPENBLAS_LIB = Path(f"{CONDA_ROOT}/pkgs/libopenblas-0.3.33-pthreads_h94d23a6_0/lib")
-FAISS_LIB = Path(f"{CONDA_ROOT}/pkgs/libfaiss-1.10.0-cpu_openblas_hfcc2109_0/lib")
+# DiskVecLab links libopenblas 0.3.33 and libfaiss 1.10.0; both are in the rabitq-cfr env (exp/envs/rabitq-cfr.yml).
+OPENBLAS_LIB = Path(os.environ.get("BLAS_LIB") or f"{CONDA_ROOT}/envs/rabitq-cfr/lib")
+FAISS_LIB = Path(f"{CONDA_ROOT}/envs/rabitq-cfr/lib")
 
 SEARCH_L = (
     80, 88, 96, 104, 112, 120, 128, 144, 160, 176,
@@ -49,17 +52,6 @@ PQ_CODE_BUDGET = "fixed64"
 RABITQ_BITS = 1
 RABITQ_CLUSTERS = 16
 BEAM = 2
-
-REUSED_PREFIXES = {
-    "nq_qwen06_1024": Path(
-        f"{BBQ_DATA}/diskveclab_nq_msmarco_qwen1024/"
-        "nq_qwen06_1024/diskann_shared_pq64_rabitq1/index"
-    ),
-    "msmarco_qwen1024": Path(
-        f"{BBQ_DATA}/diskveclab_nq_msmarco_qwen1024/"
-        "msmarco_qwen1024/diskann_shared_pq64_rabitq1/index"
-    ),
-}
 
 ROW_RE = re.compile(
     r"^\s*(?P<L>\d+)\s+(?P<beam>\d+)\s+"
@@ -106,10 +98,15 @@ def pq_bytes_for_dim(dim: int) -> int:
     return dim // 8
 
 
+def work_dir(key: str) -> Path:
+    """Directory owning one dataset's DiskANN index (one directory per PQ code budget)."""
+    if EXTERNAL_ROOT is not None:
+        return EXTERNAL_ROOT / key
+    return bbq_data.get(key).index(f"diskann_{PQ_CODE_BUDGET.replace('-', '')}")
+
+
 def prefix(key: str) -> tuple[Path, bool]:
-    if PQ_CODE_BUDGET == "fixed64" and key in REUSED_PREFIXES:
-        return REUSED_PREFIXES[key], False
-    return EXTERNAL_ROOT / key / "index/index", True
+    return work_dir(key) / "index/index", True
 
 
 def required_files(index_prefix: Path) -> tuple[Path, ...]:
@@ -150,9 +147,13 @@ def build(dataset: registry.Dataset, build_threads: int, build_dram_gib: int) ->
     search_dram_budget_gib = nb * pq_bytes / 1024**3
     required = required_files(index_prefix)
     manifest_path = RESULT_ROOT / dataset.key / "build_manifest.json"
+    index_manifest = work_dir(dataset.key) / "build_manifest.json"   # copy kept with the index, shared by campaigns
     manifest: dict[str, object] = {}
-    if manifest_path.is_file():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for candidate in (manifest_path, index_manifest):
+        if candidate.is_file():
+            manifest = json.loads(candidate.read_text(encoding="utf-8"))
+            if str(manifest.get("pq_code_budget", "")) == PQ_CODE_BUDGET:
+                break
     compatible = (
         int(manifest.get("ram_pq_bytes_per_vector", -1)) == pq_bytes
         and str(manifest.get("pq_code_budget", "")) == PQ_CODE_BUDGET
@@ -170,7 +171,7 @@ def build(dataset: registry.Dataset, build_threads: int, build_dram_gib: int) ->
         # this validated dataset/index directory while preserving all result
         # CSVs and logs in RESULT_ROOT.
         target = index_prefix.parent.resolve()
-        external_root = EXTERNAL_ROOT.resolve()
+        external_root = work_dir(dataset.key).resolve()
         if target.name != "index" or external_root not in target.parents:
             raise RuntimeError(f"refusing unsafe partial-index cleanup: {target}")
         shutil.rmtree(target)
@@ -228,6 +229,7 @@ def build(dataset: registry.Dataset, build_threads: int, build_dram_gib: int) ->
         + "\n",
         encoding="utf-8",
     )
+    shutil.copyfile(temporary, index_manifest)
     os.replace(temporary, manifest_path)
     return index_prefix, owned
 
@@ -489,8 +491,7 @@ def cleanup_owned(key: str, index_prefix: Path, owned: bool) -> None:
     if not owned:
         return
     target = index_prefix.parent.parent.resolve()
-    root = EXTERNAL_ROOT.resolve()
-    if target == root or root not in target.parents or target.name != key:
+    if target != work_dir(key).resolve():
         raise RuntimeError(f"refusing unsafe cleanup: {target}")
     if target.exists():
         shutil.rmtree(target)
@@ -516,7 +517,8 @@ def main() -> int:
         default=PQ_CODE_BUDGET,
         help="PQ bytes/vector: historical 64 bytes or dimension/8 bytes",
     )
-    parser.add_argument("--external-root", type=Path, default=EXTERNAL_ROOT)
+    parser.add_argument("--external-root", type=Path, default=None,
+                        help="index root (<root>/<key>/index); default $BBQ_DATA/<key>/index/diskann_<budget>")
     parser.add_argument("--keep-index", action="store_true")
     args = parser.parse_args()
     if args.rounds < 1 or args.build_threads != 24 or args.search_threads < 1:
@@ -524,8 +526,9 @@ def main() -> int:
             "rounds/search threads must be positive; matrix build threads must be 24"
         )
     PQ_CODE_BUDGET = args.pq_code_budget
-    EXTERNAL_ROOT = args.external_root.resolve()
-    EXTERNAL_ROOT.mkdir(parents=True, exist_ok=True)
+    if args.external_root is not None:
+        EXTERNAL_ROOT = args.external_root.resolve()
+        EXTERNAL_ROOT.mkdir(parents=True, exist_ok=True)
     for executable in (BUILD, SEARCH):
         if not executable.is_file():
             raise FileNotFoundError(executable)

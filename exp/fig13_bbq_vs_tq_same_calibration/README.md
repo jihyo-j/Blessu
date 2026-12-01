@@ -7,14 +7,26 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
-- `exp/scripts/run_turboquant_calibrated_target099_main4_t1.py`
+    ./exp/fig13_bbq_vs_tq_same_calibration/run.sh
+
+It runs, in order:
+
+- `exp/data_prep/prepare.py`
 - `exp/scripts/run_turboquant_calibrated_target099_nq_optimized_t1.py`
+- `exp/scripts/(wraps`
+- `exp/scripts/run_turboquant_calibrated_target099_main4_t1.py)`
 - `exp/scripts/run_msmarco_qwen1024_calibrated_adcbq_turboquant_optimized_t1.py`
+- `exp/scripts/(wraps`
+- `exp/scripts/run_turboquant_calibrated_target099_main4_t1.py)`
 - `exp/scripts/combine_nq_msmarco_calibrated_adcbq_turboquant.py`
+- `exp/scripts/run_turboquant_calibrated_target099_main4_t1.py`
+- `exp/scripts/--method`
+- `exp/scripts/pq8m128`
 - `exp/scripts/plot_nq_qwen1024_calibrated_adcbq_vs_tq_t1.py`
-- `exp/scripts/plot_nq_fixed_k_and_msmarco_calibrated_tq_adcbq.py`
+- `exp/scripts/--optimized-inline`
+- `exp/fig13_bbq_vs_tq_same_calibration/plot/regen.sh`
 
 ## Stored results
 
@@ -52,5 +64,5 @@ Result files behind the figure:
 
 ## Notes
 
-- The Faiss PQ8-M128 curves (`results/faiss_pq/`, `run_turboquant_calibrated_target099_main4_t1.py --method pq8m128`; NQ on a separately built graph, `--graph-override`) are scored against the GT distributed with the data, which is exact for NQ. The PQ ratios compare equal efSearch (MS MARCO ef=320, 972.4 vs 561.1 QPS) or the quoted recall (NQ: BBQ ef=128 vs PQ ef=144, 1.76x; BBQ ef=512 vs PQ ef=1024, 3.40x).
+- The Faiss PQ8-M128 curves (`results/faiss_pq/`) come from `run_turboquant_calibrated_target099_main4_t1.py --method pq8m128`; NQ in its own file (`--graph-override`, `--result-tag nq_rebuilt_graph`). The PQ ratios compare equal efSearch (MS MARCO ef=320, 972.4 vs 561.1 QPS) or the quoted recall (NQ: BBQ ef=128 vs PQ ef=144, 1.76x; BBQ ef=512 vs PQ ef=1024, 3.40x).
 - NQ '2.01x' compares BBQ at ef=512 (651 QPS, Recall@10 0.9976) with TurboQuant at ef=1024 (324 QPS, 0.9973). The reads and the 1.77x distance evaluations compare the same two points.

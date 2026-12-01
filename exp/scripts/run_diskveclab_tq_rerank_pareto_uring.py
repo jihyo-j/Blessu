@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Sweep TurboQuant fixed rerank budgets on all 16 DiskVecLab held-out sets.
 
-The already measured FP@60 and FP@80 curves are imported.  Missing budgets
-are measured with resident TQ1+ codes and one O_DIRECT io_uring FP batch per
+FP@60 and FP@80 curves already measured by the same code (tq60_uring, tq_pq_opq_uring) are imported when present;
+every missing budget is measured with resident TQ1+ codes and one O_DIRECT io_uring FP batch per
 query.  Outputs include the joint (efSearch, R) Recall/QPS Pareto frontier and
 the maximum-QPS point reaching Recall@10 >= 0.99 for every dataset.
 """
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
 import argparse
 import csv
 import fcntl
@@ -24,9 +23,6 @@ import run_diskveclab_tq_pq_opq_uring as run
 
 
 RESULT_ROOT = matrix.RESULT_ROOT / "tq_rerank_pareto_uring"
-EXTERNAL_ROOT = Path(
-    f"{BBQ_DATA}/diskveclab_tq_rerank_pareto_uring"
-)
 SUMMARY = RESULT_ROOT / "summary_t1.csv"
 FRONTIER = RESULT_ROOT / "recall_qps_pareto_frontier_t1.csv"
 TARGET = RESULT_ROOT / "target99_max_qps_t1.csv"
@@ -41,10 +37,8 @@ SOURCE_ROOTS = {
 
 
 def configure() -> None:
+    # Codec and transient FP sidecar: the registry index dir of each dataset (run_diskveclab_tq_pq_opq_uring defaults).
     run.RESULT_ROOT = RESULT_ROOT
-    run.EXTERNAL_ROOT = EXTERNAL_ROOT
-    run.INDEX_ROOT = EXTERNAL_ROOT / "indexes"
-    run.SIDECAR_ROOT = EXTERNAL_ROOT / "transient_aligned_fp"
     run.SUMMARY = SUMMARY
     run.STATUS = STATUS
     run.LOCK = LOCK
@@ -85,7 +79,8 @@ def import_existing(dataset_key: str, rerank_n: int) -> None:
     if run.raw_complete(destination, dataset_key, arm, expected_efs):
         return
     if not run.raw_complete(source, dataset_key, arm, expected_efs):
-        raise RuntimeError(f"missing/incompatible reusable FP@{rerank_n} curve: {source}")
+        print(f"MEASURE {dataset_key} FP@{rerank_n}: no reusable curve at {source}", flush=True)
+        return
     fieldnames, rows = run.read_raw_rows(source)
     destination.parent.mkdir(parents=True, exist_ok=True)
     run.write_raw_rows(destination, fieldnames, rows)
@@ -186,7 +181,7 @@ def main() -> int:
     configure()
     args = parse_args()
     RESULT_ROOT.mkdir(parents=True, exist_ok=True)
-    EXTERNAL_ROOT.mkdir(parents=True, exist_ok=True)
+    run.external_root().mkdir(parents=True, exist_ok=True)
     lock_handle = LOCK.open("w")
     try:
         fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)

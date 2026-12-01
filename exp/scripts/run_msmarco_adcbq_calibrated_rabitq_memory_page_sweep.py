@@ -9,7 +9,6 @@ reused; only the search matrix is run.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
 import csv
 import json
 import math
@@ -26,10 +25,6 @@ REPO = Path(__file__).resolve().parents[1]
 RESULT_ROOT = REPO / "experiment/msmarco_adcbq_calibrated_rabitq_memory_page_sweep"
 FIGURE_ROOT = (
     REPO / "experiment/figures/msmarco_adcbq_calibrated_rabitq_memory_page_sweep"
-)
-FP_ROOT = Path(
-    f"{BBQ_DATA}/"
-    "msmarco_adcbq_calibrated_rabitq_memory_page_sweep"
 )
 CALIBRATION_PATH = (
     REPO
@@ -625,8 +620,6 @@ def main() -> None:
     configure_base(dataset)
     base.datasets_base.validate(base.DATASET)
     ensure_adc_binaries()
-    if not base.RABITQ_BASE_INDEX.exists():
-        raise FileNotFoundError(base.RABITQ_BASE_INDEX)
     for binary in base.RABITQ_BINARIES.values():
         if not binary.exists():
             raise FileNotFoundError(binary)
@@ -636,9 +629,10 @@ def main() -> None:
         for page in base.PAGES
         for layout in base.LAYOUTS
     }
-    sidecar = FP_ROOT / base.DATASET.key / f"{base.DATASET.key}.fp32.aligned4k.fbin"
+    sidecar = base.shared_fp_path()
     sidecar_existed = sidecar.exists()
     base.adc.prepare_aligned_fp(sidecar, base.DATASET)
+    base.ensure_rabitq_base_index(sidecar)
     rabitq_builds = {
         (page, layout): base.prepare_rabitq_layout(page, layout, sidecar)
         for page in base.PAGES

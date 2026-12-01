@@ -20,7 +20,7 @@ import math
 import os
 import subprocess
 import sys
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -92,28 +92,15 @@ MODES = (
 )
 
 
-NQ_GRAPH = (
-    EXPERIMENT
-    / "nq_inmemory_fp_hnsw_recall_k30_50_100_t1"
-    / "nq_qwen06_1024.fp_built_graph.M24.efC200.faiss"
-)
-QUORA_GRAPH = (
-    REPO
-    / "indexes/msmarco_quora_qwen1024_graph_construction_precision"
-    / "fresh_build_timing"
-    / "quora.fp_graph_bq_storage.n522931.d1024.M24.efC200.faiss"
-)
-
-
 def datasets() -> dict[str, registry.Dataset]:
-    return {
-        "nq_qwen06_1024": replace(
-            registry.DATASETS["nq_qwen06_1024"], adcbq_index=NQ_GRAPH
-        ),
-        "quora_qwen1024": replace(
-            registry.DATASETS["quora_qwen1024"], adcbq_index=QUORA_GRAPH
-        ),
-    }
+    # the common FP-built M=24/efC=200 graph of the registry
+    return {key: registry.DATASETS[key] for key in ("nq_qwen06_1024", "quora_qwen1024")}
+
+
+def ensure_graph(dataset: registry.Dataset) -> None:
+    import run_faiss_hnsw_bq_budget_paged_codes as paged
+
+    paged.ensure_bbq_inputs(dataset.key, aligned=False)
 
 
 def write_json(path: Path, payload: object) -> None:
@@ -730,6 +717,7 @@ def main() -> None:
     graph_manifest: dict[str, object] = {}
     for dataset_key in args.datasets:
         dataset = selected_datasets[dataset_key]
+        ensure_graph(dataset)
         registry.validate(dataset)
         split = calibration.make_split(dataset, CALIBRATION_QUERIES, SPLIT_SEED, 0)
         split_manifest[dataset_key] = {

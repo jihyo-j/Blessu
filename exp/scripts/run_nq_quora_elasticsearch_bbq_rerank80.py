@@ -2,7 +2,7 @@
 """Local Elasticsearch 9.5.5 BBQ benchmark for NQ/Quora.
 
 This starts the checked local tar distribution (no Docker) with a dedicated
-data/log path on the 3.5 TiB NVMe.  Each empty index uses one shard,
+data/log path in the dataset's index directory ($BBQ_DATA/<key>/index/elasticsearch_bbq).  Each empty index uses one shard,
 M=24/ef_construction=200 and 24 parallel bulk clients.  Search sends one HTTP
 request at a time and uses query-time oversample=8, i.e. exact reranking of 80
 vectors for k=10.
@@ -10,7 +10,8 @@ vectors for k=10.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+from bbq_env import THIRD_PARTY
+import bbq_data
 import argparse
 import csv
 import json
@@ -31,16 +32,19 @@ import requests
 
 import run_elasticsearch_bbq_msmarco_qwen1024_1m as esbase
 import diskveclab_full_matrix as matrix
-import run_nq_quora_aligned4k_rerank50_80 as previous
 import run_v051_ssd_odirect_multidataset as base
 
 
 REPO = Path(__file__).resolve().parents[1]
-ES_HOME = REPO / "tools/elasticsearch-dist/elasticsearch-9.5.5"
+# Elasticsearch 9.5.5 linux-x86_64 tarball (exp/baselines/README.md), unpacked under $THIRD_PARTY unless $ES_HOME is set.
+ES_HOME = Path(os.environ.get("ES_HOME") or f"{THIRD_PARTY}/elasticsearch-9.5.5")
 ES_BIN = ES_HOME / "bin/elasticsearch"
-EXTERNAL_ROOT = Path(f"{BBQ_DATA}/nq_quora_elasticsearch_bbq_es955")
-ES_DATA = EXTERNAL_ROOT / "data"
-ES_LOGS = EXTERNAL_ROOT / "logs"
+# Node data/logs: $BBQ_DATA/<key>/index/elasticsearch_bbq/{data,logs} (one node per dataset) unless --external-root
+# is given (then <root>/{data,logs}).
+EXTERNAL_ROOT: Path | None = None
+ES_DATA: Path | None = None
+ES_LOGS: Path | None = None
+CLUSTER = "bbq-es-bbq"
 RESULT_ROOT = REPO / "experiment/nq_quora_elasticsearch_bbq_rerank80"
 
 URL = "http://127.0.0.1:19255"
@@ -63,14 +67,20 @@ def now() -> str:
 
 
 def selected_datasets(keys: list[str] | None) -> list[base.Dataset]:
-    datasets = previous.target_datasets() if not keys else list(base.DATASETS.values())
     if not keys:
-        return datasets
+        # Default: the NQ and Quora configurations of Table 5.
+        return [base.DATASETS[key] for key in bbq_data.MAIN16
+                if bbq_data.get(key).corpus in {"NQ", "Quora"}]
+    datasets = list(base.DATASETS.values())
     by_key = {dataset.key: dataset for dataset in datasets}
     missing = sorted(set(keys) - set(by_key))
     if missing:
         raise ValueError(f"unknown datasets {missing}; choices={sorted(by_key)}")
     return [by_key[key] for key in keys]
+
+
+def node_dir(dataset: base.Dataset) -> Path:
+    return EXTERNAL_ROOT if EXTERNAL_ROOT is not None else bbq_data.get(dataset.key).index("elasticsearch_bbq")
 
 
 def result_dir(dataset: base.Dataset) -> Path:
@@ -146,8 +156,8 @@ def start_server() -> tuple[subprocess.Popen[str], Any]:
     env["ES_JAVA_OPTS"] = "-Xms16g -Xmx16g"
     cmd = [
         str(ES_BIN),
-        "-Ecluster.name=jihyo-nq-quora-bbq",
-        "-Enode.name=jihyo-nq-quora-bbq-1",
+        f"-Ecluster.name={CLUSTER}",
+        f"-Enode.name={CLUSTER}-1",
         f"-Epath.data={ES_DATA}",
         f"-Epath.logs={ES_LOGS}",
         "-Enetwork.host=127.0.0.1",
@@ -182,7 +192,7 @@ def start_server() -> tuple[subprocess.Popen[str], Any]:
             response = requests.get(URL, timeout=3)
             if response.ok:
                 info = response.json()
-                if info.get("cluster_name") != "jihyo-nq-quora-bbq":
+                if info.get("cluster_name") != CLUSTER:
                     raise RuntimeError(f"unexpected cluster: {info}")
                 print(
                     f"[{now()}] READY Elasticsearch {info['version']['number']} "
@@ -618,7 +628,8 @@ def main() -> None:
         default=list(NUM_CANDIDATES),
     )
     parser.add_argument("--result-root", type=Path, default=RESULT_ROOT)
-    parser.add_argument("--external-root", type=Path, default=EXTERNAL_ROOT)
+    parser.add_argument("--external-root", type=Path, default=None,
+                        help="node data/logs root; default $BBQ_DATA/<key>/index/elasticsearch_bbq per dataset")
     parser.add_argument("--disk-watermark-low", default=DISK_WATERMARK_LOW)
     parser.add_argument("--disk-watermark-high", default=DISK_WATERMARK_HIGH)
     parser.add_argument("--disk-watermark-flood", default=DISK_WATERMARK_FLOOD)
@@ -631,28 +642,32 @@ def main() -> None:
         raise ValueError("--search-concurrency must be positive")
     NUM_CANDIDATES = tuple(dict.fromkeys(args.num_candidates))
     RESULT_ROOT = args.result_root.resolve()
-    EXTERNAL_ROOT = args.external_root.resolve()
+    EXTERNAL_ROOT = args.external_root.resolve() if args.external_root else None
     DISK_WATERMARK_LOW = args.disk_watermark_low
     DISK_WATERMARK_HIGH = args.disk_watermark_high
     DISK_WATERMARK_FLOOD = args.disk_watermark_flood
-    ES_DATA = EXTERNAL_ROOT / "data"
-    ES_LOGS = EXTERNAL_ROOT / "logs"
     datasets = selected_datasets(args.datasets)
     if args.heldout_matrix:
         datasets = [matrix.heldout_dataset(dataset.key) for dataset in datasets]
     if args.phase == "report":
         report(datasets)
         return
-    process, server_log = start_server()
-    try:
-        es = esbase.ES(URL)
-        for dataset in datasets:
-            print(f"[{now()}] DATASET {dataset.key} {dataset.model}", flush=True)
-            complete = search_complete(dataset, args.search_concurrency, args.rounds)
-            if complete and not args.force and args.phase in {"search", "all"}:
+    # One local node per dataset, with its data path in that dataset's index directory.
+    for dataset in datasets:
+        print(f"[{now()}] DATASET {dataset.key} {dataset.model}", flush=True)
+        complete = search_complete(dataset, args.search_concurrency, args.rounds)
+        skip = complete and not args.force and args.phase in {"search", "all"}
+        ES_DATA = node_dir(dataset) / "data"
+        ES_LOGS = node_dir(dataset) / "logs"
+        if skip and not (args.cleanup_after_search and ES_DATA.is_dir()):
+            print(f"SKIP complete Elasticsearch search: {dataset.key}", flush=True)
+            continue
+        process, server_log = start_server()
+        try:
+            es = esbase.ES(URL)
+            if skip:
                 print(f"SKIP complete Elasticsearch search: {dataset.key}", flush=True)
-                if args.cleanup_after_search:
-                    delete_dataset_index(dataset, es)
+                delete_dataset_index(dataset, es)
                 continue
             if args.phase in {"build", "all"}:
                 build_dataset(dataset, es, args)
@@ -662,9 +677,9 @@ def main() -> None:
                     delete_dataset_index(dataset, es)
             if args.phase == "cleanup":
                 delete_dataset_index(dataset, es)
-        report(datasets)
-    finally:
-        stop_server(process, server_log)
+        finally:
+            stop_server(process, server_log)
+    report(datasets)
 
 
 if __name__ == "__main__":

@@ -10,14 +10,13 @@ exact FP32 candidate-fetch path changes:
 * async_batch_overlap: the same batch I/O overlapped with the next query's
   resident ADC-BQ graph traversal.
 
-This runner is restartable.  It covers the MSMARCO Qwen-1024 data and the
-MSMARCO OpenAI text-embedding-3-small (1536-D) data prepared for the main
-OpenAI/BEIR campaign.
+This runner is restartable.  It covers MSMARCO Qwen-1024 and MSMARCO OpenAI
+text-embedding-3-small (1536-D), both from the dataset registry.
 """
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import json
@@ -40,14 +39,8 @@ import run_v051_ssd_odirect_multidataset as registry  # noqa: E402
 
 
 RESULT_ROOT = REPO / "experiment/bbq_calibrated_io_modes_t1"
-EXTERNAL_ROOT = Path(f"{BBQ_DATA}/openai_beir_11methods_t1")
-MANIFEST = EXTERNAL_ROOT / "dataset_manifest.json"
 OPENAI_KEY = "sieun_msmarco_openai1536"
 QWEN_KEY = "msmarco_qwen1024"
-QWEN_SIDECAR = Path(
-    f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp/"
-    "msmarco_qwen1024.fp32.header4096.fbin"
-)
 EFS = (
     64, 72, 80, 88, 96, 104, 112, 120, 128, 144,
     160, 176, 192, 208, 224, 240, 256, 320, 512, 1024,
@@ -127,32 +120,20 @@ def write_json(path: Path, payload: dict[str, object]) -> None:
     os.replace(temporary, path)
 
 
-def openai_spec() -> dict[str, object]:
-    if not MANIFEST.is_file():
-        raise FileNotFoundError(
-            f"OpenAI input manifest is missing; run prepare_openai_beir_11methods_inputs.py: {MANIFEST}"
-        )
-    payload = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    matches = [item for item in payload["datasets"] if item["key"] == OPENAI_KEY]
-    if len(matches) != 1:
-        raise RuntimeError(f"expected one {OPENAI_KEY} entry in {MANIFEST}, found {len(matches)}")
-    return dict(matches[0])
-
-
 def datasets(selected_keys: set[str]) -> list[tuple[registry.Dataset, Path, int]]:
+    """Registry dataset, its 4 KiB-aligned FP32 copy and its calibration rows, for each selected key."""
+    import run_faiss_hnsw_bq_budget_paged_codes as paged
+
     configured: list[tuple[registry.Dataset, Path, int]] = []
-    if QWEN_KEY in selected_keys:
-        qwen = registry.DATASETS[QWEN_KEY]
-        registry.validate(qwen)
-        if not QWEN_SIDECAR.is_file():
-            raise FileNotFoundError(QWEN_SIDECAR)
-        configured.append((qwen, QWEN_SIDECAR, CALIBRATION_ROWS))
-    if OPENAI_KEY in selected_keys:
-        spec = openai_spec()
-        openai = four.register(spec)
-        configured.append(
-            (openai, Path(str(spec["fp_sidecar"])), int(spec["calibration_rows"]))
-        )
+    for key in (QWEN_KEY, OPENAI_KEY):
+        if key not in selected_keys:
+            continue
+        dataset = registry.DATASETS[key]
+        registry.validate(dataset)
+        # graph and aligned copy are built here, before the CPU-pinned runs
+        paged.ensure_bbq_inputs(key)
+        source = bbq_data.get(key)
+        configured.append((dataset, source.aligned, source.calibration_rows))
     return configured
 
 
@@ -398,7 +379,7 @@ def run_dataset(
         dataset,
         sidecar,
         result_root / "calibration_work",
-        EXTERNAL_ROOT / "bbq_io_ablation" / dataset.key,
+        result_root / "work",
         EFS,
         calibration_rows,
         1,

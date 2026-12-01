@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import json
@@ -18,7 +18,6 @@ REPO = Path(__file__).resolve().parents[1]
 EXPERIMENT = REPO / "experiment"
 ADC_BINARY = EXPERIMENT / "adcbq_optimized/faiss_adcbq_hnsw_calibrated"
 FP_BINARY = EXPERIMENT / "faiss_fp_hnsw_resident_from_binary_graph"
-SPLIT_ROOT = EXPERIMENT / "adcbq_calibrated_threshold_overlap/splits"
 OUTPUT_ROOT = EXPERIMENT / "calibrated_adcbq_hnsw_ssd_vs_fp_hnsw_ram_t1"
 
 ADC_EFS = (64, 128, 256, 512, 1024)
@@ -50,64 +49,53 @@ FP_EFS = (
 class Workload:
     key: str
     title: str
-    train: Path
-    graph: Path
-    split_stem: str
+    calibration_rows: int      # seed-11 calibration/test split of the registry
     calibration: Path
     rounds: int
-    sidecar: Path
+
+    @property
+    def train(self) -> Path:
+        return bbq_data.get(self.key).base
+
+    @property
+    def graph(self) -> Path:
+        """The common FP-built M=24/efC=200 graph (run_adcbq_vs_fp_hnsw_fullvec_ram.py searches the same one)."""
+        import run_v051_ssd_odirect_multidataset as registry
+
+        return registry.DATASETS[self.key].adcbq_index
+
+    @property
+    def sidecar(self) -> Path:
+        return bbq_data.get(self.key).aligned
 
     @property
     def query(self) -> Path:
-        return SPLIT_ROOT / self.key / f"{self.split_stem}.test.query.fbin"
+        return bbq_data.get(self.key).split(self.calibration_rows).test_query
 
     @property
     def gt(self) -> Path:
-        return SPLIT_ROOT / self.key / f"{self.split_stem}.test.gt.ibin"
+        return bbq_data.get(self.key).split(self.calibration_rows).test_gt
 
 
+# Calibration files of run_adcbq_vs_fp_hnsw_fullvec_ram.py (default --result-tag).
 WORKLOADS = (
     Workload(
         key="msmarco_qwen1024",
         title="MSMARCO Qwen-1024 (1M)",
-        train=Path(
-            f"{BBQ_DATA}/qwen/"
-            "msmarco-1m__vanilla-qwen06b_train.fbin"
-        ),
-        graph=Path(
-            f"{BBQ_DATA}/msmarco_qwen1024_scale_v014/"
-            "indexes/faiss_adcbq/msmarco-qwen1024-1m.fpgraph_pgbit_binary_hnsw."
-            "n1000000.d1024.M24.efC200.faiss"
-        ),
-        split_stem="seed11.cal1000.test5980",
+        calibration_rows=1000,
         calibration=EXPERIMENT
         / "adcbq_vs_fp_hnsw_fullvec_ram/clean_t1_cpu20_20261109/"
         "msmarco_qwen1024/calibration_target099.json",
         rounds=5,
-        sidecar=Path(
-            f"{BBQ_DATA}/adcbq_aligned4k_fp_transient/"
-            "msmarco_qwen1024.fp32.aligned4k.fbin"
-        ),
     ),
     Workload(
         key="dbpedia_qwen1024",
         title="DBpedia Qwen-1024 (1M)",
-        train=Path(
-            f"{BBQ_DATA}/qwen/"
-            "dbpedia-entity__vanilla-qwen06b_train.fbin"
-        ),
-        graph=REPO
-        / "indexes/dbpedia_graph_build_bq_adcbq/"
-        "dbpedia_qwen1024.fp_graph_bq_storage.n1000000.d1024.M24.efC200.faiss",
-        split_stem="seed11.cal100.test300",
+        calibration_rows=200,
         calibration=EXPERIMENT
         / "adcbq_vs_fp_hnsw_fullvec_ram/clean_t1_cpu20_20261109/"
         "dbpedia_qwen1024/calibration_target099.json",
         rounds=20,
-        sidecar=Path(
-            f"{BBQ_DATA}/adcbq_aligned4k_fp_transient/"
-            "dbpedia_qwen1024.fp32.aligned4k.fbin"
-        ),
     ),
 )
 

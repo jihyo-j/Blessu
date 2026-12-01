@@ -11,6 +11,7 @@ truth.  RaBitQ retains its production internal four-bit query estimator.
 from __future__ import annotations
 
 from bbq_env import CONDA_ROOT
+import bbq_data
 import argparse
 import csv
 import json
@@ -55,19 +56,6 @@ NEAR_FP32_EPSILON = 0.001  # 0.1 percentage point in Recall@10.
 DEFAULT_CPU = 44
 DEFAULT_BUILD_THREADS = 24
 
-NQ_GRAPH = (
-    EXPERIMENT
-    / "nq_inmemory_fp_hnsw_recall_k30_50_100_t1"
-    / "nq_qwen06_1024.fp_built_graph.M24.efC200.faiss"
-)
-QUORA_GRAPH = (
-    REPO
-    / "indexes/msmarco_quora_qwen1024_graph_construction_precision"
-    / "fresh_build_timing"
-    / "quora.fp_graph_bq_storage.n522931.d1024.M24.efC200.faiss"
-)
-
-
 @dataclass(frozen=True)
 class PreparedSplit:
     files: calibration.SplitFiles
@@ -78,14 +66,8 @@ class PreparedSplit:
 
 
 def datasets() -> dict[str, registry.Dataset]:
-    return {
-        "nq_qwen06_1024": replace(
-            registry.DATASETS["nq_qwen06_1024"], adcbq_index=NQ_GRAPH
-        ),
-        "quora_qwen1024": replace(
-            registry.DATASETS["quora_qwen1024"], adcbq_index=QUORA_GRAPH
-        ),
-    }
+    # the common FP-built M=24/efC=200 graph of the registry
+    return {key: registry.DATASETS[key] for key in ("nq_qwen06_1024", "quora_qwen1024")}
 
 
 def bit_label(bits: int) -> str:
@@ -624,11 +606,15 @@ def main() -> None:
     recall_rows: list[dict[str, object]] = []
     for dataset_key in selected:
         dataset = dataset_map[dataset_key]
+        # common graph and 4 KiB-aligned FP32 copy, built unpinned before the pinned runs
+        import run_faiss_hnsw_bq_budget_paged_codes as paged
+
+        paged.ensure_bbq_inputs(dataset_key, args.build_threads)
         for path in (dataset.train, dataset.query, dataset.gt, dataset.adcbq_index):
             if not path.is_file():
                 raise FileNotFoundError(path)
         index_path = ensure_rabitq_index(dataset, args.build_threads)
-        sidecar = rabitq_runner.fp_path(dataset)
+        sidecar = bbq_data.get(dataset_key).aligned
         rabitq_runner.validate_aligned_fp(sidecar, dataset)
         print(f"LOAD RaBitQ {dataset.key}: {index_path}", flush=True)
         index = rabitq_runner.HnswIndex.load(str(index_path))

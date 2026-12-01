@@ -10,7 +10,7 @@ path is RAM-only.  Query-level FP-read and latency samples are retained.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import gc
@@ -39,9 +39,11 @@ if str(BINDING_DIR) not in sys.path:
 from _rabitqlib import HnswIndex  # type: ignore  # noqa: E402
 
 
-EXTERNAL_ROOT = Path(f"{BBQ_DATA}/nq_quora_c16_rabitq")
-INDEX_ROOT = EXTERNAL_ROOT / "indexes"
-FP_ROOT = EXTERNAL_ROOT / "aligned_fp"
+# Indexes and the 4 KiB-aligned FP32 copy default to the dataset's registry directory ($BBQ_DATA/<key>/index and
+# bbq_data ``aligned``); --external-root (or setting these globals) puts them under <root>/indexes, <root>/aligned_fp.
+EXTERNAL_ROOT: Path | None = None
+INDEX_ROOT: Path | None = None
+FP_ROOT: Path | None = None
 RESULT_ROOT = REPO / "experiment/nq_quora_c16_rabitq"
 
 EFS = (64, 128, 256, 512, 1024)
@@ -72,13 +74,16 @@ def selected_datasets(keys: list[str] | None) -> list[base.Dataset]:
 
 def index_path(dataset: base.Dataset, bits: int) -> Path:
     n, d = base.matrix_shape(dataset.train)
-    return INDEX_ROOT / (
+    root = INDEX_ROOT if INDEX_ROOT is not None else bbq_data.get(dataset.key).index_dir
+    return root / (
         f"{dataset.key}.rabitq_b{bits}_c{NUM_CLUSTERS}.n{n}.d{d}."
         f"M{M}.efC{EF_CONSTRUCTION}.index"
     )
 
 
 def fp_path(dataset: base.Dataset) -> Path:
+    if FP_ROOT is None:
+        return bbq_data.get(dataset.key).aligned
     return FP_ROOT / f"{dataset.key}.fp32.header4096.fbin"
 
 
@@ -238,7 +243,7 @@ def build_dataset(dataset: base.Dataset, args: argparse.Namespace) -> BuildRecor
             raise RuntimeError(f"refusing to mix/rewrite an existing partial index: {path}")
 
     out.mkdir(parents=True, exist_ok=True)
-    INDEX_ROOT.mkdir(parents=True, exist_ok=True)
+    b1_path.parent.mkdir(parents=True, exist_ok=True)
     pipeline_started_at = now()
     pipeline_started = time.perf_counter()
 
@@ -763,7 +768,8 @@ def main() -> None:
     parser.add_argument("--search-threads", type=int, default=1)
     parser.add_argument("--rounds", type=int, default=ROUNDS)
     parser.add_argument("--result-root", type=Path, default=RESULT_ROOT)
-    parser.add_argument("--external-root", type=Path, default=EXTERNAL_ROOT)
+    parser.add_argument("--external-root", type=Path, default=None,
+                        help="put indexes and the aligned FP copy here instead of $BBQ_DATA/<key>")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     if args.rounds <= 0:
@@ -771,9 +777,10 @@ def main() -> None:
     if args.search_threads <= 0:
         raise ValueError("--search-threads must be positive")
     RESULT_ROOT = args.result_root.resolve()
-    EXTERNAL_ROOT = args.external_root.resolve()
-    INDEX_ROOT = EXTERNAL_ROOT / "indexes"
-    FP_ROOT = EXTERNAL_ROOT / "aligned_fp"
+    if args.external_root is not None:
+        EXTERNAL_ROOT = args.external_root.resolve()
+        INDEX_ROOT = EXTERNAL_ROOT / "indexes"
+        FP_ROOT = EXTERNAL_ROOT / "aligned_fp"
     datasets = selected_datasets(args.datasets)
     for dataset in datasets:
         print(f"[{now()}] DATASET {dataset.key} {dataset.model}", flush=True)

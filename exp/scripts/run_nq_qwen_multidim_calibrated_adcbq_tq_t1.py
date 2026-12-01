@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure per-ef calibrated ADC-BQ and TurboQuant on NQ Qwen dimensions.
 
-The three Qwen embedding dimensions use the existing held-out split
+The NQ Qwen datasets use the registry's held-out split
 (1,000 calibration queries, seed 11, remaining queries for test).  At every
 efSearch independently, ADC-BQ uses the split-conformal protocol to
 fit a threshold that retains all ten exact-FP nearest candidates inside the
@@ -16,7 +16,7 @@ resident and exact FP32 reranking uses one O_DIRECT io_uring batch per query.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import json
@@ -35,22 +35,21 @@ import run_nq_quora_adcbq_calibrated_io_rerank as adc_panel
 
 
 REPO = Path(__file__).resolve().parents[1]
-RESULT_ROOT = REPO / "experiment/nq_qwen_multidim_calibrated_adcbq_tq_t1"
+RESULT_ROOT = bbq_data.WORK / "nq_qwen_multidim_calibrated_adcbq_tq_t1"
 ADC_PROTOCOL = "per-ef-pool-top10-split-conformal"
 ADC_CALIBRATION_ROOT = RESULT_ROOT / "adcbq_pool_top10_target99_per_ef"
 ADC_RAW_ROOT = RESULT_ROOT / "adcbq_pool_top10_target99_per_ef_raw"
 ADC_SUMMARY = RESULT_ROOT / "adcbq_pool_top10_target99_per_ef_t1.csv"
 TQ_RAW_ROOT = RESULT_ROOT / "tq_raw"
-TMP_ROOT = Path("/tmp/nq_qwen_multidim_calibrated_adcbq_tq_t1")
+TMP_ROOT = bbq_data.WORK / "nq_qwen_multidim_calibrated_adcbq_tq_t1_work"
 EXISTING_PANEL = (
-    REPO / "experiment/figures/nq_quora_search_t1_odirect/all_methods_results.csv"
+    bbq_data.WORK / "figures/nq_quora_search_t1_odirect/all_methods_results.csv"
 )
-FIGURE_ROOT = REPO / "experiment/figures/nq_qwen_multidim_calibrated_adcbq_tq_t1"
+FIGURE_ROOT = bbq_data.WORK / "figures/nq_qwen_multidim_calibrated_adcbq_tq_t1"
 
 DATASETS = (
     "nq_qwen06_1024",
-    "nq_qwen4_2560",
-    "nq_qwen8_4096",
+    "nq_qwen8_mrl4096",
 )
 EFS = (64, 128, 256, 512, 1024)
 TQ_RERANKS = (10, 20, 30, 40, 60, 80, 120, 160, 200)
@@ -59,9 +58,14 @@ CALIBRATION_ROWS = 1000
 SEED = 11
 PAGE_BYTES = 4096
 BASELINE_METHODS = {"diskann", "spann", "rabitq_b1", "rabitq_b7", "bbq"}
-EXISTING_ALIGNED_FP_ROOT = Path(
-    f"{BBQ_DATA}/nq_quora_c16_rabitq/aligned_fp"
-)
+
+
+def rel(path: Path) -> str:
+    """Path as stored in the result CSVs: relative to exp/ when it lies there."""
+    try:
+        return str(Path(path).relative_to(REPO))
+    except ValueError:
+        return str(path)
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -98,7 +102,7 @@ def configure_modules() -> None:
     tq.SUMMARY = RESULT_ROOT / "tq_work" / "unused_summary.csv"
     tq.STATUS = RESULT_ROOT / "tq_work" / "status.json"
     tq.LOCK = RESULT_ROOT / "tq_work" / "queue.lock"
-    # /tmp is intentionally used for the one transient 2560-D padded sidecar.
+    # Holds the transient row-padded FP sidecar of dimensions whose rows are not a multiple of 4 KiB.
     tq.EXTERNAL_FLOOR_GIB = 8.0
     tq.ROOT_FLOOR_GIB = 8.0
     adc.RESULT_DIR = ADC_RAW_ROOT
@@ -111,10 +115,8 @@ def split_for(dataset_key: str) -> adc.SplitFiles:
 
 
 def aligned_fp_path(dataset_key: str) -> Path:
-    path = EXISTING_ALIGNED_FP_ROOT / f"{dataset_key}.fp32.header4096.fbin"
-    if not path.is_file():
-        raise FileNotFoundError(path)
-    return path
+    """4 KiB-aligned FP32 copy of the base vectors; the ADC-BQ binary writes it on first use."""
+    return bbq_data.get(dataset_key).aligned
 
 
 def adc_calibration_path(dataset_key: str, ef: int) -> Path:
@@ -300,7 +302,7 @@ def run_adcbq(args: argparse.Namespace) -> list[dict[str, object]]:
                     "calibration_rerank_count_mean": fitted["rerank_count_mean"],
                     "tau": tau,
                     "calibration_reference_ef": ef,
-                    "source_csv": str(raw.relative_to(REPO)),
+                    "source_csv": rel(raw),
                 }
                 rows.append(row)
                 write_csv(ADC_SUMMARY, rows)
@@ -466,7 +468,7 @@ def summarize_tq(
                 "io_engine": "O_DIRECT io_uring one fixed-R batch per query",
                 "query_scope": query_scope,
                 "phase": phase,
-                "source_csv": str(path.relative_to(REPO)),
+                "source_csv": rel(path),
             }
         )
     return output
@@ -650,7 +652,7 @@ def build_overlay(
             float(row["recall_at_10"]),
         )
     )
-    out = FIGURE_ROOT / "nq_qwen_3dims_calibrated_adcbq_tq_7methods_t1.csv"
+    out = FIGURE_ROOT / f"nq_qwen_{len(DATASETS)}dims_calibrated_adcbq_tq_7methods_t1.csv"
     write_csv(out, rows)
     return out
 
@@ -675,10 +677,10 @@ def plot_overlay(csv_path: Path) -> None:
     }
     titles = {
         "nq_qwen06_1024": "NQ · Qwen-0.6B (1024D)",
-        "nq_qwen4_2560": "NQ · Qwen-4B (2560D)",
-        "nq_qwen8_4096": "NQ · Qwen-8B (4096D)",
+        "nq_qwen8_mrl4096": "NQ · Qwen-8B (4096D)",
     }
-    fig, axes = plt.subplots(1, 3, figsize=(16.5, 5.2), sharey=False)
+    fig, axes = plt.subplots(1, len(DATASETS), figsize=(5.5 * len(DATASETS), 5.2), sharey=False, squeeze=False)
+    axes = axes[0]
     for axis, dataset_key in zip(axes, DATASETS):
         for method_key, (color, marker, linestyle, label) in styles.items():
             selected = [
@@ -700,7 +702,7 @@ def plot_overlay(csv_path: Path) -> None:
                 label=label,
             )
         axis.axvline(0.99, color="#777777", linestyle=":", linewidth=1.1)
-        axis.set_title(titles[dataset_key])
+        axis.set_title(titles.get(dataset_key, dataset_key))
         axis.set_xlabel("Held-out Recall@10")
         axis.set_yscale("log")
         axis.grid(True, which="both", alpha=0.22)
@@ -719,7 +721,7 @@ def plot_overlay(csv_path: Path) -> None:
         y=0.985,
     )
     fig.tight_layout(rect=(0, 0, 1, 0.78))
-    png = FIGURE_ROOT / "nq_qwen_3dims_calibrated_adcbq_tq_7methods_t1.png"
+    png = FIGURE_ROOT / f"nq_qwen_{len(DATASETS)}dims_calibrated_adcbq_tq_7methods_t1.png"
     pdf = png.with_suffix(".pdf")
     fig.savefig(png, dpi=220, bbox_inches="tight")
     fig.savefig(pdf, bbox_inches="tight")

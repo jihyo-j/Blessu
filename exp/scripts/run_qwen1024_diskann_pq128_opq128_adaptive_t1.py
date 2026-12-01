@@ -10,7 +10,8 @@ the 1024-bit payload of a 1024-D one-bit code.  OPQ additionally owns its
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
+import bbq_env
 import argparse
 import csv
 import os
@@ -25,14 +26,16 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parents[1]
-FORK = REPO / "experiment/vendor/DiskANN-cpp-rerank80"
+# microsoft/DiskANN 78256bb + exp/baselines/patches/diskann/DiskANN.patch, built in build-rerank80/ (exp/baselines/README.md).
+FORK = Path(
+    os.environ.get("DISKANN_ROOT")
+    or getattr(bbq_env, "DISKANN_ROOT", None)
+    or Path(bbq_env.THIRD_PARTY) / "DiskANN-rerank80"
+)
 BUILD = FORK / "build-rerank80/apps/build_disk_index"
 SEARCH = FORK / "build-rerank80/apps/search_disk_index"
 GENERATE_PQ = FORK / "build-rerank80/apps/utils/generate_pq"
 RESULT_ROOT = REPO / "experiment/qwen1024_diskann_pq128_opq128_adaptive_t1"
-EXTERNAL_ROOT = Path(
-    f"{BBQ_DATA}/qwen1024_diskann_pq128_opq128_adaptive"
-)
 SEARCH_L = (32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024)
 ROUTING_BYTES = 128
 M = 24
@@ -43,52 +46,23 @@ MAX_QUERIES = 1000
 
 @dataclass(frozen=True)
 class Dataset:
-    key: str
+    key: str              # label in the result files
+    registry_key: str     # exp/scripts/bbq_data.py key
     title: str
     train: Path
-    query: Path
+    query: Path           # held-out test queries of the registry split
     gt: Path
-    reusable_disk_prefix: Path | None = None
+
+
+def _dataset(key: str, registry_key: str, title: str) -> Dataset:
+    source = bbq_data.get(registry_key)
+    split = source.split()
+    return Dataset(key, registry_key, title, source.base, split.test_query, split.test_gt)
 
 
 DATASETS = {
-    "msmarco_qwen1024": Dataset(
-        "msmarco_qwen1024",
-        "MSMARCO Qwen-1024",
-        Path(
-            f"{BBQ_DATA}/qwen/"
-            "msmarco-1m__vanilla-qwen06b_train.fbin"
-        ),
-        Path(
-            f"{BBQ_DATA}/qwen/"
-            "msmarco-1m__vanilla-qwen06b_query.fbin"
-        ),
-        Path(
-            f"{BBQ_DATA}/qwen/"
-            "msmarco-1m__vanilla-qwen06b_neighbors.ibin"
-        ),
-    ),
-    "nq_qwen1024": Dataset(
-        "nq_qwen1024",
-        "NQ Qwen-1024",
-        Path(
-            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
-            "nq_vanilla-qw06_train.fbin"
-        ),
-        Path(
-            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
-            "nq_vanilla-qw06_query.fbin"
-        ),
-        Path(
-            f"{BBQ_DATA}/nq_sieun_adcbq_rabitq/"
-            "nq_vanilla-qw06_neighbors_top100.ibin"
-        ),
-        Path(
-            f"{BBQ_DATA}/nq_diskann_variants_io/"
-            "nq_qwen06_1024/classic/index/"
-            "nq_qwen06_1024.M24.L200.ramPQ64.classic_fpnode"
-        ),
-    ),
+    "msmarco_qwen1024": _dataset("msmarco_qwen1024", "msmarco_qwen1024", "MSMARCO Qwen-1024"),
+    "nq_qwen1024": _dataset("nq_qwen1024", "nq_qwen06_1024", "NQ Qwen-1024"),
 }
 
 
@@ -125,12 +99,12 @@ def matrix_shape(path: Path) -> tuple[int, int]:
 
 
 def prefix(dataset: Dataset, method: str) -> Path:
-    return EXTERNAL_ROOT / dataset.key / method / "index"
+    return bbq_data.get(dataset.registry_key).index(f"diskann_{method}_M{M}_L{LBUILD}") / "index"
 
 
 def subset_path(dataset: Dataset, kind: str) -> Path:
     suffix = "query.fbin" if kind == "query" else "gt.ibin"
-    return RESULT_ROOT / "subsets" / f"{dataset.key}.first{MAX_QUERIES}.{suffix}"
+    return RESULT_ROOT / "subsets" / f"{dataset.key}.test.first{MAX_QUERIES}.{suffix}"
 
 
 def write_prefix_rows(source: Path, target: Path, rows: int) -> None:
@@ -201,41 +175,25 @@ def ensure_pq128(dataset: Dataset, build_threads: int) -> Path:
     if all(path.is_file() for path in required):
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
-    disk_target = Path(f"{target}_disk.index")
-    if dataset.reusable_disk_prefix is None:
-        run_logged(
-            [
-                str(BUILD),
-                "--data_type", "float",
-                "--dist_fn", "cosine",
-                "--data_path", str(dataset.train),
-                "--index_path_prefix", str(target),
-                "--max_degree", str(M),
-                "--Lbuild", str(LBUILD),
-                "--search_DRAM_budget", "1",
-                "--build_DRAM_budget", "64",
-                "--num_threads", str(build_threads),
-                "--QD", str(ROUTING_BYTES),
-                "--PQ_disk_bytes", "0",
-                "--build_PQ_bytes", "0",
-            ],
-            RESULT_ROOT / dataset.key / "pq128_build.log",
-            build_threads,
-        )
-    else:
-        source_disk = Path(f"{dataset.reusable_disk_prefix}_disk.index")
-        if not source_disk.is_file():
-            raise FileNotFoundError(source_disk)
-        if not disk_target.exists():
-            os.link(source_disk, disk_target)
-        run_logged(
-            [
-                str(GENERATE_PQ), "float", str(dataset.train), str(target),
-                str(ROUTING_BYTES), "0.256", "0",
-            ],
-            RESULT_ROOT / dataset.key / "pq128_generate.log",
-            1,
-        )
+    run_logged(
+        [
+            str(BUILD),
+            "--data_type", "float",
+            "--dist_fn", "cosine",
+            "--data_path", str(dataset.train),
+            "--index_path_prefix", str(target),
+            "--max_degree", str(M),
+            "--Lbuild", str(LBUILD),
+            "--search_DRAM_budget", "1",
+            "--build_DRAM_budget", "64",
+            "--num_threads", str(build_threads),
+            "--QD", str(ROUTING_BYTES),
+            "--PQ_disk_bytes", "0",
+            "--build_PQ_bytes", "0",
+        ],
+        RESULT_ROOT / dataset.key / "pq128_build.log",
+        build_threads,
+    )
     missing = [path for path in required if not path.is_file()]
     if missing:
         raise RuntimeError(f"missing PQ128 files: {missing}")

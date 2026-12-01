@@ -15,7 +15,7 @@ compared at equal efSearch and at equal numbers of scored nodes.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import struct
@@ -29,7 +29,6 @@ REPO = Path(__file__).resolve().parents[1]
 BIN = REPO / "experiment/faiss_fpgraph_packed_asym_bq_hnsw"
 RESULT_DIR = REPO / "experiment/msmarco_quora_qwen1024_graph_construction_precision"
 FIGURE_DIR = REPO / "experiment/figures/msmarco_quora_qwen1024_graph_construction_precision"
-INDEX_DIR = REPO / "indexes/msmarco_quora_qwen1024_graph_construction_precision"
 
 DEFAULT_EFS = (
     32,
@@ -58,6 +57,7 @@ DEFAULT_EFS = (
 @dataclass(frozen=True)
 class Dataset:
     key: str
+    registry_key: str     # exp/scripts/bbq_data.py key
     title: str
     train: Path
     query: Path
@@ -65,57 +65,34 @@ class Dataset:
     fp_index: Path
     binary_index: Path
 
+    @property
+    def index_dir(self) -> Path:
+        return bbq_data.get(self.registry_key).index_dir
+
+
+def _dataset(key: str, registry_key: str, title: str) -> Dataset:
+    # All queries with the registry GT. The FP-built graph is the common ADC-BQ graph of the registry; both graphs
+    # are built by the binary on first use.
+    import run_v051_ssd_odirect_multidataset as registry
+
+    source = bbq_data.get(registry_key)
+    return Dataset(
+        key=key,
+        registry_key=registry_key,
+        title=title,
+        train=source.base,
+        query=source.query,
+        gt=source.gt,
+        fp_index=registry.DATASETS[registry_key].adcbq_index,
+        binary_index=source.index(
+            f"{registry_key}.binary_graph_bq_storage.d{source.dim}.M24.efC200.faiss"
+        ),
+    )
+
 
 DATASETS = {
-    "msmarco": Dataset(
-        key="msmarco",
-        title="MSMARCO Qwen-1024",
-        train=Path(
-            f"{BBQ_DATA}/qwen/"
-            "msmarco-1m__vanilla-qwen06b_train.fbin"
-        ),
-        query=Path(
-            f"{BBQ_DATA}/qwen/"
-            "msmarco-1m__vanilla-qwen06b_query.fbin"
-        ),
-        gt=Path(
-            f"{BBQ_DATA}/qwen/"
-            "msmarco-1m__vanilla-qwen06b_neighbors.ibin"
-        ),
-        fp_index=Path(
-            f"{BBQ_DATA}/msmarco_qwen1024_scale_v014/"
-            "indexes/faiss_adcbq/msmarco-qwen1024-1m."
-            "fpgraph_pgbit_binary_hnsw.n1000000.d1024.M24.efC200.faiss"
-        ),
-        binary_index=Path(
-            f"{BBQ_DATA}/qwen/indexes/faiss_packed_asym_bq/"
-            "msmarco-1m__vanilla-qwen06b.pgbit_binary_hnsw."
-            "n1000000.d1024.M24.efC200.faiss"
-        ),
-    ),
-    "quora": Dataset(
-        key="quora",
-        title="Quora Qwen-1024",
-        train=Path(
-            f"{BBQ_DATA}/quora_sieun_adcbq_rabitq/"
-            "quora_vanilla-qw06_train.fbin"
-        ),
-        query=Path(
-            f"{BBQ_DATA}/quora_sieun_adcbq_rabitq/"
-            "quora_vanilla-qw06_query.fbin"
-        ),
-        gt=Path(
-            f"{BBQ_DATA}/quora_sieun_adcbq_rabitq/"
-            "quora_vanilla-qw06_neighbors_top100.ibin"
-        ),
-        fp_index=Path(
-            f"{BBQ_DATA}/rabitq_v051_ssd_multidataset_indexes/"
-            "quora_qwen1024/quora_qwen1024.fpgraph_adcbq."
-            "d1024.M24.efC200.faiss"
-        ),
-        binary_index=INDEX_DIR
-        / "quora_qwen1024.binary_graph_bq_storage.n522931.d1024.M24.efC200.faiss",
-    ),
+    "msmarco": _dataset("msmarco", "msmarco_qwen1024", "MSMARCO Qwen-1024"),
+    "quora": _dataset("quora", "quora_qwen1024", "Quora Qwen-1024"),
 }
 
 
@@ -128,7 +105,7 @@ def matrix_shape(path: Path) -> tuple[int, int]:
 
 
 def validate(dataset: Dataset) -> None:
-    for path in (dataset.train, dataset.query, dataset.gt, dataset.fp_index):
+    for path in (dataset.train, dataset.query, dataset.gt):
         if not path.exists():
             raise FileNotFoundError(path)
     nb, dim = matrix_shape(dataset.train)
@@ -237,12 +214,12 @@ def measure_build_times(
     datasets: list[Dataset], args: argparse.Namespace
 ) -> Path:
     """Fresh-build each graph once and record construction time and size."""
-    build_dir = INDEX_DIR / "fresh_build_timing"
     result_dir = RESULT_DIR / "fresh_build_timing"
-    build_dir.mkdir(parents=True, exist_ok=True)
     result_dir.mkdir(parents=True, exist_ok=True)
     output_rows: list[dict[str, object]] = []
     for dataset in datasets:
+        build_dir = dataset.index_dir / "fresh_build_timing"
+        build_dir.mkdir(parents=True, exist_ok=True)
         nb, dim = matrix_shape(dataset.train)
         for graph_build in ("fp", "binary"):
             index = build_dir / (

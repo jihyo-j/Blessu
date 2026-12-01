@@ -7,13 +7,18 @@
 
 ## Re-run the experiment
 
-Needs the datasets of [`exp/DATA.md`](../DATA.md) and `source exp/env.sh && make workspace` (see "Re-run the experiments" in the top-level README). Runners:
+Prerequisites: `make faiss workspace` and the encoded datasets (`make data`, [`exp/DATA.md`](../DATA.md)); see "Three levels of reproduction" in [`exp/README.md`](../README.md). Then:
 
+    ./exp/fig18_insertion/run.sh
+
+It runs, in order:
+
+- `exp/scripts/prepare_msmarco_qwen1024_101m_dynamic_inputs.py`
 - `exp/scripts/run_msmarco_qwen1024_101m_frozen_adc_and_rabitq.py`
+- `exp/scripts/rabitq_qwen3m_online_add_rebuild.py`
 - `exp/scripts/run_msmarco_qwen1024_101m_rabitq_b1_adaptive_c16.py`
 - `exp/scripts/run_msmarco_qwen1024_101m_tq1_r60_dynamic.py`
 - `exp/scripts/make_dynamic_insert_101m_adcbq_frozen_vs_rabitq_c16.py`
-- `exp/scripts/prepare_msmarco_qwen1024_101m_dynamic_inputs.py`
 
 ## Stored results
 

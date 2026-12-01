@@ -9,7 +9,7 @@ Qwen-4B MRL-1024 variants are intentionally excluded.
 
 from __future__ import annotations
 
-from bbq_env import BBQ_DATA
+import bbq_data
 import argparse
 import csv
 import gc
@@ -19,6 +19,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -28,9 +29,6 @@ import run_v051_ssd_odirect_multidataset as base
 REPO = Path(__file__).resolve().parents[1]
 RESULT_DIR = REPO / "experiment/nq_quora_aligned4k_rerank50_80"
 FIGURE_DIR = REPO / "experiment/figures/nq_quora_aligned4k_rerank50_80"
-ALIGNED_FP_ROOT = Path(
-    f"{BBQ_DATA}/adcbq_aligned4k_fp_transient"
-)
 RABITQ_BINDING_DIR = (
     REPO
     / "experiment/rabitq_v051_adaptive_odirect_aligned4k_build/rabitqlib"
@@ -60,13 +58,11 @@ METHOD_LABELS = {
 
 
 def target_datasets() -> list[base.Dataset]:
+    """The NQ and Quora configurations of Table 5."""
     return [
-        item
-        for item in base.DATASETS.values()
-        if item.corpus in {"NQ", "Quora"}
-        and "syn" not in item.key.lower()
-        and "SYN" not in item.model
-        and item.key != "nq_qwen4_mrl1024"
+        base.DATASETS[key]
+        for key in bbq_data.MAIN16
+        if bbq_data.get(key).corpus in {"NQ", "Quora"}
     ]
 
 
@@ -84,8 +80,9 @@ def output_csv(dataset: base.Dataset, family: str) -> Path:
     return RESULT_DIR / f"{dataset.key}.{family}.M24.efC200.csv"
 
 
-def aligned_fp_path(dataset: base.Dataset, root: Path) -> Path:
-    return root / f"{dataset.key}.fp32.aligned4k.fbin"
+def aligned_fp_path(dataset: base.Dataset) -> Path:
+    """The 4 KiB-aligned FP32 copy of the registry (the same file bbq_hnsw writes)."""
+    return bbq_data.get(dataset.key).aligned
 
 
 def validate_aligned_fp(path: Path, dataset: base.Dataset) -> None:
@@ -168,7 +165,7 @@ def adc_complete(path: Path, rerank: int, expected_nq: int) -> bool:
             and all(row["fp_rerank_source"] == "odirect-uring" for row in rows)
             and all(row["fp_rerank_overlap_queries"].lower() == "true" for row in rows)
             and all(int(row["fp_rerank_qd"]) == QD for row in rows)
-            and all(Path(row["fp_rerank_path"]).name.endswith("aligned4k.fbin") for row in rows)
+            and all(Path(row["fp_rerank_path"]).name.endswith(".header4096.fbin") for row in rows)
         )
     except (OSError, KeyError, ValueError):
         return False
@@ -658,8 +655,8 @@ def main() -> None:
     parser.add_argument("--skip-rabitq", action="store_true")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--plot-only", action="store_true")
-    parser.add_argument("--keep-aligned-fp", action="store_true")
-    parser.add_argument("--aligned-fp-root", type=Path, default=ALIGNED_FP_ROOT)
+    parser.add_argument("--remove-aligned-fp", action="store_true",
+                        help="delete the 4 KiB-aligned copy of the base vectors after each dataset")
     parser.add_argument(
         "--index-root", type=Path, default=None,
         help="Optional dedicated ADC-BQ index root; missing indexes are built with --build-threads.",
@@ -689,10 +686,11 @@ def main() -> None:
     selected = available_datasets(args.datasets)
     for dataset in selected:
         base.validate(dataset)
-        if B1_FAMILY in FAMILIES and not dataset.b1_index.exists():
-            raise FileNotFoundError(f"missing RaBitQ index for {dataset.key}")
-        if args.index_root is None and not dataset.adcbq_index.exists():
-            raise FileNotFoundError(f"missing ADC-BQ index for {dataset.key}")
+        if B1_FAMILY in FAMILIES and not dataset.b1_index.exists() and not args.plot_only:
+            base.ensure_rabitq_indexes(
+                dataset, SimpleNamespace(parts=("b1",), rebuild=False, build_threads=args.build_threads)
+            )
+        # a missing ADC-BQ graph is built by the binary with --build-threads
     write_manifest(selected, args)
 
     if not args.plot_only:
@@ -701,7 +699,7 @@ def main() -> None:
             if dataset_complete(dataset) and not args.force:
                 print(f"SKIP fully complete {dataset.key}", flush=True)
                 continue
-            sidecar = aligned_fp_path(dataset, args.aligned_fp_root)
+            sidecar = aligned_fp_path(dataset)
             completed = False
             try:
                 prepare_aligned_fp(sidecar, dataset, args.reuse_aligned_fp)
@@ -715,7 +713,7 @@ def main() -> None:
             finally:
                 if (
                     completed
-                    and not args.keep_aligned_fp
+                    and args.remove_aligned_fp
                     and sidecar.exists()
                 ):
                     size = sidecar.stat().st_size

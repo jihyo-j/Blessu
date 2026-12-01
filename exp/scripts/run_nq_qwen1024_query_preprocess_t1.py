@@ -21,7 +21,7 @@ SUMMARY = OUTPUT_DIR / "nq_qwen1024.method_totals.csv"
 def main() -> None:
     benchmark.compile_binary()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    mrq = benchmark.MRQ_ROOT / "msmarco_qwen1024"
+    mrq = benchmark.ensure_mrq("msmarco_qwen1024")
     command = [
         str(benchmark.BINARY),
         "--dataset", "nq_qwen1024",
@@ -30,7 +30,7 @@ def main() -> None:
         "--mrq-mean", str(mrq / "msmarco_qwen1024_mean.fvecs"),
         "--mrq-rotation", str(mrq / "RESP_C4096_B320.fvecs"),
         "--mrq-centroids", str(mrq / "RESCentroid_C4096_B320.fvecs"),
-        "--opq-index", str(benchmark.OPQ_INDEX),
+        "--opq-index", str(benchmark.opq_index()),
         "--tq-data", str(OUTPUT_DIR / "nq_qwen1024.tqplus1.tqdata"),
         "--tq-meta", str(OUTPUT_DIR / "nq_qwen1024.tqplus1.meta.json"),
         "--output", str(RAW),

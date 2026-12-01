@@ -1,17 +1,14 @@
 """BBQETA - measure kappa, beta, eta and R* (Secs. 2-3 of the BBQ paper) on the
 evaluated datasets, for every quantizer.
 
-Locations come from the environment (see exp/env.sh); unset variables fall back to
-repository-relative defaults:
-  BBQ_DATA, BBQ_DATA2, BBQ_DATA3   data roots              (default <repo>/data)
-  ANN_BENCH_DATA                   ann-benchmarks HDF5 files (default <repo>/data/ann-benchmark-data)
-  BBQETA_JH / BBQETA_SYN           embedding directories   ($BBQ_DATA / $BBQ_DATA2/SYN/emb)
-  BBQETA_BEIR                      BEIR text and qrels     ($BBQ_DATA2/beir)
+Inputs come from the dataset registry (exp/scripts/bbq_data.py; files under $BBQ_DATA written by
+exp/data_prep/prepare.py). Other locations come from the environment:
   BBQETA_OUT / BBQETA_WORK         harness outputs         (harness/out, harness/work)
   BBQETA_PLOT                      gnuplot figure sources  (exp/sec2_3_analysis/plot)
   BBQETA_THREADS                   thread count            (24)
 """
 import os
+import sys
 from pathlib import Path
 
 NTHREADS = int(os.environ.get("BBQETA_THREADS", "24"))
@@ -25,28 +22,17 @@ import numpy as np
 
 HARNESS = Path(__file__).resolve().parents[1]      # exp/sec2_3_analysis/harness
 REPO = HARNESS.parents[2]
+sys.path.insert(0, str(REPO / "exp" / "scripts"))
+import bbq_data  # noqa: E402
 
 
 def _env(name, default):
     return os.environ.get(name) or str(default)
 
 
-BBQ_DATA = _env("BBQ_DATA", REPO / "data")
-BBQ_DATA2 = _env("BBQ_DATA2", REPO / "data")
-BBQ_DATA3 = _env("BBQ_DATA3", REPO / "data")
-ANN_BENCH_DATA = _env("ANN_BENCH_DATA", REPO / "data" / "ann-benchmark-data")
-
-JH = _env("BBQETA_JH", BBQ_DATA)
-SYN = _env("BBQETA_SYN", f"{BBQ_DATA2}/SYN/emb")
-KM = f"{BBQ_DATA3}/datasets"
-AB = ANN_BENCH_DATA
 WORK = _env("BBQETA_WORK", HARNESS / "work")
 OUT = _env("BBQETA_OUT", HARNESS / "out")
 PLOT = _env("BBQETA_PLOT", HARNESS.parent / "plot")
-# BEIR text (corpus / queries / qrels) for the corpora whose row order we
-# verified against our vectors.  Only Quora is the full BEIR corpus in its
-# native order; the other three are 1M subsamples and cannot be mapped back.
-BEIR = _env("BBQETA_BEIR", f"{BBQ_DATA2}/beir")
 
 SEED = 20261116
 NQ_MAX = 2000          # queries used per configuration
@@ -63,123 +49,54 @@ def fbin(path, n=None):
     return np.array(a[:n], dtype=np.float32, order="C")
 
 
-def npy(path, n=None):
-    a = np.load(path, mmap_mode="r")
-    a = a if n is None else a[:n]
-    return np.array(a, dtype=np.float32, order="C")
-
-
-def h5(path, key, n=None):
-    import h5py
-    with h5py.File(path, "r") as f:
-        d = f[key]
-        a = d[:] if n is None else d[:n]
-    return np.array(a, dtype=np.float32, order="C")
-
-
 # ---------------------------------------------------------------- configs
 # group: 'qwen' = corpus axis at a fixed encoder (Qwen3-0.6B, 1024d)
 #        'bge'  = encoder axis
 #        'classic' = conventional (non-learned) descriptors
+# Harness key -> registry key. The harness keys name the files under out/ and work/.
 CONFIGS = {
     # ---- Qwen3-Embedding-0.6B, 1024d: the corpus axis -------------------
-    "msmarco_qw06": dict(
-        corpus="MS MARCO", encoder="Qwen3-0.6B", d=1024, group="qwen",
-        base=lambda: fbin(f"{JH}/qwen/msmarco-1m__vanilla-qwen06b_train.fbin"),
-        query=lambda: fbin(f"{JH}/qwen/msmarco-1m__vanilla-qwen06b_query.fbin")),
-    "nq_qw06": dict(
-        corpus="NQ", encoder="Qwen3-0.6B", d=1024, group="qwen",
-        base=lambda: fbin(f"{JH}/nq_sieun_adcbq_rabitq/nq_vanilla-qw06_train.fbin"),
-        query=lambda: fbin(f"{JH}/nq_sieun_adcbq_rabitq/nq_vanilla-qw06_query.fbin")),
-    "quora_qw06": dict(
-        corpus="Quora", encoder="Qwen3-0.6B", d=1024, group="qwen",
-        base=lambda: fbin(f"{JH}/quora_sieun_adcbq_rabitq/quora_vanilla-qw06_train.fbin"),
-        query=lambda: fbin(f"{JH}/quora_sieun_adcbq_rabitq/quora_vanilla-qw06_query.fbin")),
-    "dbpedia_qw06": dict(
-        corpus="DBpedia", encoder="Qwen3-0.6B", d=1024, group="qwen",
-        base=lambda: fbin(f"{JH}/qwen/dbpedia-entity__vanilla-qwen06b_train.fbin"),
-        query=lambda: fbin(f"{JH}/qwen/dbpedia-entity__vanilla-qwen06b_query.fbin")),
-
-    # ---- BGE: the encoder axis -----------------------------------------
-    "msmarco_bgem3": dict(
-        corpus="MS MARCO", encoder="BGE-M3", d=1024, group="bge",
-        base=lambda: npy(f"{SYN}/msmarco-1m__vanilla_docs.npy"),
-        query=lambda: npy(f"{SYN}/msmarco-1m__vanilla_queries.npy")),
-    "nq_bgem3": dict(
-        corpus="NQ", encoder="BGE-M3", d=1024, group="bge",
-        base=lambda: fbin(f"{JH}/nq_sieun_adcbq_rabitq/nq_vanilla_train.fbin"),
-        query=lambda: fbin(f"{JH}/nq_sieun_adcbq_rabitq/nq_vanilla_query.fbin")),
-    "quora_bgem3": dict(
-        corpus="Quora", encoder="BGE-M3", d=1024, group="bge",
-        base=lambda: fbin(f"{JH}/quora_sieun_adcbq_rabitq/quora_vanilla_train.fbin"),
-        query=lambda: fbin(f"{JH}/quora_sieun_adcbq_rabitq/quora_vanilla_query.fbin")),
-    "fever_bgem3": dict(
-        corpus="FEVER", encoder="BGE-M3", d=1024, group="bge",
-        base=lambda: fbin(f"{JH}/fever_sieun_adcbq_rabitq/fever_vanilla_train.fbin"),
-        query=lambda: fbin(f"{JH}/fever_sieun_adcbq_rabitq/fever_vanilla_query.fbin")),
-    "dbpedia_bgel": dict(
-        corpus="DBpedia", encoder="BGE-large-en-v1.5", d=1024, group="bge",
-        base=lambda: npy(f"{SYN}/dbpedia-entity__vanilla-bgel_docs.npy"),
-        query=lambda: npy(f"{SYN}/dbpedia-entity__vanilla-bgel_queries.npy")),
-    "dbpedia_bgeb": dict(
-        corpus="DBpedia", encoder="BGE-base-en-v1.5", d=768, group="bge",
-        base=lambda: npy(f"{SYN}/dbpedia-entity__vanilla-bgeb_docs.npy"),
-        query=lambda: npy(f"{SYN}/dbpedia-entity__vanilla-bgeb_queries.npy")),
-
-    "msmarco_ada2": dict(
-        corpus="MS MARCO", encoder="ada-002", d=1536, group="bge",
-        base=lambda: h5(f"{AB}/data/msmarco-v1-openai-ada2-1M-ip.hdf5", "train"),
-        query=lambda: h5(f"{AB}/data/msmarco-v1-openai-ada2-1M-ip.hdf5", "test")),
-    "dbpedia_ada2": dict(
-        corpus="DBpedia", encoder="ada-002", d=1536, group="bge",
-        base=lambda: h5(f"{AB}/deep_1B/dbpedia-openai-1000k-angular.hdf5", "train"),
-        query=lambda: h5(f"{AB}/deep_1B/dbpedia-openai-1000k-angular.hdf5", "test")),
-
-    "msmarco_qw8": dict(
-        corpus="MS MARCO", encoder="Qwen3-8B", d=4096, group="eval",
-        base=lambda: fbin(f"{JH}/qwen/msmarco-1m__vanilla-qwen8b_train.fbin"),
-        query=lambda: fbin(f"{JH}/qwen/msmarco-1m__vanilla-qwen8b_query.fbin")),
-    "nq_nem8": dict(
-        corpus="NQ", encoder="Nemotron", d=4096, group="eval",
-        base=lambda: fbin(f"{JH}/nq_sieun_adcbq_rabitq/nq_vanilla-nem8_train.fbin"),
-        query=lambda: fbin(f"{JH}/nq_sieun_adcbq_rabitq/nq_vanilla-nem8_query.fbin")),
-    "quora_nem8": dict(
-        corpus="Quora", encoder="Nemotron", d=4096, group="eval",
-        base=lambda: fbin(f"{JH}/quora_sieun_adcbq_rabitq/quora_vanilla-nem8_train.fbin"),
-        query=lambda: fbin(f"{JH}/quora_sieun_adcbq_rabitq/quora_vanilla-nem8_query.fbin")),
-    "nq_e5m": dict(
-        corpus="NQ", encoder="E5-Mistral", d=4096, group="eval",
-        base=lambda: fbin(f"{JH}/e5/nq_vanilla-e5m7_train.fbin"),
-        query=lambda: fbin(f"{JH}/e5/nq_vanilla-e5m7_query.fbin")),
-    "quora_e5m": dict(
-        corpus="Quora", encoder="E5-Mistral", d=4096, group="eval",
-        base=lambda: fbin(f"{JH}/e5/quora_vanilla-e5m7_train.fbin"),
-        query=lambda: fbin(f"{JH}/e5/quora_vanilla-e5m7_query.fbin")),
-    "msmarco_e5m": dict(
-        corpus="MS MARCO", encoder="E5-Mistral", d=4096, group="eval",
-        base=lambda: fbin(f"{JH}/e5/msmarco-1m__vanilla-e5mistral_train.fbin"),
-        query=lambda: fbin(f"{JH}/e5/msmarco-1m__vanilla-e5mistral_query.fbin")),
-    "dbpedia_e5m": dict(
-        corpus="DBpedia", encoder="E5-Mistral", d=4096, group="eval",
-        base=lambda: fbin(f"{JH}/e5/dbpedia-entity__vanilla-e5mistral_train.fbin"),
-        query=lambda: fbin(f"{JH}/e5/dbpedia-entity__vanilla-e5mistral_query.fbin")),
-
-    # ---- conventional controls -----------------------------------------
-    "glove": dict(
-        corpus="GloVe", encoder="-", d=100, group="classic",
-        base=lambda: h5(f"{KM}/glove-100-angular.hdf5", "train"),
-        query=lambda: h5(f"{KM}/glove-100-angular.hdf5", "test")),
-    "gist": dict(
-        corpus="GIST", encoder="-", d=960, group="classic",
-        base=lambda: fbin(f"{JH}/gist_rotated/gist-960_train.fbin"),
-        query=lambda: fbin(f"{JH}/gist_rotated/gist-960_query.fbin")),
+    "msmarco_qw06": dict(corpus="MS MARCO", encoder="Qwen3-0.6B", d=1024, group="qwen", key="msmarco_qwen1024"),
+    "nq_qw06": dict(corpus="NQ", encoder="Qwen3-0.6B", d=1024, group="qwen", key="nq_qwen06_1024"),
+    "quora_qw06": dict(corpus="Quora", encoder="Qwen3-0.6B", d=1024, group="qwen", key="quora_qwen1024"),
+    "dbpedia_qw06": dict(corpus="DBpedia", encoder="Qwen3-0.6B", d=1024, group="qwen", key="dbpedia_qwen1024"),
+    # ---- BGE-M3: the encoder axis --------------------------------------
+    "msmarco_bgem3": dict(corpus="MS MARCO", encoder="BGE-M3", d=1024, group="bge", key="msmarco_bgem3_1024"),
+    "nq_bgem3": dict(corpus="NQ", encoder="BGE-M3", d=1024, group="bge", key="nq_bge_m3_vanilla"),
+    "quora_bgem3": dict(corpus="Quora", encoder="BGE-M3", d=1024, group="bge", key="quora_bge_m3_vanilla"),
+    "fever_bgem3": dict(corpus="FEVER", encoder="BGE-M3", d=1024, group="bge", key="fever_bgem3"),
+    "dbpedia_bgel": dict(corpus="DBpedia", encoder="BGE-large-en-v1.5", d=1024, group="bge", key="dbpedia_bgel1024"),
+    "dbpedia_bgeb": dict(corpus="DBpedia", encoder="BGE-base-en-v1.5", d=768, group="bge", key="dbpedia_bgeb768"),
+    "msmarco_ada2": dict(corpus="MS MARCO", encoder="ada-002", d=1536, group="bge", key="msmarco_ada2_1536"),
+    "dbpedia_ada2": dict(corpus="DBpedia", encoder="ada-002", d=1536, group="bge", key="dbpedia_ada2_1536"),
+    # ---- 4096d encoders ------------------------------------------------
+    "msmarco_qw8": dict(corpus="MS MARCO", encoder="Qwen3-8B", d=4096, group="eval", key="msmarco_qwen8_mrl4096"),
+    "nq_nem8": dict(corpus="NQ", encoder="Nemotron", d=4096, group="eval", key="nq_nemotron4096"),
+    "quora_nem8": dict(corpus="Quora", encoder="Nemotron", d=4096, group="eval", key="quora_nemotron4096"),
+    "nq_e5m": dict(corpus="NQ", encoder="E5-Mistral", d=4096, group="eval", key="nq_e5mistral4096"),
+    "quora_e5m": dict(corpus="Quora", encoder="E5-Mistral", d=4096, group="eval", key="quora_e5mistral4096"),
+    "msmarco_e5m": dict(corpus="MS MARCO", encoder="E5-Mistral", d=4096, group="eval", key="msmarco_e5mistral4096"),
+    "dbpedia_e5m": dict(corpus="DBpedia", encoder="E5-Mistral", d=4096, group="eval", key="dbpedia_e5mistral4096"),
+    # ---- text-embedding-3-large, 3072d (Sec 3.2) -------------------------
+    "msmarco_te3l": dict(corpus="MS MARCO", encoder="te3-large", d=3072, group="eval", key="msmarco_te3large3072"),
+    "nq_te3l": dict(corpus="NQ", encoder="te3-large", d=3072, group="eval", key="nq_te3large3072"),
+    "quora_te3l": dict(corpus="Quora", encoder="te3-large", d=3072, group="eval", key="quora_te3large3072"),
+    "dbpedia_te3l": dict(corpus="DBpedia", encoder="te3-large", d=3072, group="eval", key="dbpedia_te3large3072"),
+    # ---- conventional controls (ann-benchmarks) --------------------------
+    "glove": dict(corpus="GloVe", encoder="-", d=100, group="classic", key="glove"),
+    "gist": dict(corpus="GIST", encoder="-", d=960, group="classic", key="gist"),
 }
+for _c in CONFIGS.values():
+    _k = _c["key"]
+    _c["base"] = lambda _k=_k: fbin(bbq_data.require(_k).base)
+    _c["query"] = lambda _k=_k: fbin(bbq_data.require(_k).query)
 
 ORDER = ["msmarco_qw06", "nq_qw06", "quora_qw06", "dbpedia_qw06",
          "msmarco_bgem3", "nq_bgem3", "quora_bgem3", "fever_bgem3",
          "dbpedia_bgel", "dbpedia_bgeb", "dbpedia_ada2", "msmarco_ada2",
          "msmarco_qw8", "nq_nem8", "quora_nem8", "nq_e5m", "quora_e5m", "msmarco_e5m",
          "dbpedia_e5m", "glove", "gist"]
+TE3_LARGE = ["msmarco_te3l", "nq_te3l", "quora_te3l", "dbpedia_te3l"]   # Sec 3.2: 3072D p95 R* per corpus
 
 
 def load(key, nq=NQ_MAX):

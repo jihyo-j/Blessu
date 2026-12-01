@@ -6,11 +6,14 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+import bbq_data
 
-ROOT = Path(__file__).resolve().parent / "dynamic_insert_101m"
+
+ROOT = bbq_data.WORK / "dynamic_insert_101m"
 ADC = ROOT / "adcbq_online_frozen_1m_tau_vs_rebuild_recalibrated_t32.csv"
 RABITQ = ROOT / "rabitq_b7_c16_random_independent_t32.csv"
-TRANSFORM = Path(__file__).resolve().parent / "dynamic_insert_8m/vector_transform_c16.csv"
+# Optional: a standalone single-vector transform microbenchmark, copied through when present.
+TRANSFORM = bbq_data.WORK / "dynamic_insert_8m/vector_transform_c16.csv"
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -195,22 +198,25 @@ def main() -> None:
     timing_path = ROOT / "frozen_adcbq_vs_rabitq_c16_insert_timing.csv"
     write_csv(timing_path, timing)
 
-    transform_rows = read_csv(TRANSFORM)
-    transform_output: list[dict[str, object]] = []
-    for row in transform_rows:
-        transform_output.append(
-            {
-                **row,
-                "benchmark_scope": "standalone single-vector transform microbenchmark",
-                "applicability": (
-                    "same Qwen-1024, ADC-BQ or RaBitQ-B7-C16 transform; "
-                    "measured separately from the 101M end-to-end insertion run"
-                ),
-                "source_csv": str(TRANSFORM),
-            }
-        )
     transform_path = ROOT / "adcbq_vs_rabitq_c16_vector_transform_microbenchmark.csv"
-    write_csv(transform_path, transform_output)
+    if TRANSFORM.is_file():
+        transform_rows = read_csv(TRANSFORM)
+        transform_output: list[dict[str, object]] = []
+        for row in transform_rows:
+            transform_output.append(
+                {
+                    **row,
+                    "benchmark_scope": "standalone single-vector transform microbenchmark",
+                    "applicability": (
+                        "same Qwen-1024, ADC-BQ or RaBitQ-B7-C16 transform; "
+                        "measured separately from the 101M end-to-end insertion run"
+                    ),
+                    "source_csv": str(TRANSFORM),
+                }
+            )
+        write_csv(transform_path, transform_output)
+    else:
+        transform_path = Path(f"(skipped: no {TRANSFORM})")
 
     print(comparison_path)
     print(timing_path)

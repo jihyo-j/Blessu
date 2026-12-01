@@ -44,14 +44,14 @@ def write_csv(path: Path, rows: list[dict[str, object]]) -> None:
 
 def run_one(key: str, rounds: int, max_queries: int) -> tuple[list[dict[str, object]], dict[str, object]]:
     dataset = baseline.DATASETS[key]
-    source = data_io.DATASETS[dataset.source_key]
-    for path in (source.query, source.gt, dataset.index, dataset.fp):
+    baseline.ensure_inputs(dataset)
+    for path in (dataset.query, dataset.gt, dataset.index, dataset.fp):
         if not path.is_file():
             raise FileNotFoundError(path)
 
-    queries = data_io.read_fbin(source.query)[:max_queries].copy()
+    queries = data_io.read_fbin(dataset.query)[:max_queries].copy()
     data_io.normalize_rows(queries)
-    gt = data_io.read_ibin(source.gt, len(queries))
+    gt = data_io.read_ibin(dataset.gt, len(queries))
     index = HnswIndex.load(str(dataset.index))
     ef = TARGET_EF[key]
 

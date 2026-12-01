@@ -23,6 +23,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 REPO = Path(__file__).resolve().parents[1]
 METHOD_ORDER = ("adcbq", "turboquant", "diskann_rabitq", "diskann_classic")
 FAISS_TQ_ROOT = REPO / "experiment/diskveclab_full_matrix/tq_rerank_pareto_uring/raw"
+FAISS_TQ_SELECTION = FAISS_TQ_ROOT.parent / "target99_max_qps_t1.csv"   # R selected per dataset (60 for MS MARCO Qwen)
 FAISS_TQ_OPENAI = (
     REPO
     / "experiment/openai_beir_11methods_t1/four_methods"
@@ -135,9 +136,14 @@ def collect(campaign: Path, reuse_existing: bool = False) -> list[dict[str, obje
     # Use the FAISS-HNSW + TurboQuant scorer experiment, not the
     # native-Qdrant graph.  R was selected once per dataset from the
     # joint (efSearch, R) calibration Pareto sweep and is fixed on the test set.
+    qwen_r = next(int(row["rerank_n"]) for row in read_csv(FAISS_TQ_SELECTION)
+                  if row["dataset"] == "msmarco_qwen1024" and row["method_key"] == "qdranttq1")
+    openai_r = {int(row["rerank_n"]) for row in read_csv(FAISS_TQ_OPENAI)}
+    if len(openai_r) != 1:
+        raise RuntimeError(f"expected one fixed TurboQuant R in {FAISS_TQ_OPENAI}: {sorted(openai_r)}")
     for output_dataset, tq, rerank_n in (
-        ("sieun_msmarco_openai1536", FAISS_TQ_OPENAI, 60),
-        ("msmarco_qwen1024", FAISS_TQ_ROOT / "msmarco_qwen1024/qdranttq1.r60.csv", 60),
+        ("sieun_msmarco_openai1536", FAISS_TQ_OPENAI, openai_r.pop()),
+        ("msmarco_qwen1024", FAISS_TQ_ROOT / f"msmarco_qwen1024/qdranttq1.r{qwen_r}.csv", qwen_r),
     ):
         model = "OpenAI text-embedding-3-small (1536D)" if output_dataset.startswith("sieun_") else "Qwen-1024"
         for row in read_csv(tq):
