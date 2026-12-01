@@ -17,6 +17,9 @@ Every method gets the same absolute DRAM budget and spends it as its design allo
   graph nodes; (budget - PQ payload) bytes go to the BFS node cache.
 * SPANN-PQ128 + fixed FP rerank@80: memory is set by the head ratio, so it is
   swept over head ratios and placed on the DRAM axis by its measured RSS.
+* RaBitQ-SSD B9 (method ``rabitq_ssd``, MS MARCO only in Fig 20): IVF with the
+  first memdim dims of each 1-bit code in DRAM and the rest of the code plus
+  8 extra bits on SSD; memory is set by memdim (1024/512/448/256), nprobe swept.
 
 100% = the ADC-BQ in-RAM index payload (codes + HNSW graph, .faiss bytes).
 
@@ -56,7 +59,7 @@ for _env in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 
 import numpy as np
 
-from bbq_env import SPTAG_ROOT
+from bbq_env import CONDA_ROOT, RABITQ_SSD_ROOT, SPTAG_ROOT
 import bbq_data
 import bbq_env
 import diskveclab_full_matrix as matrix
@@ -122,12 +125,23 @@ SPANN_RATIOS = (0.05, 0.10, 0.20, 0.40)
 SPANN_HEADS = (32, 64, 128, 256, 512)
 SPANN_POSTING_PAGES = 12
 SPANN_RERANK = 80
+# ---------------------------------------------------------- RaBitQ-SSD
+# IVF-RaBitQ (C = ceil(N/1024), B9: 1-bit code + 8 extra bits).  The first memdim dims of each 1-bit code stay in
+# DRAM; the rest of the code and the extra bits are on SSD.  memdim (a multiple of 64) is the method's DRAM knob:
+# at 25 % of BBQ's index the largest memdim that fits is 448, at 50 % it is 1024.
+RABITQ_SSD = Path(RABITQ_SSD_ROOT)
+RABITQ_SSD_QUERY = RABITQ_SSD / "bin/querying"
+RABITQ_SSD_MEMDIMS = tuple(int(x) for x in os.environ.get("RABITQ_SSD_MEMDIMS", "1024,512,448,256").split(","))
+RABITQ_SSD_NPROBES = (1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160, 192, 256, 384, 512, 977)
+RABITQ_SSD_QD = 8
+
 BUILD_THREADS = 24
 
 MARKERS = {
     "adcbq": re.compile(r"rerank norm"),
     "diskann": re.compile(r"Beamwidth"),
     "spann": re.compile(r"Loaded quantizer"),
+    "rabitq": re.compile(r"Loading coarse quantizer"),
 }
 
 
@@ -212,7 +226,8 @@ def _status(pid: int) -> dict[str, int] | None:
     return out if "RssAnon" in out else None
 
 
-def run_measured(cmd: list[str], log_path: Path, kind: str, cpus: str) -> dict[str, object]:
+def run_measured(cmd: list[str], log_path: Path, kind: str, cpus: str,
+                 env: dict[str, str] | None = None, cwd: Path | None = None) -> dict[str, object]:
     """Run, tee output to log, sample /proc RSS; raise on non-zero exit."""
     pinned = ["taskset", "-c", cpus, *cmd]
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -223,7 +238,7 @@ def run_measured(cmd: list[str], log_path: Path, kind: str, cpus: str) -> dict[s
         log.write(f"started_at={now()}\ncommand={' '.join(pinned)}\n")
         log.flush()
         proc = subprocess.Popen(
-            pinned, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            pinned, cwd=cwd or REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, bufsize=1, errors="replace",
         )
 
@@ -571,6 +586,96 @@ def run_adcbq_eqmem(dataset_key: str, ratio: float, ef: int, cpus: str) -> dict:
     }
     write_json(done, row)
     return row
+
+
+def run_rabitq_ssd(dataset_key: str, memdim: int, cpus: str, build_cpus: str) -> list[dict]:
+    out_dir = RESULT_ROOT / dataset_key / "rabitq_ssd" / f"memdim{memdim}"
+    done = out_dir / "summary.json"
+    if done.is_file():
+        return read_json(done)
+    dataset = registry.DATASETS[dataset_key]
+    split = matrix.split_for(dataset_key)
+    nb = split_nb(dataset_key)
+    nlist = (nb + 1023) // 1024
+    if nlist != RABITQ_SSD_NPROBES[-1]:
+        raise RuntimeError(f"nprobe grid assumes C=977, got C={nlist}")
+    art = artifact_dir(dataset_key) / "rabitq"
+    clustering = art / "clustering"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    env = {
+        **os.environ,
+        "DATA_ENV": str(dataset.train), "OUTDIR_ENV": str(clustering), "INDEX_ROOT": str(art),
+        "CL_ENV": str(clustering), "C_ENV": str(nlist), "MEMDIM_ENV": str(memdim),
+        "METRIC_ENV": "ip", "ORDER_ENV": "ordered", "STORE_ENV": "exbits", "B_ENV": "9",
+        "COARSE_ENV": "flat", "BUDGET_GB_ENV": "128", "PYTHON_ENV": str(Path(CONDA_ROOT) / "bin/python"),
+        "RABITQ_BUILD_SCRATCH_DIR": str(art / "scratch"), "OMP_NUM_THREADS": str(BUILD_THREADS),
+    }
+    token = f"C{nlist}_cpu_B9_memdim{memdim}_ip_ordered"
+    stem = art / dataset_key / f"idx_{token}" / f"ss_{dataset_key}_{token}"
+    base_f, ssd_f, coarse_f = (stem.with_suffix(x) for x in (".base", ".ssd", ".coarse_flat"))
+    clustered = clustering / "clustering.done"
+    if not clustered.is_file():
+        require_free(8, "RaBitQ-SSD clustering")
+        emit(f"RaBitQ-SSD clustering {dataset_key} C={nlist}")
+        with (RESULT_ROOT / dataset_key / "rabitq_ssd" / "clustering.log").open("w") as fh:
+            subprocess.run(["taskset", "-c", build_cpus, str(RABITQ_SSD / "clustering/run_kmeans.sh"), dataset_key],
+                           cwd=RABITQ_SSD, env=env, stdout=fh, stderr=subprocess.STDOUT, check=True)
+        clustered.write_text(now() + "\n")
+    if not all(p.is_file() for p in (base_f, ssd_f, coarse_f)):
+        require_free(12, "RaBitQ-SSD build")
+        emit(f"RaBitQ-SSD build {dataset_key} memdim={memdim}")
+        with (out_dir / "build_index.log").open("w") as fh:
+            subprocess.run(["taskset", "-c", build_cpus, str(RABITQ_SSD / "scripts/build_index/build_index.sh"), dataset_key],
+                           cwd=RABITQ_SSD, env=env, stdout=fh, stderr=subprocess.STDOUT, check=True)
+        missing = [str(p) for p in (base_f, ssd_f, coarse_f) if not p.is_file()]
+        if missing:
+            raise FileNotFoundError(f"missing RaBitQ-SSD artifacts: {missing}")
+    search_env = {**env, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
+                  "RABITQ_QD_PER_THREAD": str(RABITQ_SSD_QD)}
+    runs = []
+    for rnd in range(1, ROUNDS + 1):
+        raw = out_dir / f"round{rnd}.csv"
+        emit(f"RaBitQ-SSD {dataset_key} memdim={memdim} round={rnd}")
+        mem = run_measured(
+            [str(RABITQ_SSD_QUERY), str(base_f), str(ssd_f), str(coarse_f),
+             str(split.test_query), str(split.test_gt), "1",
+             "topk=10", f"memdim={memdim}", "use_hacc=true", "drain_alpha=0.4",
+             "nprobes=" + ",".join(map(str, RABITQ_SSD_NPROBES)), f"csv={raw}",
+             f"run_id={dataset_key}_b9_memdim{memdim}_round{rnd}", "system=RaBitQ-SSD-B9",
+             f"dataset={dataset_key}", "metric_space=ip"],
+            out_dir / f"round{rnd}.log", "rabitq", cpus, env=search_env, cwd=RABITQ_SSD)
+        measured = read_csv(raw)
+        if [int(r["op_param"]) for r in measured] != list(RABITQ_SSD_NPROBES):
+            raise RuntimeError(f"unexpected nprobe sweep in {raw}")
+        if any(int(r["nq"]) != split.test_rows for r in measured):
+            raise RuntimeError(f"RaBitQ-SSD query count mismatch in {raw}")
+        runs.append((measured, mem))
+    resident = base_f.stat().st_size + coarse_f.stat().st_size
+    rows = []
+    for i, nprobe in enumerate(RABITQ_SSD_NPROBES):
+        pts = [m[i] for m, _ in runs]
+        mems = [mm for _, mm in runs]
+        qps = [float(p["qps"]) for p in pts]
+        rows.append({
+            "dataset": dataset_key, "method": "RaBitQ-SSD B9",
+            "config": f"memdim {memdim} (RAM 1-bit prefix; rest + 8 extra bits on SSD)",
+            "budget_label": f"memdim{memdim}", "budget_ratio": "", "budget_mib": "",
+            "knob": "nprobe", "knob_value": nprobe,
+            "recall_at_10": statistics.fmean(float(p["recall_at_topk"]) for p in pts),
+            "qps": statistics.fmean(qps), "qps_stdev": statistics.pstdev(qps),
+            "ssd_4k_pages_per_query": statistics.fmean(float(p["io_pages_mean"]) for p in pts),
+            "accounted_resident_bytes": resident,
+            "accounted_breakdown": f"base(in-RAM codes+ivf)={base_f.stat().st_size};coarse={coarse_f.stat().st_size}",
+            "index_ssd_bytes": ssd_f.stat().st_size,
+            "query_gt_bytes": query_gt_bytes(split),
+            "serving_rss_anon_max_bytes": max(m["serving_rss_anon_max_bytes"] for m in mems),
+            "serving_rss_anon_median_bytes": int(statistics.median(m["serving_rss_anon_median_bytes"] for m in mems)),
+            "serving_vmrss_max_bytes": max(m["serving_vmrss_max_bytes"] for m in mems),
+            "peak_vmhwm_bytes": max(m["peak_vmhwm_bytes"] for m in mems),
+            "serving_window": mems[0]["serving_window"],
+        })
+    write_json(done, rows)
+    return rows
 
 
 def split_nb(dataset_key: str) -> int:
@@ -949,7 +1054,7 @@ def summarize() -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--datasets", nargs="+", choices=DATASETS, default=list(DATASETS))
-    ap.add_argument("--methods", nargs="+", choices=("adcbq", "adcbq_go", "adcbq_eqmem", "diskann", "spann"),
+    ap.add_argument("--methods", nargs="+", choices=("adcbq", "adcbq_go", "adcbq_eqmem", "diskann", "spann", "rabitq_ssd"),
                     default=["adcbq", "diskann", "spann"])
     ap.add_argument("--cpus", default="36-39", help="CPU set for T=1 searches")
     ap.add_argument("--build-cpus", default="0-23")
@@ -965,7 +1070,8 @@ def main() -> None:
         spann_tools.build_spann_driver()
     needed = {"adcbq": [ADC_BIN], "adcbq_go": [ADC_GO_BIN], "adcbq_eqmem": [ADC_EQMEM_BIN],
               "diskann": [DISKANN / "build_disk_index", DISKANN / "search_disk_index"],
-              "spann": [SPTAG_QUANTIZER, SPTAG_BUILDER, SPANN_SEARCH]}
+              "spann": [SPTAG_QUANTIZER, SPTAG_BUILDER, SPANN_SEARCH],
+              "rabitq_ssd": [RABITQ_SSD_QUERY, RABITQ_SSD / "bin/build_invlist", RABITQ_SSD / "bin/build_coarse"]}
     for path in (p for m in args.methods for p in needed[m]):
         if not path.is_file():
             raise SystemExit(f"missing binary {path}")
@@ -1018,6 +1124,12 @@ def main() -> None:
                 run_spann(key, ratio, args.cpus, args.keep_index)
             if not args.keep_index:
                 shutil.rmtree(artifact_dir(key) / "spann", ignore_errors=True)
+            summarize()
+        if "rabitq_ssd" in args.methods:
+            for memdim in RABITQ_SSD_MEMDIMS:
+                run_rabitq_ssd(key, memdim, args.cpus, args.build_cpus)
+            if not args.keep_index:
+                shutil.rmtree(artifact_dir(key) / "rabitq", ignore_errors=True)
             summarize()
     emit("DONE")
 

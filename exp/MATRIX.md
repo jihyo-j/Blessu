@@ -13,7 +13,7 @@
 | [`fig16_17_dimension_scale`](fig16_17_dimension_scale/README.md) | Fig 16 (MRL dimension, NQ Qwen3-8B) + Fig 17 (scale 10M/50M/100M, MS MARCO Qwen-1024), Sec 6.5 | 20 |
 | [`fig18_insertion`](fig18_insertion/README.md) | Fig 18 / Sec 6.5: incremental insertion 1M + 10M..100M (MS MARCO Qwen-1024; 32 threads) | 12 |
 | [`fig19_colocation`](fig19_colocation/README.md) | Fig 19 / Sec 6.5: colocation under constrained DRAM (MS MARCO text-embedding-3-small 1536; ef=256, 24 threads) | 5 |
-| [`fig20_equal_memory`](fig20_equal_memory/README.md) | Fig 20 / Sec 6.5: BBQ vs DiskANN and SPANN under equal index-memory budgets (25% / 50% of BBQ's 320.6 MiB index; MS MARCO Qwen-1024; T=1) | 24 |
+| [`fig20_equal_memory`](fig20_equal_memory/README.md) | Fig 20 / Sec 6.5: BBQ vs DiskANN, SPANN and RaBitQ-SSD under equal index-memory budgets (25% / 50% of BBQ's 320.6 MiB index; MS MARCO Qwen-1024; T=1) | 33 |
 | [`fig22_overall_t24`](fig22_overall_t24/README.md) | Fig 22: Recall@10-QPS, 16 dataset-embedding configurations x 11 methods, 24 search threads | 16 |
 | [`sec1_hnsw_vs_ivf`](sec1_hnsw_vs_ivf/README.md) | Sec 1: HNSW vs IVF candidate generation at Recall@10 >= 0.99 (MS MARCO Qwen-1024, 1-bit ADC, T=1) | 6 |
 | [`sec2_3_analysis`](sec2_3_analysis/README.md) | Secs 2-3: memory/score geometry (Fig 2), candidate preservation and score geometry (Fig 3, Tables 2-3), long-tailed demand (Fig 4) | 44 |

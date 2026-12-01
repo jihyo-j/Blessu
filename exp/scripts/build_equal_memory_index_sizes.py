@@ -5,6 +5,7 @@
 
 Per dataset: BBQ's in-RAM index (the .faiss of 1-bit codes + HNSW graph, the budget anchor) and its codes alone;
 DiskANN's PQ128 codes + pivots (DRAM) and disk index (SSD); SPANN's head index (DRAM) and full index for each head ratio.
+RaBitQ-SSD: in-DRAM index and SSD file for each memdim.
 """
 from __future__ import annotations
 
@@ -57,6 +58,16 @@ def rows_for(key: str) -> list[list]:
                            "DRAM", src))
         out.append(row("SPANN", cfg, "full index (head + postings)", m["index_bytes"],
                        "SSD (postings) + DRAM (head)", src))
+    for memdim in eq.RABITQ_SSD_MEMDIMS:
+        rq = root / "rabitq_ssd" / f"memdim{memdim}" / "summary.json"
+        if not rq.is_file():
+            continue
+        m = json.loads(rq.read_text())[0]
+        cfg, src = f"B9, C=977, memdim {memdim}", f"{key}/rabitq_ssd/memdim{memdim}/summary.json"
+        out.append(row("RaBitQ-SSD", cfg, "in-DRAM index (1-bit code prefix + IVF lists + centroids)",
+                       m["accounted_resident_bytes"], "DRAM", src))
+        out.append(row("RaBitQ-SSD", cfg, "SSD file (rest of the 1-bit code + 8 extra bits)", m["index_ssd_bytes"],
+                       "SSD", src))
     return out
 
 

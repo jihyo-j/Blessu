@@ -103,6 +103,7 @@ NOTES = {
   "`results/summary.csv`, which also holds the other budgets (25-200 %), layouts and NQ rows of the same runner. DiskANN does "
   "not run at 25 %: its PQ codes alone exceed the budget. SPANN's head index fits both budgets, so its curve is the same in "
   "both panels.",
+  "RaBitQ-SSD (B9: 1-bit code + 8 extra bits, IVF with C = 977, flat coarse quantizer; VectorDB-NTU/RaBitQ-SSD with `baselines/patches/rabitq-ssd/RaBitQ-SSD.patch`, `run_qwen1024_equal_dram_t1.py --methods rabitq_ssd`) keeps the first `memdim` dimensions of each 1-bit code in DRAM and reads the rest of the code and the extra bits from SSD (query depth 8). `memdim` is its memory knob: 1024, 512, 448 and 256 are measured (RaBitQ-SSD's k-means is randomly seeded; in the stored results 448 was built on a second clustering, the other three share one; `run.sh` builds all four on one), and `results/index_sizes.csv` lists each in-DRAM index (code prefix + IVF lists + centroids). Each panel uses one `memdim`, the fastest whose in-DRAM index fits the budget (448 = 77.3 MiB at 25 %, 512 = 85.0 MiB at 50 %; 1024 = 146.9 MiB also fits 50 % but is slower below Recall@10 0.99), at nprobe 128/256/384/512/977.",
   "Every search is single-threaded with 3 rounds over the 5,980 test queries (calibration split of Sec 6.1); QPS is the mean "
   "over rounds.",
  ],

@@ -365,6 +365,15 @@ F20.21,Sec 6.5,"BBQ QPS at 50% memory, ef_search=128",fig20_equal_memory/results
 F20.22,Sec 6.5,BBQ Recall@10 at ef_search=128,fig20_equal_memory/results/bbq_eqmem_summary.csv,dataset=msmarco_qwen1024;budget_label=p050;efSearch=128,recall_at_10,,,0.9841,0.0001
 F20.23,Sec 6.5,"BBQ / SPANN QPS at comparable recall, 50% memory",,,,,F20.21/F20.20,1.38,0.01
 F20.24,Sec 6.5,"BBQ maximum Recall@10 at 25% memory (above 0.985, SPANN's maximum)",fig20_equal_memory/results/bbq_eqmem_summary.csv,dataset=msmarco_qwen1024;budget_label=p025,recall_at_10,max,,0.9945,0.0001
+F20.25,Sec 6.5,"RaBitQ-SSD in-DRAM index at 25% (memdim 448), MiB",fig20_equal_memory/results/index_sizes.csv,dataset=msmarco_qwen1024;source=msmarco_qwen1024/rabitq_ssd/memdim448/summary.json;component=in-DRAM index (1-bit code prefix + IVF lists + centroids),mib,,,77.3,0.1
+F20.26,Sec 6.5,"RaBitQ-SSD in-DRAM index at 50% (memdim 512), MiB",fig20_equal_memory/results/index_sizes.csv,dataset=msmarco_qwen1024;source=msmarco_qwen1024/rabitq_ssd/memdim512/summary.json;component=in-DRAM index (1-bit code prefix + IVF lists + centroids),mib,,,85.0,0.1
+F20.27,Sec 6.5,"RaBitQ-SSD QPS at 25% memory (memdim 448, nprobe=512)",fig20_equal_memory/results/summary.csv,dataset=msmarco_qwen1024;method=RaBitQ-SSD B9;budget_label=memdim448;knob_value=512,qps,,,211.7,0.1
+F20.28,Sec 6.5,"RaBitQ-SSD Recall@10 at 25% memory (memdim 448, nprobe=512)",fig20_equal_memory/results/summary.csv,dataset=msmarco_qwen1024;method=RaBitQ-SSD B9;budget_label=memdim448;knob_value=512,recall_at_10,,,0.9886,0.0001
+F20.29,Sec 6.5,"RaBitQ-SSD / BBQ QPS at Recall@10 ~0.99, 25% memory",,,,,F20.27/F20.6,2.8,0.1
+F20.30,Sec 6.5,"RaBitQ-SSD QPS at 50% memory (memdim 512, nprobe=512)",fig20_equal_memory/results/summary.csv,dataset=msmarco_qwen1024;method=RaBitQ-SSD B9;budget_label=memdim512;knob_value=512,qps,,,199.4,0.1
+F20.31,Sec 6.5,"RaBitQ-SSD Recall@10 at 50% memory (memdim 512, nprobe=512)",fig20_equal_memory/results/summary.csv,dataset=msmarco_qwen1024;method=RaBitQ-SSD B9;budget_label=memdim512;knob_value=512,recall_at_10,,,0.9896,0.0001
+F20.32,Sec 6.5,"BBQ / RaBitQ-SSD QPS at Recall@10 0.990, 50% memory",,,,,F20.5/F20.30,1.13,0.01
+F20.33,Sec 6.5,RaBitQ-SSD maximum Recall@10 at 25% memory (below 0.994; only BBQ exceeds it),fig20_equal_memory/results/summary.csv,dataset=msmarco_qwen1024;method=RaBitQ-SSD B9;budget_label=memdim448,recall_at_10,max,,0.9931,0.0001
 ABS.1,Abstract,"Abstract: (configuration, recall-target) cells at the d/8-byte budget ('75')",fig09_21_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=dbudget_cells,value,,,74,0
 ABS.2,Abstract,Abstract: cells where BBQ is fastest ('59'),fig09_21_overall_t1/results/full16_summary_t1.csv,kind=agg;metric=dbudget_bbq_fastest_cells,value,,,59,0
 AB.1,App B,"BBQ QPS @0.99, NQ Qwen",fig09_21_overall_t1/results/full16_summary_t1.csv,kind=best;dataset=nq_qwen06_1024;method=BBQ (calibrated ADC-BQ);threshold=0.99,value,,,1753,1
